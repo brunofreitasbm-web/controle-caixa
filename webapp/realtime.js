@@ -15,7 +15,7 @@
   var MAX_BACKOFF_MS = 30000;
   var FALLBACK_APOS_FALHAS = 3;
   var FALLBACK_INTERVALO_MS = 20000;
-  var TEMPO_OCIOSO_PARA_FECHAR_MS = 5 * 60 * 1000;
+  var TEMPO_OCIOSO_PARA_FECHAR_MS = 60 * 1000; // aba escondida solta o SSE em 60s (memoria provisionada na Vercel)
 
   function gerarId() {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') {
