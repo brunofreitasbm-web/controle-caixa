@@ -5901,8 +5901,8 @@ atualizarCamposPorOperacao();
 atualizarFaCamposPorOperacao();
 inicializarDados();
 
-// Polling suave de conectividade a cada 10 segundos
-setInterval(checkApiConnection, 10000);
+// Polling de conectividade a cada 30s, so com a aba visivel (cada ping e uma invocacao na Vercel)
+setInterval(() => { if (!document.hidden) checkApiConnection(); }, 30000);
 
 // ==========================================================================
 // SESSÃO: TIMEOUT POR INATIVIDADE (#17)
