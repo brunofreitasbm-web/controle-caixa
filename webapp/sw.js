@@ -1,7 +1,8 @@
-const CACHE_NAME = 'ponto-pwa-v76'; // v76: colaboradores.js desativa em vez de excluir; v75: back-handler.js (botão/gesto voltar do celular); v74: upload-utils.js (compressão WebP/PDF de uploads)
+const CACHE_NAME = 'ponto-pwa-v77'; // v77: ícones SVG inline (icons.js) no lugar de Font Awesome; v76: colaboradores.js desativa em vez de excluir; v75: back-handler.js (botão/gesto voltar do celular); v74: upload-utils.js (compressão WebP/PDF de uploads)
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
+  '/icons.js',
   '/style.css',
   '/tailwind-compiled.css',
   '/app.js',

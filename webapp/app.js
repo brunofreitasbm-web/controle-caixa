@@ -305,9 +305,9 @@ function showToast(mensagem, tipo = "info") {
   const toast = document.createElement("div");
   toast.className = `toast ${tipo}`;
 
-  let icon = '<i class="fa-solid fa-circle-info"></i>';
-  if (tipo === "sucesso") icon = '<i class="fa-solid fa-circle-check" style="color: var(--green);"></i>';
-  if (tipo === "erro") icon = '<i class="fa-solid fa-circle-xmark" style="color: var(--red);"></i>';
+  let icon = '<svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-info"></use></svg>';
+  if (tipo === "sucesso") icon = '<svg class="ico-svg" style="color: var(--green);" aria-hidden="true"><use href="#ico-circle-check"></use></svg>';
+  if (tipo === "erro") icon = '<svg class="ico-svg" style="color: var(--red);" aria-hidden="true"><use href="#ico-circle-xmark"></use></svg>';
 
   toast.innerHTML = `<span>${icon}</span> <span>${mensagem}</span>`;
   container.appendChild(toast);
@@ -751,10 +751,10 @@ async function checkApiConnection() {
   
   if (!navigator.onLine) {
     offlineBanner.classList.remove("server-down");
-    offlineBanner.innerHTML = '<i class="fa-solid fa-wifi-slash"></i> Sem conexão com a internet. O app está rodando offline e sincronizará quando a rede voltar.';
+    offlineBanner.innerHTML = '<svg class="ico-svg" aria-hidden="true"><use href="#ico-wifi-slash"></use></svg> Sem conexão com a internet. O app está rodando offline e sincronizará quando a rede voltar.';
   } else {
     offlineBanner.classList.add("server-down");
-    offlineBanner.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Alerta: Servidor indisponível. Algumas funções podem falhar. Entre em contato com o suporte.';
+    offlineBanner.innerHTML = '<svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg> Alerta: Servidor indisponível. Algumas funções podem falhar. Entre em contato com o suporte.';
   }
   
   offlineBanner.style.display = "block";
@@ -1713,7 +1713,7 @@ function mostrarSelecaoUnidade(unidadesArray) {
     const btn = document.createElement("button");
     btn.className = "module-card card-cacau";
     btn.innerHTML = `
-      <span class="mod-icon"><i class="fa-solid fa-cookie-bite" style="color: var(--gold);"></i></span>
+      <span class="mod-icon"><svg class="ico-svg" style="color: var(--gold);" aria-hidden="true"><use href="#ico-cookie-bite"></use></svg></span>
       <h3>${nomeLoja}</h3>
       <p>Cacau Show</p>
     `;
@@ -2624,7 +2624,7 @@ function renderMenuRapido() {
     itens.forEach(item => {
       const btn = criarBotao(item, "quick-action-item");
       btn.setAttribute("aria-label", item.label);
-      btn.innerHTML = `<i class="fa-solid ${item.icon}"></i><span>${item.label}</span>`;
+      btn.innerHTML = `${svgIcon(item.icon)}<span>${item.label}</span>`;
       grade.appendChild(btn);
     });
   }
@@ -2648,7 +2648,7 @@ function renderMenuRapido() {
     cabem.forEach(item => {
       const btn = criarBotao(item, "bottom-nav-btn");
       btn.setAttribute("aria-label", item.label);
-      btn.innerHTML = `<span class="nav-icon"><i class="fa-solid ${item.icon}"></i></span><span class="nav-rotulo">${item.curto || item.label}</span>`;
+      btn.innerHTML = `<span class="nav-icon">${svgIcon(item.icon)}</span><span class="nav-rotulo">${item.curto || item.label}</span>`;
       bottomNav.appendChild(btn);
     });
     if (itens.length > NAV_MAX) {
@@ -2656,7 +2656,7 @@ function renderMenuRapido() {
       btnMais.className = "bottom-nav-btn";
       btnMais.type = "button";
       btnMais.setAttribute("aria-label", "Mais opções de navegação");
-      btnMais.innerHTML = `<span class="nav-icon"><i class="fa-solid fa-ellipsis"></i></span><span class="nav-rotulo">Mais</span>`;
+      btnMais.innerHTML = `<span class="nav-icon"><svg class="ico-svg" aria-hidden="true"><use href="#ico-ellipsis"></use></svg></span><span class="nav-rotulo">Mais</span>`;
       btnMais.addEventListener("click", abrirSidebarMobile);
       bottomNav.appendChild(btnMais);
     }
@@ -4745,11 +4745,11 @@ async function inicializarFaRegrasBonificacao() {
         document.getElementById("fa-loc-regras-verde").value = 100;
         document.getElementById("fa-loc-regras-amarelo").value = 80;
 
-        statusDocx.innerHTML = `<span style="color: #16a34a;"><i class="fa-solid fa-circle-check"></i> Importado! (Piso: ${piso}, Meta: ${meta}, Super: ${superMeta}, Ticket: R$ ${ticket})</span>`;
+        statusDocx.innerHTML = `<span style="color: #16a34a;"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-check"></use></svg> Importado! (Piso: ${piso}, Meta: ${meta}, Super: ${superMeta}, Ticket: R$ ${ticket})</span>`;
         showToast("Plano de Bonificação extraído com sucesso!", "sucesso");
       } catch (err) {
         console.error("Erro ao processar arquivo docx:", err);
-        statusDocx.innerHTML = `<span style="color: var(--red);"><i class="fa-solid fa-circle-xmark"></i> Erro ao processar arquivo</span>`;
+        statusDocx.innerHTML = `<span style="color: var(--red);"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-xmark"></use></svg> Erro ao processar arquivo</span>`;
         showToast("Não foi possível ler o arquivo. Verifique se é um DOCX válido.", "erro");
       }
     });
@@ -4954,7 +4954,7 @@ function atualizarNotificacoes() {
     if (ultimasSete.length === 0) {
       list.innerHTML = `
         <div class="notification-empty">
-          <i class="fa-regular fa-bell-slash"></i>
+          <svg class="ico-svg" aria-hidden="true"><use href="#ico-bell-slash"></use></svg>
           Nenhuma pendência recente
         </div>
       `;
@@ -5277,7 +5277,7 @@ function renderPendentesCards(filtrados, podeRetirar) {
       card.type = "button";
       card.className = "pendentes-card" + (isSelected ? " selected" : "") + (podeRetirar ? "" : " bloqueado");
       card.innerHTML = `
-        ${podeRetirar ? `<span class="pendentes-card-check"><i class="fa-solid fa-check"></i></span>` : ""}
+        ${podeRetirar ? `<span class="pendentes-card-check"><svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg></span>` : ""}
         <span class="pendentes-card-body">
           <span class="pendentes-card-loja">${opLabel(r.loja)}</span>
           <span class="pendentes-card-meta">${r.consultor} · ${formatDataHora(r.dataOperacao)}</span>
@@ -7326,8 +7326,8 @@ function inicializarInsercaoManualInventario() {
       btnLeitorFisico.classList.toggle("ring-2", leitorFisicoAtivo);
       btnLeitorFisico.classList.toggle("ring-success", leitorFisicoAtivo);
       btnLeitorFisico.innerHTML = leitorFisicoAtivo
-        ? '<i class="fa-solid fa-circle-dot"></i> Leitor Ativo — Aguardando Leitura'
-        : '<i class="fa-solid fa-barcode"></i> Ativar Leitor Físico';
+        ? '<svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-dot"></use></svg> Leitor Ativo — Aguardando Leitura'
+        : '<svg class="ico-svg" aria-hidden="true"><use href="#ico-barcode"></use></svg> Ativar Leitor Físico';
       if (leitorFisicoAtivo) {
         inputCodigo.focus();
       }
@@ -8547,7 +8547,7 @@ function renderNfCardsGallery() {
     const msgLoja = nfGalleryStoreFilter === 'todas' ? 'qualquer loja' : getLojaNomePorCodigo(nfGalleryStoreFilter);
     grid.innerHTML = `
       <div class="col-span-full py-12 text-center text-ink-muted text-sm glass-card rounded-2xl border border-subtle">
-        <i class="fa-solid fa-boxes-packing text-4xl mb-3 block text-ink-strong"></i>
+        <svg class="ico-svg text-4xl mb-3 block text-ink-strong" aria-hidden="true"><use href="#ico-boxes-packing"></use></svg>
         Nenhuma Nota Fiscal pendente para ${msgLoja}.
       </div>
     `;
@@ -8590,7 +8590,7 @@ function renderNfCardsGallery() {
     const lojaAlertaHtml = lojaAutoDetectada ? '' : `
       <div class="mb-4">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-warning-soft text-warning border border-warning animate-pulse" title="Loja não identificada na NF-e — confira antes de conferir">
-          <i class="fa-solid fa-triangle-exclamation"></i> ${lojaNome} (${lojaCodigo}) — não confirmada
+          <svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg> ${lojaNome} (${lojaCodigo}) — não confirmada
         </span>
       </div>
     `;
@@ -8601,8 +8601,8 @@ function renderNfCardsGallery() {
     }
 
     const selectCheckHtml = isSelected
-      ? `<span class="absolute top-4 right-4 text-success text-lg"><i class="fa-solid fa-circle-check"></i></span>`
-      : `<span class="absolute top-4 right-4 text-accent opacity-30 text-lg hover:opacity-80"><i class="fa-regular fa-circle"></i></span>`;
+      ? `<span class="absolute top-4 right-4 text-success text-lg"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-check"></use></svg></span>`
+      : `<span class="absolute top-4 right-4 text-accent opacity-30 text-lg hover:opacity-80"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle"></use></svg></span>`;
 
     const card = document.createElement('div');
     card.className = `glass-card p-5 rounded-2xl border hover:scale-[1.02] transform transition-all cursor-pointer shadow-lg relative overflow-hidden ${cardBgClass}`;
@@ -8610,19 +8610,19 @@ function renderNfCardsGallery() {
       ${selectCheckHtml}
       <div class="flex justify-between items-start mb-3">
         <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${statusBadgeClass}">${statusText}</span>
-        <span class="text-xs text-ink-muted font-mono font-bold mr-6"><i class="fa-solid fa-box-archive"></i> ${nfData.info ? nfData.info.volumes : 1} CX</span>
+        <span class="text-xs text-ink-muted font-mono font-bold mr-6"><svg class="ico-svg" aria-hidden="true"><use href="#ico-box-archive"></use></svg> ${nfData.info ? nfData.info.volumes : 1} CX</span>
       </div>
       <div class="${lojaAutoDetectada ? 'mb-3' : 'mb-2'}">
         <div class="text-[10px] text-ink-muted font-bold uppercase tracking-wider">Nota Fiscal <span class="text-ink-strong text-sm font-mono font-black normal-case">Nº ${nfData.info ? nfData.info.numero : numNF}</span></div>
         <div class="mt-1">
           <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-1 text-ink-muted border border-subtle">
-            <i class="fa-solid fa-store text-accent"></i> ${lojaNome} (${lojaCodigo})
+            <svg class="ico-svg text-accent" aria-hidden="true"><use href="#ico-store"></use></svg> ${lojaNome} (${lojaCodigo})
           </span>
         </div>
       </div>
       ${lojaAlertaHtml}
       <button type="button" class="btn-iniciar-direto mt-4 w-full py-2 bg-accent-soft hover:bg-surface-hover text-ink font-bold rounded-xl text-xs text-center transition">
-        <i class="fa-solid fa-camera mr-1"></i> Iniciar Conferência (Câmera Direct)
+        <svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-camera"></use></svg> Iniciar Conferência (Câmera Direct)
       </button>
     `;
 
@@ -8678,7 +8678,7 @@ function renderNfArquivadasList(filtro) {
   if (arquivadas.length === 0) {
     lista.innerHTML = `
       <div class="col-span-full py-10 text-center text-ink-muted text-sm">
-        <i class="fa-solid fa-box-archive text-3xl mb-2 block text-ink-strong"></i>
+        <svg class="ico-svg text-3xl mb-2 block text-ink-strong" aria-hidden="true"><use href="#ico-box-archive"></use></svg>
         Nenhuma Nota Fiscal arquivada${termo ? ' para esta busca' : ''}.
       </div>
     `;
@@ -8694,7 +8694,7 @@ function renderNfArquivadasList(filtro) {
       <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-surface-2 border border-subtle text-xs">
         <span class="text-ink-muted font-mono">${dataConclusao}</span>
         <span class="text-ink-strong font-mono font-bold flex-1 text-center">NF Nº ${numero}</span>
-        <span class="text-ink-muted"><i class="fa-solid fa-store mr-1"></i>${lojaNome}</span>
+        <span class="text-ink-muted"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-store"></use></svg>${lojaNome}</span>
       </div>
     `;
   }).join('');
@@ -8747,11 +8747,11 @@ function toggleNfSelection(numNF) {
     if (checkIcon) {
       if (isSelected) {
         checkIcon.className = "absolute top-4 right-4 text-success text-lg";
-        checkIcon.innerHTML = `<i class="fa-solid fa-circle-check"></i>`;
+        checkIcon.innerHTML = `<svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-check"></use></svg>`;
         cardEl.className = cardEl.className.replace(/border-subtle bg-surface-2|border-success bg-success-soft|border-warning bg-warning-soft/g, 'border-strong bg-surface-1 ring-2 ring-accent scale-[1.01]');
       } else {
         checkIcon.className = "absolute top-4 right-4 text-accent opacity-30 text-lg hover:opacity-80";
-        checkIcon.innerHTML = `<i class="fa-regular fa-circle"></i>`;
+        checkIcon.innerHTML = `<svg class="ico-svg" aria-hidden="true"><use href="#ico-circle"></use></svg>`;
         // Restore class based on status
         const nfData = importedNfs[nKey];
         const total = nfData.products ? nfData.products.length : 0;
@@ -9835,7 +9835,7 @@ function renderNfTable() {
   if (totalRendered === 0) {
     const emptyHtml = `
       <div class="py-8 text-center text-ink-muted text-xs">
-        <i class="fa-solid fa-filter-circle-xmark text-xl mb-2 block"></i>
+        <svg class="ico-svg text-xl mb-2 block" aria-hidden="true"><use href="#ico-filter-circle-xmark"></use></svg>
         Nenhum produto encontrado com os filtros atuais.
       </div>
     `;
@@ -10259,9 +10259,9 @@ function inicializarPainelConfiguracoes() {
     
     function getBadgeHtml(value) {
       const val = (value || "").trim();
-      if (!val) return `<span class="badge-wa px-2 py-0.5 rounded text-[9px] font-bold bg-warning-soft text-warning"><i class="fa-solid fa-circle-minus"></i> Pendente</span>`;
-      if (val.startsWith("https://chat.whatsapp.com/")) return `<span class="badge-wa px-2 py-0.5 rounded text-[9px] font-bold bg-success-soft text-success"><i class="fa-solid fa-circle-check"></i> Configurado</span>`;
-      return `<span class="badge-wa px-2 py-0.5 rounded text-[9px] font-bold bg-danger-soft text-danger"><i class="fa-solid fa-circle-exclamation"></i> Link Inválido</span>`;
+      if (!val) return `<span class="badge-wa px-2 py-0.5 rounded text-[9px] font-bold bg-warning-soft text-warning"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-minus"></use></svg> Pendente</span>`;
+      if (val.startsWith("https://chat.whatsapp.com/")) return `<span class="badge-wa px-2 py-0.5 rounded text-[9px] font-bold bg-success-soft text-success"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-check"></use></svg> Configurado</span>`;
+      return `<span class="badge-wa px-2 py-0.5 rounded text-[9px] font-bold bg-danger-soft text-danger"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-exclamation"></use></svg> Link Inválido</span>`;
     }
 
     // Renderizar inputs Cacau Show
@@ -10338,7 +10338,7 @@ function inicializarPainelConfiguracoes() {
             <div class="flex items-center gap-1.5">
               <input type="number" step="0.0001" class="w-24 bg-paper border border-border rounded-lg p-1.5 text-ink text-xs config-op-lng" data-operacao="${operacao}" value="${geo.lng}">
               <button type="button" class="btn-secondary config-op-escolher-mapa" data-operacao="${operacao}" title="Escolher localização no mapa" style="padding: 6px 8px; font-size: 11px; white-space: nowrap;">
-                <i class="fa-solid fa-map-location-dot"></i>
+                <svg class="ico-svg" aria-hidden="true"><use href="#ico-map-location-dot"></use></svg>
               </button>
             </div>
           </td>
@@ -10421,7 +10421,7 @@ const btnForcarAtualizacao = document.getElementById("config-btn-forcar-atualiza
 if (btnForcarAtualizacao) {
   btnForcarAtualizacao.addEventListener("click", async () => {
     btnForcarAtualizacao.disabled = true;
-    btnForcarAtualizacao.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Atualizando...';
+    btnForcarAtualizacao.innerHTML = '<svg class="ico-svg ico-spin" aria-hidden="true"><use href="#ico-spinner"></use></svg> Atualizando...';
     try {
       // Só limpa Cache Storage (arquivos estáticos) e desregistra o Service
       // Worker — nunca IndexedDB/localStorage, para não perder registros de
@@ -10494,7 +10494,7 @@ function usarGpsAtualMapaLocalizacao() {
 
   const textoOriginal = btn.innerHTML;
   btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Obtendo localização…';
+  btn.innerHTML = '<svg class="ico-svg ico-spin" aria-hidden="true"><use href="#ico-spinner"></use></svg> Obtendo localização…';
 
   navigator.geolocation.getCurrentPosition(
     (pos) => {
@@ -11036,7 +11036,7 @@ function gerarSvgRadarDisc(valores, size = 260) {
 function gerarSvgDistribuicaoDisc(counts, size = 190) {
   const total = (counts.d || 0) + (counts.i || 0) + (counts.s || 0) + (counts.c || 0);
   if (total === 0) {
-    return `<div class="rh-empty-state"><i class="fa-solid fa-inbox"></i><br>Sem perfis cadastrados ainda.</div>`;
+    return `<div class="rh-empty-state"><svg class="ico-svg" aria-hidden="true"><use href="#ico-inbox"></use></svg><br>Sem perfis cadastrados ainda.</div>`;
   }
   const cx = size / 2, cy = size / 2, r = size / 2 - 16, circ = 2 * Math.PI * r;
   const ordem = [["d", "Dominante"], ["i", "Influenciador"], ["s", "Estável"], ["c", "Conforme"]];
@@ -11079,7 +11079,7 @@ function gerarSvgDistribuicaoDisc(counts, size = 190) {
 // exatamente nas 4 letras do DISC. Clicar num ponto abre o perfil completo.
 function gerarSvgMapaTalentos(pessoas, size = 360) {
   if (!pessoas.length) {
-    return `<div class="rh-empty-state"><i class="fa-solid fa-map-location-dot"></i><br>Sem perfis cadastrados ainda.</div>`;
+    return `<div class="rh-empty-state"><svg class="ico-svg" aria-hidden="true"><use href="#ico-map-location-dot"></use></svg><br>Sem perfis cadastrados ainda.</div>`;
   }
   const pad = 26;
   const area = size - pad * 2;
@@ -11250,7 +11250,7 @@ function renderRhTable() {
     tr.className = "hover:bg-surface-hover transition";
     tr.innerHTML = `
       <td class="py-3 px-4 font-bold text-ink-strong flex items-center gap-2">
-        <i class="fa-solid fa-user-circle text-ink-muted"></i> ${c.nome}
+        <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-user-circle"></use></svg> ${c.nome}
       </td>
       <td class="py-3 px-4">
         <select class="rh-colab-store-select bg-surface-1 text-ink-strong border border-subtle rounded px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-accent cursor-pointer" data-user="${c.nome}">
@@ -11276,16 +11276,16 @@ function renderRhTable() {
       <td class="py-3 px-4 text-center font-mono font-bold text-info">${prof.c}%</td>
       <td class="py-3 px-4 text-right flex items-center justify-end gap-1.5">
         <a href="https://api.whatsapp.com/send?text=Voc%C3%AA%20foi%20convidado%20para%20preencher%20o%20seu%20invent%C3%A1rio%20comportamental,%20%C3%A9%20s%C3%B3%20clicar%20no%20link%20a%20seguir:%20https://disc.etalent.com.br/grpqlPC5VYC50_7gFdn8f5W9w" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-success-soft hover:bg-success-hover border border-success text-success text-[10px] font-bold inline-flex items-center gap-1" title="Enviar convite via WhatsApp">
-          <i class="fa-brands fa-whatsapp"></i> Convidar
+          <svg class="ico-svg" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> Convidar
         </a>
         <button class="px-2 py-1 rounded bg-surface-1 hover:bg-surface-hover border border-subtle text-ink text-[10px] font-bold btn-ver-perfil-disc" data-user="${c.nome}" title="Ver radar e aptidão comercial">
-          <i class="fa-solid fa-chart-simple"></i> Perfil
+          <svg class="ico-svg" aria-hidden="true"><use href="#ico-chart-simple"></use></svg> Perfil
         </button>
         <button class="px-2 py-1 rounded bg-info-soft hover:bg-info-hover border border-info text-info text-[10px] font-bold btn-edit-disc" data-user="${c.nome}" title="Ajustar valores DISC">
-          <i class="fa-solid fa-pen"></i> Ajustar
+          <svg class="ico-svg" aria-hidden="true"><use href="#ico-pen"></use></svg> Ajustar
         </button>
         <button class="px-2 py-1 rounded bg-danger-soft hover:bg-danger-hover border border-danger text-danger text-[10px] font-bold btn-remove-rh-disc" data-user="${c.nome}" title="Desconsiderar colaborador do RH">
-          <i class="fa-solid fa-trash-can"></i>
+          <svg class="ico-svg" aria-hidden="true"><use href="#ico-trash-can"></use></svg>
         </button>
       </td>
     `;
@@ -11302,7 +11302,7 @@ function renderRhTable() {
     if (excludedColabs.length > 0) {
       containerRestaurar.innerHTML = `
         <button id="btn-restore-rh-colab" class="px-2.5 py-1 rounded-lg bg-info-soft hover:bg-info-hover border border-info text-info text-xs font-bold transition">
-          <i class="fa-solid fa-rotate-left"></i> Restaurar Removidos (${excludedColabs.length})
+          <svg class="ico-svg" aria-hidden="true"><use href="#ico-rotate-left"></use></svg> Restaurar Removidos (${excludedColabs.length})
         </button>
       `;
       containerRestaurar.classList.remove("hidden");
@@ -11449,7 +11449,7 @@ function renderRhDashboard() {
   if (radarContainer) {
     radarContainer.innerHTML = total
       ? gerarSvgRadarDisc({ d: avgD, i: avgI, s: avgS, c: avgC })
-      : `<div class="rh-empty-state"><i class="fa-solid fa-inbox"></i><br>Sem perfis cadastrados ainda.</div>`;
+      : `<div class="rh-empty-state"><svg class="ico-svg" aria-hidden="true"><use href="#ico-inbox"></use></svg><br>Sem perfis cadastrados ainda.</div>`;
   }
 
   // Distribuição de perfis predominantes
@@ -11473,7 +11473,7 @@ function renderRhDashboard() {
   const rankingContainer = document.getElementById("rh-ranking-vendas-container");
   if (rankingContainer) {
     if (!total) {
-      rankingContainer.innerHTML = `<div class="rh-empty-state"><i class="fa-solid fa-inbox"></i><br>Sem perfis cadastrados ainda.</div>`;
+      rankingContainer.innerHTML = `<div class="rh-empty-state"><svg class="ico-svg" aria-hidden="true"><use href="#ico-inbox"></use></svg><br>Sem perfis cadastrados ainda.</div>`;
     } else {
       const ranking = pessoas
         .map(p => ({ ...p, aptidao: calcularAptidaoVendas(p) }))
@@ -11516,7 +11516,7 @@ function renderRhInsights() {
   if (!total) {
     container.innerHTML = `
       <div class="glass-card p-6 rounded-2xl border border-subtle bg-surface-2 md:col-span-3 text-center">
-        <i class="fa-solid fa-user-plus text-2xl text-info mb-2"></i>
+        <svg class="ico-svg text-2xl text-info mb-2" aria-hidden="true"><use href="#ico-user-plus"></use></svg>
         <p class="text-xs text-ink-muted">Nenhum colaborador com perfil DISC nesta seleção ainda. Importe um laudo em PDF ou envie o convite por WhatsApp na aba "Perfis &amp; Upload" para começar a ver os insights aqui.</p>
       </div>
     `;
@@ -11544,7 +11544,7 @@ function renderRhInsights() {
   const cardDiagnostico = `
     <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 space-y-3">
       <div class="flex items-center gap-2 font-bold text-sm" style="color:${DISC_INK[letraMaisComum]}">
-        <i class="fa-solid fa-bullseye text-base"></i> Diagnóstico de Composição
+        <svg class="ico-svg text-base" aria-hidden="true"><use href="#ico-bullseye"></use></svg> Diagnóstico de Composição
       </div>
       <div class="text-xs text-ink font-bold">${storeTitle} · ${total} pessoa${total > 1 ? "s" : ""}</div>
       <p class="text-xs text-ink-muted leading-relaxed">
@@ -11553,7 +11553,7 @@ function renderRhInsights() {
         D ${Math.round(medias.d)}% · I ${Math.round(medias.i)}% · S ${Math.round(medias.s)}% · C ${Math.round(medias.c)}%.
       </p>
       <div class="p-2.5 rounded-lg bg-success-soft border border-success text-success text-[11px]">
-        <i class="fa-solid fa-circle-check"></i> <strong>Ponto forte:</strong> equipe com perfil predominante bem definido facilita treinamentos direcionados em vez de genéricos.
+        <svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-check"></use></svg> <strong>Ponto forte:</strong> equipe com perfil predominante bem definido facilita treinamentos direcionados em vez de genéricos.
       </div>
     </div>
   `;
@@ -11562,7 +11562,7 @@ function renderRhInsights() {
   const cardLacuna = `
     <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 space-y-3">
       <div class="flex items-center gap-2 font-bold text-sm" style="color:${DISC_INK[letraMenosComum]}">
-        <i class="fa-solid fa-triangle-exclamation text-base"></i> Lacuna de Perfil
+        <svg class="ico-svg text-base" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg> Lacuna de Perfil
       </div>
       <div class="text-xs text-ink font-bold">Traço menos presente: ${DISC_LABELS[letraMenosComum]} (${letraMenosComum.toUpperCase()})</div>
       <p class="text-xs text-ink-muted leading-relaxed">
@@ -11573,7 +11573,7 @@ function renderRhInsights() {
         ${letraMenosComum === "c" ? "Times com pouco C tendem a ter mais divergência de caixa/inventário por falta de rigor em processo." : ""}
       </p>
       <div class="p-2.5 rounded-lg bg-warning-soft border border-warning text-warning text-[11px]">
-        <i class="fa-solid fa-lightbulb"></i> <strong>Sugestão:</strong> priorize esse traço na próxima contratação, ou reforce com treinamento situacional quem já está na equipe.
+        <svg class="ico-svg" aria-hidden="true"><use href="#ico-lightbulb"></use></svg> <strong>Sugestão:</strong> priorize esse traço na próxima contratação, ou reforce com treinamento situacional quem já está na equipe.
       </div>
     </div>
   `;
@@ -11582,7 +11582,7 @@ function renderRhInsights() {
   const cardVendas = `
     <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 space-y-3">
       <div class="flex items-center gap-2 text-success font-bold text-sm">
-        <i class="fa-solid fa-chart-line text-base"></i> Prontidão Comercial
+        <svg class="ico-svg text-base" aria-hidden="true"><use href="#ico-chart-line"></use></svg> Prontidão Comercial
       </div>
       <div class="text-xs text-ink font-bold">Aptidão comercial média: ${mediaAptidao}%</div>
       <p class="text-xs text-ink-muted leading-relaxed">
@@ -11590,7 +11590,7 @@ function renderRhInsights() {
         ${precisaCoaching.length > 0 ? ` ${precisaCoaching.length} pessoa${precisaCoaching.length > 1 ? "s" : ""} com perfil mais voltado a suporte/backoffice do que abordagem comercial direta — pode ser melhor aproveitada em conferência, estoque ou apoio de caixa.` : " Toda a equipe atual tem algum grau de aptidão comercial pelo perfil DISC."}
       </p>
       <div class="p-2.5 rounded-lg bg-info-soft border border-info text-info text-[11px]">
-        <i class="fa-solid fa-award"></i> <strong>Fit ideal p/ próxima vaga de vendas:</strong> priorize candidatas com <strong>I</strong> alto e <strong>D</strong> moderado — combinação associada a mais iniciativa comercial nesta heurística.
+        <svg class="ico-svg" aria-hidden="true"><use href="#ico-award"></use></svg> <strong>Fit ideal p/ próxima vaga de vendas:</strong> priorize candidatas com <strong>I</strong> alto e <strong>D</strong> moderado — combinação associada a mais iniciativa comercial nesta heurística.
       </div>
     </div>
   `;
@@ -11621,7 +11621,7 @@ function renderRhInsights() {
       cards.push(`
         <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 space-y-3 md:col-span-3">
           <div class="flex items-center gap-2 text-info font-bold text-sm">
-            <i class="fa-solid fa-store text-base"></i> Comparativo entre Unidades — Prontidão Comercial
+            <svg class="ico-svg text-base" aria-hidden="true"><use href="#ico-store"></use></svg> Comparativo entre Unidades — Prontidão Comercial
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             ${comparativo.map(c => `
@@ -12318,7 +12318,7 @@ function ativarCameraPonto() {
     placeholder.classList.remove("hidden");
     overlay.classList.add("hidden");
     esconderBannerFacial();
-    btn.innerHTML = `<i class="fa-solid fa-video mr-1"></i> Ativar Câmera`;
+    btn.innerHTML = `<svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-video"></use></svg> Ativar Câmera`;
     return;
   }
 
@@ -12332,7 +12332,7 @@ function ativarCameraPonto() {
       video.classList.remove("hidden");
       placeholder.classList.add("hidden");
       overlay.classList.remove("hidden");
-      btn.innerHTML = `<i class="fa-solid fa-video-slash mr-1"></i> Desativar Câmera`;
+      btn.innerHTML = `<svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-video-slash"></use></svg> Desativar Câmera`;
 
       mostrarBannerFacial("buscando", "Carregando reconhecimento facial…");
       await carregarModelosFaciais();
@@ -12381,7 +12381,7 @@ function mostrarBannerFacial(estado, texto) {
   };
   const estilo = estilos[estado] || estilos.buscando;
   banner.className = `w-full mb-4 p-2.5 rounded-xl border text-[11px] font-bold text-center transition ${estilo.cls}`;
-  icone.className = `fa-solid ${estilo.icon} mr-1`;
+  const _u = icone.querySelector("use"); if (_u) _u.setAttribute("href", `#ico-${estilo.icon.replace(/^fa-/, "")}`);
   textoEl.textContent = texto;
   banner.classList.remove("hidden");
 }
@@ -12474,7 +12474,7 @@ function ativarGPSPonto() {
   const gpsDist = document.getElementById("ponto-gps-distance");
 
   if (!navigator.geolocation) {
-    gpsStatus.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> Insuportável`;
+    gpsStatus.innerHTML = `<svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-xmark"></use></svg> Insuportável`;
     return;
   }
 
@@ -12501,11 +12501,11 @@ function ativarGPSPonto() {
       // Verificação de GPS/geofencing desativada: status é apenas informativo,
       // não bloqueia a marcação de ponto.
       gpsStatus.className = "text-success font-black";
-      gpsStatus.innerHTML = `<i class="fa-solid fa-circle-check"></i> OK`;
+      gpsStatus.innerHTML = `<svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-check"></use></svg> OK`;
     },
     (err) => {
       console.warn("Erro ao obter GPS:", err);
-      gpsStatus.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> Erro`;
+      gpsStatus.innerHTML = `<svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-xmark"></use></svg> Erro`;
     },
     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
   );
@@ -13403,7 +13403,7 @@ function criarCardPosVisita(registro, habilitado) {
     </div>
     <div class="flex flex-col gap-1">
       <button type="button" class="pv-btn-enviar w-full px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2" ${habilitado ? "" : "disabled"} data-tip="Abre o WhatsApp com uma mensagem carinhosa já pronta para esse responsável">
-        <i class="fa-brands fa-whatsapp"></i> Enviar mensagem
+        <svg class="ico-svg" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> Enviar mensagem
       </button>
       <span class="pv-cooldown-msg text-[10px] text-brand-400 hidden text-center"></span>
     </div>
@@ -13432,7 +13432,7 @@ function dispararMensagemPosVisita(registro, card) {
   window.open(url, "_blank", "noopener,noreferrer");
 
   btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-check"></i> Mensagem encaminhada';
+  btn.innerHTML = '<svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg> Mensagem encaminhada';
 
   posVisitaEstadoAntiBan.envios += 1;
   habilitarProximoComAntiBanimento(card, posVisitaEstadoAntiBan, ".pv-btn-enviar", ".pv-cooldown-msg");
@@ -13585,17 +13585,17 @@ function criarCardIndicacao(registro) {
 
   const listaAmigos = amigos.length
     ? `<ul class="mt-2 text-[11px] text-brand-300 space-y-0.5">${amigos
-        .map(a => `<li><i class="fa-solid fa-check text-success"></i> ${a.nome} <span class="text-ink-faint">· ${formatarDataBr(a.em)}</span></li>`)
+        .map(a => `<li><svg class="ico-svg text-success" aria-hidden="true"><use href="#ico-check"></use></svg> ${a.nome} <span class="text-ink-faint">· ${formatarDataBr(a.em)}</span></li>`)
         .join("")}</ul>`
     : `<p class="mt-2 text-[11px] text-ink-faint">Nenhum amigo indicado ainda.</p>`;
 
   let statusHtml;
   if (registro.voucherEntregue) {
-    statusHtml = `<p class="text-[11px] text-success font-bold mt-1"><i class="fa-solid fa-trophy"></i> Voucher usado${registro.brindeEscolhido ? ` — ${registro.brindeEscolhido}` : ""} · ${formatarDataBr(registro.voucherEntregueEm)}</p>`;
+    statusHtml = `<p class="text-[11px] text-success font-bold mt-1"><svg class="ico-svg" aria-hidden="true"><use href="#ico-trophy"></use></svg> Voucher usado${registro.brindeEscolhido ? ` — ${registro.brindeEscolhido}` : ""} · ${formatarDataBr(registro.voucherEntregueEm)}</p>`;
   } else if (registro.voucherLiberado) {
-    statusHtml = `<p class="text-[11px] text-warning font-bold mt-1"><i class="fa-solid fa-gift"></i> Voucher VIP liberado! ${registro.voucherEnviadoEm ? "Parabéns já enviado." : "Avise a família."}</p>`;
+    statusHtml = `<p class="text-[11px] text-warning font-bold mt-1"><svg class="ico-svg" aria-hidden="true"><use href="#ico-gift"></use></svg> Voucher VIP liberado! ${registro.voucherEnviadoEm ? "Parabéns já enviado." : "Avise a família."}</p>`;
   } else {
-    statusHtml = `<p class="text-[11px] text-info font-bold mt-1"><i class="fa-solid fa-hourglass-half"></i> Faltam ${2 - feitas} amigo(s) novo(s)</p>`;
+    statusHtml = `<p class="text-[11px] text-info font-bold mt-1"><svg class="ico-svg" aria-hidden="true"><use href="#ico-hourglass-half"></use></svg> Faltam ${2 - feitas} amigo(s) novo(s)</p>`;
   }
 
   const opcoesBrinde = BRINDES_CIRCUITO
@@ -13614,7 +13614,7 @@ function criarCardIndicacao(registro) {
       <div class="flex items-start justify-between gap-2">
         <div>
           <p class="text-sm font-bold text-ink-strong">${registro.responsavel}</p>
-          <p class="text-xs text-ink-muted mt-0.5"><i class="fa-brands fa-whatsapp"></i> ${formatarTelefoneBr(registro.telefone)}</p>
+          <p class="text-xs text-ink-muted mt-0.5"><svg class="ico-svg" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> ${formatarTelefoneBr(registro.telefone)}</p>
           ${linhaCrianca}
         </div>
         <span class="px-2 py-1 rounded-lg text-xs font-extrabold border ${feitas >= 2 ? "bg-success-soft border-success text-success" : "bg-surface-3 border-subtle text-ink"}">${feitas}/2</span>
@@ -13625,11 +13625,11 @@ function criarCardIndicacao(registro) {
     <div class="flex flex-col gap-1">
       ${feitas < 2 ? `
         <button type="button" class="pvi-btn-amigo w-full px-4 py-2 bg-brand-800 hover:bg-brand-700 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-2" data-tip="Atalho para quando a ficha já está na tela: registra a 2ª indicação sem digitar o WhatsApp de novo">
-          <i class="fa-solid fa-user-plus"></i> Registrar 2ª indicação
+          <svg class="ico-svg" aria-hidden="true"><use href="#ico-user-plus"></use></svg> Registrar 2ª indicação
         </button>` : ""}
       ${feitas >= 2 && !registro.voucherEntregue ? `
         <button type="button" class="pvi-btn-parabens w-full px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs rounded-xl transition flex items-center justify-center gap-2" data-tip="Abre o WhatsApp com a mensagem de voucher liberado já pronta">
-          <i class="fa-brands fa-whatsapp"></i> Enviar parabéns do voucher
+          <svg class="ico-svg" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> Enviar parabéns do voucher
         </button>
         <div class="flex gap-1 mt-1">
           <select class="pvi-brinde flex-1 text-[11px] rounded-lg bg-surface-2 border border-subtle text-ink px-2 py-1.5" data-tip="Veículo escolhido pela criança no Circuito">
@@ -13637,11 +13637,11 @@ function criarCardIndicacao(registro) {
             ${opcoesBrinde}
           </select>
           <button type="button" class="pvi-btn-entregue px-3 py-1.5 bg-warning-soft border border-warning text-warning font-extrabold text-[11px] rounded-lg transition" data-tip="Dá baixa: a criança já usou os 15 minutos VIP no Circuito">
-            <i class="fa-solid fa-check"></i> Usou
+            <svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg> Usou
           </button>
         </div>` : ""}
       <button type="button" class="pvi-btn-remover w-full px-4 py-1.5 text-ink-muted hover:text-danger font-bold text-[11px] rounded-xl transition flex items-center justify-center gap-2" data-tip="Remove essa família do controle de indicações">
-        <i class="fa-solid fa-trash"></i> Remover
+        <svg class="ico-svg" aria-hidden="true"><use href="#ico-trash"></use></svg> Remover
       </button>
     </div>
   `;
@@ -13779,7 +13779,7 @@ function enviarParabensVoucher(registro, btn) {
   window.open(`https://wa.me/${registro.telefone}?text=${encodeURIComponent(mensagem)}`, "_blank", "noopener,noreferrer");
 
   btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-check"></i> Parabéns enviado';
+  btn.innerHTML = '<svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg> Parabéns enviado';
 
   fetch(`${API_BASE}/pos-visita/indicacoes/voucher-enviado`, {
     method: "POST",
@@ -14032,7 +14032,7 @@ function criarCardAniversario(registro, habilitado) {
     </div>
     <div class="flex flex-col gap-1">
       <button type="button" class="an-btn-enviar w-full px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2" ${(jaEnviado || !habilitado) ? "disabled" : ""} data-tip="Abre o WhatsApp com uma mensagem de parabéns já pronta para esse responsável">
-        <i class="fa-brands fa-whatsapp"></i> ${jaEnviado ? "Parabéns já enviado" : "Enviar Parabéns no WhatsApp"}
+        <svg class="ico-svg" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> ${jaEnviado ? "Parabéns já enviado" : "Enviar Parabéns no WhatsApp"}
       </button>
       <span class="an-cooldown-msg text-[10px] text-brand-400 hidden text-center"></span>
     </div>
@@ -14055,7 +14055,7 @@ function dispararParabensAniversario(registro, card) {
   window.open(url, "_blank", "noopener,noreferrer");
 
   btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-check"></i> Parabéns já enviado';
+  btn.innerHTML = '<svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg> Parabéns já enviado';
 
   aniversarioEstadoAntiBan.envios += 1;
   habilitarProximoComAntiBanimento(card, aniversarioEstadoAntiBan, ".an-btn-enviar", ".an-cooldown-msg");
@@ -14566,7 +14566,7 @@ function atualizarCheckinHoje(ctx) {
   if (venda) {
     card.innerHTML = `
       <div class="glass-card rounded-2xl border border-success bg-success-soft p-4 flex items-center gap-3">
-        <i class="fa-solid fa-circle-check text-success text-xl"></i>
+        <svg class="ico-svg text-success text-xl" aria-hidden="true"><use href="#ico-circle-check"></use></svg>
         <div class="flex flex-col gap-1">
           <span class="font-bold text-sm text-ink-strong">Check-in das ${slotStr} registrado</span>
           <span class="text-xs text-ink-muted">Total do dia: ${formatBRL(venda.valor)}</span>
@@ -14579,7 +14579,7 @@ function atualizarCheckinHoje(ctx) {
     const perdido = agoraMin > alvo + META_JANELA_FECHAMENTO_DEPOIS_MIN;
     card.innerHTML = `
       <div class="glass-card rounded-2xl border border-subtle p-4 flex items-center gap-3">
-        <i class="fa-regular fa-clock text-ink-muted text-xl"></i>
+        <svg class="ico-svg text-ink-muted text-xl" aria-hidden="true"><use href="#ico-clock"></use></svg>
         <div class="flex flex-col gap-1">
           <span class="font-bold text-sm text-ink">${perdido ? "Intervalo das " + slotStr + " perdido" : "Próximo check-in às " + slotStr}</span>
           <span class="text-xs text-ink-muted">${perdido ? "A janela de confirmação já fechou" : `Janela abre ${META_JANELA_ABERTURA_ANTES_MIN}min antes`}</span>
@@ -14649,13 +14649,13 @@ function atualizarPendenciasHoje(loja) {
   box.innerHTML = itens.map(item => `
     <button type="button" data-hoje-ir="${item.tab}" class="glass-card rounded-2xl border border-subtle p-4 flex items-center gap-3 text-left" style="cursor: pointer;">
       <span style="width: 40px; height: 40px; border-radius: 999px; background: ${item.bg}; display: flex; align-items: center; justify-content: center; flex: none;">
-        <i class="fa-solid ${item.icon}" style="color: ${item.fg}; font-size: 15px;"></i>
+        ${svgIcon(item.icon, "", `color: ${item.fg}; font-size: 15px;`)}
       </span>
       <span class="flex flex-col gap-1" style="min-width: 0;">
         <span class="font-bold text-sm text-ink-strong">${item.titulo}</span>
         <span class="text-xs text-ink-muted">${item.sub}</span>
       </span>
-      <i class="fa-solid fa-chevron-right" style="color: var(--ink-faint); font-size: 12px; margin-left: auto; flex: none;"></i>
+      <svg class="ico-svg" style="color: var(--ink-faint); font-size: 12px; margin-left: auto; flex: none;" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>
     </button>
   `).join("");
 
@@ -14710,7 +14710,7 @@ function renderAvisos() {
   if (pendentes.length === 0) {
     lista.innerHTML = `
       <div class="glass-card rounded-2xl border border-subtle p-8 flex flex-col items-center gap-2 text-center">
-        <i class="fa-regular fa-bell-slash text-ink-faint text-2xl"></i>
+        <svg class="ico-svg text-ink-faint text-2xl" aria-hidden="true"><use href="#ico-bell-slash"></use></svg>
         <span class="text-sm font-bold text-ink">Nenhuma pendência agora</span>
         <span class="text-xs text-ink-muted">Avisos de envelopes aguardando retirada aparecem aqui.</span>
       </div>`;
@@ -14737,7 +14737,7 @@ function renderAvisos() {
     item.style.background = naoLida ? "var(--surface-1)" : "var(--surface-2)";
     item.innerHTML = `
       <span style="width: 38px; height: 38px; border-radius: 999px; background: var(--tone-warning-soft); display: flex; align-items: center; justify-content: center; flex: none;">
-        <i class="fa-solid fa-box-open" style="color: var(--tone-warning-ink); font-size: 15px;"></i>
+        <svg class="ico-svg" style="color: var(--tone-warning-ink); font-size: 15px;" aria-hidden="true"><use href="#ico-box-open"></use></svg>
       </span>
       <span class="flex flex-col gap-1" style="min-width: 0; flex: 1;">
         <span class="flex items-center gap-2">
@@ -14967,7 +14967,7 @@ async function enviarFolhaPontoPorEmailContador() {
   const textoOriginal = btn ? btn.innerHTML : "";
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Enviando...`;
+    btn.innerHTML = `<svg class="ico-svg ico-spin" aria-hidden="true"><use href="#ico-spinner"></use></svg> Enviando...`;
   }
 
   try {
@@ -15025,7 +15025,7 @@ async function renderImportarMeta() {
           <strong class="text-sm text-ink">${m.loja} — ${m.ano}</strong>
           <div class="text-[11px] text-muted">Meta anual: ${m.metaAnual != null ? formatBRL(m.metaAnual) : "—"} · Importado em ${formatDataHora(m.importadoEm)}</div>
         </div>
-        <button type="button" class="btn-mini-outline" onclick="excluirMetaImportada(${m.id})" aria-label="Excluir meta"><i class="fa-solid fa-trash-can"></i></button>
+        <button type="button" class="btn-mini-outline" onclick="excluirMetaImportada(${m.id})" aria-label="Excluir meta"><svg class="ico-svg" aria-hidden="true"><use href="#ico-trash-can"></use></svg></button>
       </div>
     `).join("");
   } catch (e) {
@@ -15608,9 +15608,9 @@ function renderizarNfesOwner() {
         <td class="py-3 px-3">${statusBadge}</td>
         <td class="py-3 px-3 text-muted">${escapeHtml(item.conferidoPor || '-')}</td>
         <td class="py-3 px-3 text-right space-x-1">
-          ${item.status !== 'conferido' ? `<button onclick="atualizarStatusNfe('${item.id}', 'conferido')" title="Marcar como Conferido" class="px-2 py-1 bg-emerald-600/80 hover:bg-emerald-600 text-white rounded text-[11px] font-bold"><i class="fa-solid fa-check"></i></button>` : ''}
-          ${item.status !== 'divergente' ? `<button onclick="atualizarStatusNfe('${item.id}', 'divergente')" title="Marcar como Divergente" class="px-2 py-1 bg-rose-600/80 hover:bg-rose-600 text-white rounded text-[11px] font-bold"><i class="fa-solid fa-triangle-exclamation"></i></button>` : ''}
-          <button onclick="excluirNfe('${item.id}')" title="Excluir NFE" class="px-2 py-1 bg-surface-2 hover:bg-rose-950 text-muted hover:text-rose-400 rounded text-[11px]"><i class="fa-solid fa-trash"></i></button>
+          ${item.status !== 'conferido' ? `<button onclick="atualizarStatusNfe('${item.id}', 'conferido')" title="Marcar como Conferido" class="px-2 py-1 bg-emerald-600/80 hover:bg-emerald-600 text-white rounded text-[11px] font-bold"><svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg></button>` : ''}
+          ${item.status !== 'divergente' ? `<button onclick="atualizarStatusNfe('${item.id}', 'divergente')" title="Marcar como Divergente" class="px-2 py-1 bg-rose-600/80 hover:bg-rose-600 text-white rounded text-[11px] font-bold"><svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg></button>` : ''}
+          <button onclick="excluirNfe('${item.id}')" title="Excluir NFE" class="px-2 py-1 bg-surface-2 hover:bg-rose-950 text-muted hover:text-rose-400 rounded text-[11px]"><svg class="ico-svg" aria-hidden="true"><use href="#ico-trash"></use></svg></button>
         </td>
       </tr>
     `;

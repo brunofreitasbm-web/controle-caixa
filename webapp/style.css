@@ -4128,7 +4128,8 @@ button:disabled:not(.fa-section *) {
   line-height: 1.25;
 }
 
-.quick-action-item i {
+.quick-action-item i,
+.quick-action-item .ico-svg {
   font-size: 16px;
   color: var(--ink-muted);
   transition: transform 0.2s ease, color 0.2s ease;
@@ -4139,7 +4140,8 @@ button:disabled:not(.fa-section *) {
   color: var(--ink-strong);
 }
 
-.quick-action-item:hover i {
+.quick-action-item:hover i,
+.quick-action-item:hover .ico-svg {
   color: var(--edge-accent);
   transform: translateY(-2px);
 }
@@ -4663,8 +4665,28 @@ button:disabled:not(.fa-section *) {
 @media (hover: hover) and (pointer: fine) {
   .kpi-item:hover,
   .logo-dot:hover,
-  .quick-action-item:hover i {
+  .quick-action-item:hover i,
+  .quick-action-item:hover .ico-svg {
     transform: translateY(-2px);
+  }
+}
+
+/* Ícones SVG inline (substituem Font Awesome sem carga de fonte externa) */
+.ico-svg {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+
+.ico-spin {
+  animation: ico-spin 1s linear infinite;
+}
+
+@keyframes ico-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 

@@ -105,7 +105,7 @@ async function renderizarColaboradores() {
     const labelUnidade = unidadeLabels[u.unidade] || "—";
     const desativado = u.ativo === false;
     const btnResetarBiometriaHtml = u.hasBiometricEnrolled
-      ? `<button class="btn-mini-outline btn-resetar-biometria" data-nome="${u.nome}" style="margin-right: 6px;">🧑‍💻 Resetar Biometria</button>`
+      ? `<button class="btn-mini-outline btn-resetar-biometria" data-nome="${u.nome}" style="margin-right: 6px;">${svgIcon("user-shield")} Resetar Biometria</button>`
       : "";
 
     tr.innerHTML = `
@@ -114,11 +114,11 @@ async function renderizarColaboradores() {
       <td>${statusPinHtml}</td>
       <td>${labelUnidade}</td>
       <td style="text-align: right; white-space: nowrap;">
-        <button class="btn-mini-outline btn-editar-colab" data-nome="${u.nome}" style="margin-right: 6px;">📝 Editar</button>
-        <button class="btn-mini-outline btn-alterar-pin" data-nome="${u.nome}" style="margin-right: 6px;">✏️ Alterar PIN</button>
+        <button class="btn-mini-outline btn-editar-colab" data-nome="${u.nome}" style="margin-right: 6px;">${svgIcon("pen")} Editar</button>
+        <button class="btn-mini-outline btn-alterar-pin" data-nome="${u.nome}" style="margin-right: 6px;">${svgIcon("key")} Alterar PIN</button>
         ${btnResetarBiometriaHtml}
         ${desativado
-          ? `<button class="btn-mini-outline btn-reativar-colab" data-nome="${u.nome}">✅ Reativar</button>`
+          ? `<button class="btn-mini-outline btn-reativar-colab" data-nome="${u.nome}">${svgIcon("circle-check")} Reativar</button>`
           : `<button class="btn-mini-outline btn-excluir-colab" data-nome="${u.nome}" style="color: var(--tone-danger-ink); border-color: var(--tone-danger-ink);">⏸️ Desativar</button>`}
       </td>
     `;
