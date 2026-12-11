@@ -1,6 +1,6 @@
 # Huboperacoes — Controle de Caixa e Gestão Operacional
 
-Backend + webapp (vanilla JS, sem build step) para controle operacional integrado das lojas **Cacau Show** (3 lojas: Marambaia, Icoaraci, Mário Covas). Inclui fluxo unificado de controle de caixa, ponto/biometria, acompanhamento de metas, auditoria documental, importação de NF-e/inventário e copiloto operacional por IA.
+Backend + webapp (vanilla JS, sem build step) para controle operacional integrado das lojas **Cacau Show** (2 lojas: Marambaia e Icoaraci). Inclui fluxo unificado de controle de caixa, ponto/biometria, acompanhamento de metas, auditoria documental, importação de NF-e/inventário e copiloto operacional por IA.
 
 ## Stack
 

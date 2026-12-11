@@ -420,7 +420,7 @@ router.get('/colaboradores', (req, res) => {
 
 // Cadastro/edição de colaborador (inclui o papel). Antes era aberto: bastava um POST
 // { nome: "Alexandra", role: "owner" } para promover qualquer pessoa. Agora exige
-// sessão de owner ou consultora_dashboard (quem importa o DISC), e mexer em owner —
+// sessão de owner ou consultora_dashboard (quem gerencia o cadastro de colaboradores), e mexer em owner —
 // criar um ou alterar o papel de um existente — é só de owner.
 router.post('/colaboradores', exigirSessao(['owner', 'consultora_dashboard']), (req, res) => {
   const { nome, role, unidade, cpf, dataNascimento, telefone, dataAdmissao } = req.body;
