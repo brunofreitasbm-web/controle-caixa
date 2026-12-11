@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ponto-pwa-v78'; // v78: sem realtime.js e sem landing; v77: ícones SVG inline (icons.js) no lugar de Font Awesome; v76: colaboradores.js desativa em vez de excluir; v75: back-handler.js (botão/gesto voltar do celular); v74: upload-utils.js (compressão WebP/PDF de uploads)
+const CACHE_NAME = 'ponto-pwa-v79'; // v79: sem Faça Amigos/Aniversários; v78: sem realtime.js e sem landing; v77: ícones SVG inline (icons.js) no lugar de Font Awesome; v76: colaboradores.js desativa em vez de excluir; v75: back-handler.js (botão/gesto voltar do celular); v74: upload-utils.js (compressão WebP/PDF de uploads)
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

@@ -24,7 +24,7 @@ O alias `flash-latest` aponta para o Flash de ponta, que é um modelo
 *thinking*. Dois problemas concretos, ambos observados em teste:
 
 1. **Cota**: a camada gratuita libera cerca de 20 requisições por janela. Um
-   lote de mensagens de aniversário estoura no meio.
+   lote de mensagens estoura no meio.
 2. **Truncamento**: os tokens de raciocínio contam dentro de
    `maxOutputTokens`. O modelo gastava ~700 tokens pensando e devolvia o JSON
    cortado (`finishReason: MAX_TOKENS`).
@@ -71,7 +71,6 @@ prosa ("sua conversaoAtualPercent de 36.4").
 | Item | Endpoint | Serviço |
 |---|---|---|
 | 2 | `GET /api/ia/briefing?data` | `ia-briefing.js` |
-| 5 | `POST /api/ia/mensagem` | `ia-mensagens.js` |
 | 6 | `GET /api/ia/copiloto?loja&horaSlot&data` | `ia-copiloto.js` |
 | — | `GET /api/ia/status` | diagnóstico |
 

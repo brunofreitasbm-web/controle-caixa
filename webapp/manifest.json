@@ -1,7 +1,7 @@
 {
   "name": "HuB Operações",
   "short_name": "HuB Operações",
-  "description": "HuB Operações - Cacau Show (Módulos Financeiro e Logístico) e FaçaAmigos",
+  "description": "HuB Operações - Cacau Show (Módulos Financeiro e Logístico)",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

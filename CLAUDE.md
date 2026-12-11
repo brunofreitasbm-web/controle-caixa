@@ -4,7 +4,7 @@ Contexto para trabalhar neste repositório.
 
 ## O que é
 
-Ferramenta interna de controle operacional para as operações reais das 2 lojas físicas **Cacau Show** (Marambaia/9175, Icoaraci/4304). Processa caixa, ponto, metas e fluxo financeiro integrados diariamente.
+Ferramenta interna de controle operacional para as operações reais das 2 lojas físicas **Cacau Show** (Marambaia/9175, Icoaraci/4304). Processa caixa, ponto, metas, NF-e e inventário integrados diariamente.
 
 ## Arquitetura atual
 

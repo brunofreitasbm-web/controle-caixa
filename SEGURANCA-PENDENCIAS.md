@@ -16,7 +16,7 @@ segredo aparece aqui, só onde está e o que fazer. Apague cada item ao concluir
 - [ ] `PUT /registros/:id` ainda aceita `status`, `retiradoPor`, `autorizadoPor` sem login (o frontend usa essa rota).
 - [ ] Criação de PIN inicial sem login (`routes/auth.js:364`): só owner logado.
 - [ ] Pasta de Auditoria confia em `?actorUsuario=` (`routes/auditoria-docs.js:37`).
-- [ ] `/subscribe`, SSE `/events`, `/ia/*`, `/ponto/*` (selfies, GPS e vetor facial) e `/ponto/folha-email` (envio de e-mail aberto) atrás de sessão.
+- [ ] `/subscribe`, `/ia/*`, `/ponto/*` (selfies, GPS e vetor facial) e `/ponto/folha-email` (envio de e-mail aberto) atrás de sessão.
 - [ ] Trava de PIN e rate limit de login em banco, não em `Map` (zera a cada cold start na Vercel).
 - [ ] CORS restrito à origem de produção; `rejectUnauthorized` ligado no Postgres (`config/database.js:128`).
 - [ ] Escapar os demais `innerHTML` de `webapp/app.js` (157 usos; só as tabelas de registros foram cobertas) e adicionar CSP.

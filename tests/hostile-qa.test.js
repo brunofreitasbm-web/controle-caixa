@@ -356,15 +356,6 @@ test('Upload #4 - POST /registros valida fotoEnvelope', async () => {
   assert.equal(putRuim.status, 400);
 });
 
-test('Upload #5 - POST /registros-fa valida fotoEnvelope', async () => {
-  const res = await request('/registros-fa', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id: `up_fa_${Date.now()}`, consultor: 'T', loja: 'Marambaia', tipoOperacao: 'Abertura', fotoEnvelope: 'data:application/pdf;base64,' + b64(PDF_BYTES) })
-  });
-  assert.equal(res.status, 400);
-});
-
 test('Upload #6 - /ponto/sync e /ponto/ajuste validam fotos/comprovantes', async () => {
   const headers = { 'Content-Type': 'application/json' };
   const sync = await fetch(`${baseUrl}/ponto/sync`, {

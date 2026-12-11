@@ -7,9 +7,7 @@
 //
 // Nota: só os utilitários/constantes auto-contidos deste módulo foram
 // extraídos nesta leva. O restante da lógica da aba (inicializarMetaHoraHora
-// e afins) ainda mora em app.js, mais adiante no arquivo, intercalado com os
-// blocos de pós-visita/aniversários — não é uma faixa de linhas contígua,
-// então fica para uma leva de extração futura dedicada.
+// e afins) ainda mora em app.js; fica para uma leva de extração futura dedicada.
 // ==========================================================================
 let metaOperacaoAtiva = null;
 const META_JANELA_ABERTURA_ANTES_MIN = 5;

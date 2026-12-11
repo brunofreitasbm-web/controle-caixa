@@ -67,36 +67,26 @@ function salvarCacheLocal(key, lista) {
 let sessionTimeoutMs = 30 * 60 * 1000; // 30 minutos por padrão (carregado dinamicamente do config)
 
 const LOJAS = ["Marambaia", "Icoaraci", "Venda Direta"];
-const LOJAS_FA = ["Grão Pará", "ParqueShopping", "Parque Circuito"];
 
 // --- IDENTIDADE VISUAL DAS OPERAÇÕES ---
 // Mário Covas foi desativada: permanece aqui (e em OPERACOES_ALIASES /
 // RETIRADA_CUTOFFS) só para registros históricos continuarem com emoji/cor.
-// Emoji e cor fixos por operação (Cacau Show + Faça Amigos), usados em
+// Emoji e cor fixos por operação, usados em
 // selects, filtros, cards e badges para dar ao operador uma referência
 // visual imediata de qual operação ele está alimentando/filtrando.
 const OPERACOES_INFO = {
   "Marambaia": { emoji: "🟣", cor: "#8b5cf6" },
   "Icoaraci": { emoji: "🔵", cor: "#3b82f6" },
   "Mário Covas": { emoji: "🟢", cor: "#22c55e" },
-  "Venda Direta": { emoji: "🟠", cor: "#f97316" },
-  "Grão Pará": { emoji: "🟤", cor: "#92400e" },
-  "ParqueShopping": { emoji: "🟡", cor: "#eab308" },
-  "Parque Circuito": { emoji: "🔴", cor: "#ef4444" }
+  "Venda Direta": { emoji: "🟠", cor: "#f97316" }
 };
 
 // Apelidos/códigos usados em outros módulos (RH, NF-e, Ponto) para as
 // mesmas operações acima.
 const OPERACOES_ALIASES = {
-  "Grão-Pará": "Grão Pará",
-  "Playground": "ParqueShopping",
-  "FaçaAmigos Circuito": "Parque Circuito",
   "9175": "Marambaia",
   "4304": "Icoaraci",
-  "9201": "Mário Covas",
-  "fa-grao-para": "Grão Pará",
-  "fa-playground": "ParqueShopping",
-  "fa-parque": "Parque Circuito"
+  "9201": "Mário Covas"
 };
 
 function opKey(nome) {
@@ -133,9 +123,8 @@ function aplicarCorOperacaoSelect(select) {
 // seus próprios inicializadores, pois só existem quando a aba é aberta).
 function inicializarCorOperacaoSelects() {
   [
-    "loja", "fa-loja",
+    "loja",
     "filtro-loja-pendentes", "filtro-loja-hist",
-    "fa-filtro-loja-pendentes", "fa-filtro-loja-hist",
     "metas-loja-selector", "auditoria-store-filter"
   ].forEach(id => {
     const el = document.getElementById(id);
@@ -158,25 +147,13 @@ let WHATSAPP_GRUPOS = {
   "Venda Direta": "https://chat.whatsapp.com/F8YcLG5nVOtIxjLltT3Tn4"
 };
 
-// Grupos WhatsApp do FaçaAmigos (preencher quando disponibilizar os links)
-let WHATSAPP_GRUPOS_FA = {
-  "Grão Pará": "",       // TODO: cole o link do grupo Grão Pará aqui
-  "ParqueShopping": "https://chat.whatsapp.com/LpA1OZEKr0aCyLf0GoUXyt",  // TODO: cole o link do grupo ParqueShopping aqui
-  "Parque Circuito": ""  // TODO: cole o link do grupo Parque Circuito aqui
-};
-
 // Localização (GPS) de cada operação — usada no geofencing do Ponto Eletrônico.
 // Declarado aqui (e não perto do resto do módulo de Ponto, mais abaixo no arquivo)
 // porque carregarConfiguracoes() mescla os valores salvos nele logo no carregamento
 // da página, antes de qualquer outro código do módulo de Ponto rodar.
 const LOJAS_GEOLOC = {
   "Marambaia": { lat: -1.4116, lng: -48.4418 },
-  "Icoaraci": { lat: -1.3039, lng: -48.4878 },
-  // Unidades do Faça Amigos — coordenadas reais preenchidas pelo Líder de
-  // Operações/Owner em Configurações.
-  "Grão Pará": { lat: 0, lng: 0 },
-  "ParqueShopping": { lat: 0, lng: 0 },
-  "Parque Circuito": { lat: 0, lng: 0 }
+  "Icoaraci": { lat: -1.3039, lng: -48.4878 }
 };
 
 // Horário de funcionamento e meta diária de vendas por operação. Preenchido/editado
@@ -184,14 +161,8 @@ const LOJAS_GEOLOC = {
 // cálculo do Meta Hora a Hora.
 const OPERACOES_CONFIG = {
   "Marambaia": { abertura: "09:00", fechamento: "22:00" },
-  "Icoaraci": { abertura: "09:00", fechamento: "22:00" },
-  "Grão Pará": { abertura: "10:00", fechamento: "22:00" },
-  "ParqueShopping": { abertura: "10:00", fechamento: "22:00" },
-  "Parque Circuito": { abertura: "10:00", fechamento: "22:00" }
+  "Icoaraci": { abertura: "09:00", fechamento: "22:00" }
 };
-
-// Unidades do Faça Amigos (mesmos rótulos de LOJAS_FA / seletor #fa-loja).
-const UNIDADES_FA = ["Grão Pará", "ParqueShopping", "Parque Circuito"];
 
 // Raio de tolerância (metros) da cerca virtual do Ponto. Editável em
 // Configurações (Líder de Operações/Owner); mesclado por carregarConfiguracoes()/
@@ -206,7 +177,6 @@ const FACE_MATCH_MAX_DISTANCE = 0.5;        // distância euclidiana máx. entre
 // consultora            -> só "Novo Registro"
 // consultora_dashboard   -> "Novo Registro" + "Dashboard de Envelopes"
 // owner                  -> tudo (Registro, Dashboard, Histórico, Mensal)
-// consultora_fa          -> apenas aba "faca-amigos" (só Registro FA)
 let USERS = [
   { nome: "Ana Júlia", role: "consultora" },
   { nome: "Vitória", role: "consultora" },
@@ -263,7 +233,6 @@ const QUICK_MENU_POR_ROLE = {
 const ROLE_NOTIF_MAP = {
   "consultora": "colab",
   "consultora_dashboard": "lider",
-  "consultora_fa": "colab",
   "owner": "owner"
 };
 
@@ -472,9 +441,6 @@ function parseMoeda(str) {
 
 document.getElementById("fundo-caixa").addEventListener("input", formatarMoedaInput);
 document.getElementById("valor-envelope").addEventListener("input", formatarMoedaInput);
-// Campos FA
-document.getElementById("fa-fundo-caixa").addEventListener("input", formatarMoedaInput);
-document.getElementById("fa-valor-envelope").addEventListener("input", formatarMoedaInput);
 
 // --- Rascunho / Autosave dos formulários no localStorage ---
 function salvarRascunhosForm() {
@@ -488,19 +454,6 @@ function salvarRascunhosForm() {
     observacoes: document.getElementById("observacoes").value
   };
   localStorage.setItem("rascunho_registro_caixa", JSON.stringify(rascunhoCaixa));
-}
-
-function salvarRascunhosFormFA() {
-  const rascunhoFa = {
-    consultor: document.getElementById("fa-consultor").value,
-    loja: document.getElementById("fa-loja").value,
-    dataOperacao: document.getElementById("fa-data-operacao").value,
-    tipoOperacao: faTipoOperacaoSelecionado,
-    fundoCaixa: document.getElementById("fa-fundo-caixa").value,
-    valorEnvelope: document.getElementById("fa-valor-envelope").value,
-    observacoes: document.getElementById("fa-observacoes").value
-  };
-  localStorage.setItem("rascunho_registro_fa", JSON.stringify(rascunhoFa));
 }
 
 function restaurarRascunhosForm() {
@@ -525,28 +478,6 @@ function restaurarRascunhosForm() {
   } catch (e) {
     console.error("Erro ao restaurar rascunho Caixa:", e);
   }
-
-  try {
-    const rawFa = localStorage.getItem("rascunho_registro_fa");
-    if (rawFa) {
-      const data = JSON.parse(rawFa);
-      if (data.consultor) document.getElementById("fa-consultor").value = data.consultor;
-      if (data.loja) document.getElementById("fa-loja").value = data.loja;
-      if (data.dataOperacao) document.getElementById("fa-data-operacao").value = data.dataOperacao;
-      if (data.tipoOperacao) {
-        faTipoOperacaoSelecionado = data.tipoOperacao;
-        document.querySelectorAll("#fa-tipo-operacao .seg-btn").forEach(b => {
-          b.classList.toggle("active", b.dataset.value === faTipoOperacaoSelecionado);
-        });
-        atualizarFaCamposPorOperacao();
-      }
-      if (data.fundoCaixa) document.getElementById("fa-fundo-caixa").value = data.fundoCaixa;
-      if (data.valorEnvelope) document.getElementById("fa-valor-envelope").value = data.valorEnvelope;
-      if (data.observacoes) document.getElementById("fa-observacoes").value = data.observacoes;
-    }
-  } catch (e) {
-    console.error("Erro ao restaurar rascunho FA:", e);
-  }
 }
 
 function inicializarAutosaveForm() {
@@ -559,21 +490,9 @@ function inicializarAutosaveForm() {
     }
   });
 
-  const fieldsFa = ["fa-consultor", "fa-loja", "fa-data-operacao", "fa-fundo-caixa", "fa-valor-envelope", "fa-observacoes"];
-  fieldsFa.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.addEventListener("input", salvarRascunhosFormFA);
-      el.addEventListener("change", salvarRascunhosFormFA);
-    }
-  });
-
   // Salvar rascunho ao selecionar operação
   document.querySelectorAll("#tipo-operacao .seg-btn").forEach(btn => {
     btn.addEventListener("click", salvarRascunhosForm);
-  });
-  document.querySelectorAll("#fa-tipo-operacao .seg-btn").forEach(btn => {
-    btn.addEventListener("click", salvarRascunhosFormFA);
   });
 }
 
@@ -592,17 +511,6 @@ function preselecionarOperacaoPorHorario() {
       atualizarCamposPorOperacao();
     }
   }
-
-  const rascunhoFa = localStorage.getItem("rascunho_registro_fa");
-  if (!rascunhoFa) {
-    const btnFa = document.querySelector(`#fa-tipo-operacao .seg-btn[data-value="${operacaoSugerida}"]`);
-    if (btnFa) {
-      document.querySelectorAll("#fa-tipo-operacao .seg-btn").forEach(b => b.classList.remove("active"));
-      btnFa.classList.add("active");
-      faTipoOperacaoSelecionado = operacaoSugerida;
-      atualizarFaCamposPorOperacao();
-    }
-  }
 }
 
 // --- Limpeza Visual e Comportamento dos Erros Inline ---
@@ -618,8 +526,7 @@ function limparErrosInline(prefix = "") {
 }
 
 function registrarLimparErroAoDigitar() {
-  const ids = ["consultor", "loja", "tipo-operacao", "data-operacao", "fundo-caixa", "valor-envelope", "foto-envelope",
-               "fa-consultor", "fa-loja", "fa-tipo-operacao", "fa-data-operacao", "fa-fundo-caixa", "fa-valor-envelope", "fa-foto-envelope"];
+  const ids = ["consultor", "loja", "tipo-operacao", "data-operacao", "fundo-caixa", "valor-envelope", "foto-envelope"];
   ids.forEach(id => {
     const el = document.getElementById(id);
     if (el) {
@@ -639,13 +546,6 @@ function registrarLimparErroAoDigitar() {
       if (err) err.classList.add("hidden");
     });
   });
-  document.querySelectorAll("#fa-tipo-operacao .seg-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.getElementById("fa-tipo-operacao").classList.remove("input-error");
-      const err = document.getElementById("fa-tipo-operacao-error");
-      if (err) err.classList.add("hidden");
-    });
-  });
 }
 
 // Só essas pessoas podem confirmar a retirada física do dinheiro.
@@ -657,14 +557,13 @@ const RETIRADA_PERMITIDA = ["Bruno", "Isabella", "Alexandra"];
 const LIDERES_QUE_PRECISAM_AUTORIZACAO = ["Alexandra"];
 
 // Perfis que podem manter a sessão salva e entrar direto no menu principal
-// ao reabrir o app. Todos os demais (consultora, consultora_fa) têm que
+// ao reabrir o app. Todos os demais (consultora) têm que
 // digitar o PIN sempre — a sessão salva só serve para pular a etapa de
 // "Quem é você?" e já cair direto na tela de PIN com o nome preenchido.
 const PERFIS_ENTRADA_DIRETA = ["owner", "consultora_dashboard"];
 
 let API_ONLINE = false;
 let registros = [];
-let registrosFA = []; // Registros FaçaAmigos (isolados)
 let pins = {};
 let config = { linkGrupo: "" };
 let currentUser = carregarJSON(USER_KEY, null);
@@ -674,15 +573,10 @@ let fotoDataUrl = null;
 let retiradaAlvoId = null;
 
 // Envelopes marcados para retirada em lote. Precisa viver fora de
-// renderDashboard()/renderFaDashboard() — cada toggle de checkbox chama a
+// renderDashboard() — cada toggle de checkbox chama a
 // própria função de novo, e um `let` local seria recriado vazio a cada render,
 // perdendo a seleção antes do usuário conseguir marcar mais de um envelope.
 let selecionadosPendentes = new Set();
-let selecionadosFAPendentes = new Set();
-
-// Estado específico do FaçaAmigos
-let faTipoOperacaoSelecionado = null;
-let faFotoDataUrl = null;
 
 function carregarJSON(key, fallback) {
   try {
@@ -796,7 +690,7 @@ function getDestinatariosNotificacao(tipo) {
 
   const rolesPermitidos = [];
   if (typeRules.colab) {
-    rolesPermitidos.push('consultora', 'consultora_fa');
+    rolesPermitidos.push('consultora');
   }
   if (typeRules.lider) {
     rolesPermitidos.push('consultora_dashboard');
@@ -846,9 +740,8 @@ async function inicializarDados() {
 
   if (API_ONLINE) {
     try {
-      const [resReg, resRegFA, resPins, resConfig] = await Promise.all([
+      const [resReg, resPins, resConfig] = await Promise.all([
         fetch(`${API_BASE}/registros`),
-        fetch(`${API_BASE}/registros-fa`),
         fetch(`${API_BASE}/pins`),
         fetch(`${API_BASE}/config`)
       ]);
@@ -856,10 +749,6 @@ async function inicializarDados() {
       const dataReg = await resReg.json();
       registros = Array.isArray(dataReg) ? dataReg : [];
       salvarCacheLocal(STORAGE_KEY, registros);
-
-      // Carregar registros FA
-      const dataRegFA = await resRegFA.json();
-      registrosFA = Array.isArray(dataRegFA) ? dataRegFA : [];
 
       // GET /api/pins agora retorna apenas quais usuários têm PIN (sem os PINs reais)
       const pinsMap = await resPins.json();
@@ -1029,11 +918,8 @@ async function sincronizarNfsDoServidor() {
   }
 }
 
-const STORAGE_KEY_FA = "cacaushow_controle_caixa_fa_v1";
-
 function carregarDadosLocais() {
   registros = carregarJSON(STORAGE_KEY, []);
-  registrosFA = carregarJSON(STORAGE_KEY_FA, []);
   pins = carregarJSON(PIN_KEY, {});
   config = carregarJSON(CONFIG_KEY, { linkGrupo: "" });
 }
@@ -1137,87 +1023,6 @@ async function salvarPinAPI(usuario, pin) {
   // Fallback Local
   pins[usuario] = pin;
   localStorage.setItem(PIN_KEY, JSON.stringify(pins));
-  return false;
-}
-
-// ==================== FAÇAAMIGOS API FUNCTIONS ====================
-
-async function salvarRegistroFAAPI(reg) {
-  if (currentUser && currentUser.nome && currentUser.nome.includes("Treinamento")) {
-    console.log("Modo Treinamento FA: Registro não armazenado no Banco de Dados/LocalStorage.");
-    return true; // Retorna sucesso sem persistir
-  }
-  if (API_ONLINE) {
-    try {
-      const clientId = "";
-      const res = await fetch(`${API_BASE}/registros-fa?usuario=${encodeURIComponent(currentUser ? currentUser.nome : "")}&clientId=${encodeURIComponent(clientId)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(reg)
-      });
-      if (res.ok) return true;
-    } catch (e) {
-      console.error("Erro ao salvar registro FA na API:", e);
-    }
-  }
-  // Fallback Local
-  registrosFA.push(reg);
-  salvarCacheLocal(STORAGE_KEY_FA, registrosFA);
-  if (typeof addToSyncQueue === "function") {
-    addToSyncQueue({ type: "FA_CREATE", data: reg, usuario: currentUser ? currentUser.nome : "" });
-  }
-  return false;
-}
-
-async function atualizarRegistroFAAPI(id, dados) {
-  let ok = false;
-  if (API_ONLINE) {
-    try {
-      const res = await fetch(`${API_BASE}/registros-fa/${id}?usuario=${encodeURIComponent(currentUser ? currentUser.nome : "")}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(dados)
-      });
-      if (res.ok) ok = true;
-    } catch (e) {
-      console.error("Erro ao atualizar registro FA na API:", e);
-    }
-  }
-  // Sempre atualiza localmente para manter UI e localStorage em sincronia
-  const idx = registrosFA.findIndex(r => String(r.id) === String(id));
-  if (idx !== -1) {
-    registrosFA[idx] = { ...registrosFA[idx], ...dados };
-    salvarCacheLocal(STORAGE_KEY_FA, registrosFA);
-  }
-  if (!ok && typeof addToSyncQueue === "function") {
-    addToSyncQueue({ type: "FA_UPDATE", id, data: dados, usuario: currentUser ? currentUser.nome : "" });
-  }
-  return ok;
-}
-
-async function excluirRegistroFAAPI(id) {
-  let excluido = false;
-  if (API_ONLINE) {
-    try {
-      const res = await fetch(`${API_BASE}/registros-fa/${id}?usuario=${encodeURIComponent(currentUser ? currentUser.nome : "")}`, {
-        method: "DELETE"
-      });
-      if (res.ok) excluido = true;
-    } catch (e) {
-      console.error("Erro ao excluir registro FA na API:", e);
-    }
-  } else {
-    excluido = true;
-  }
-
-  if (excluido) {
-    const idx = registrosFA.findIndex(r => r.id === id);
-    if (idx !== -1) {
-      registrosFA.splice(idx, 1);
-      salvarCacheLocal(STORAGE_KEY_FA, registrosFA);
-    }
-    return true;
-  }
   return false;
 }
 
@@ -1326,7 +1131,6 @@ function carregarConfiguracoes() {
     linkGrupo: "",
     sessionTimeout: 1800,
     whatsappGrupos: {},
-    whatsappGruposFa: {},
     operacoesGeoloc: {},
     operacoesConfig: {},
     geofenceRaioMetros: 50
@@ -1357,9 +1161,6 @@ function carregarConfiguracoes() {
   if (config.whatsappGrupos) {
     Object.assign(WHATSAPP_GRUPOS, config.whatsappGrupos);
     delete WHATSAPP_GRUPOS["Mário Covas"]; // unidade desativada: ignora link legado salvo
-  }
-  if (config.whatsappGruposFa) {
-    Object.assign(WHATSAPP_GRUPOS_FA, config.whatsappGruposFa);
   }
 
   // Sobrescrever localização/horário/meta das operações com os valores salvos.
@@ -1686,12 +1487,6 @@ function entrarNoApp() {
         selectLoja.value = nomeLoja;
         selectLoja.dispatchEvent(new Event("change"));
       }
-      
-      const selectLojaFA = document.getElementById("fa-loja");
-      if (selectLojaFA) {
-        selectLojaFA.value = nomeLoja;
-        selectLojaFA.dispatchEvent(new Event("change"));
-      }
     }, 150);
 
     iniciarApp();
@@ -1725,12 +1520,6 @@ function mostrarSelecaoUnidade(unidadesArray) {
         if (selectLoja) {
           selectLoja.value = nomeLoja;
           selectLoja.dispatchEvent(new Event("change"));
-        }
-        
-        const selectLojaFA = document.getElementById("fa-loja");
-        if (selectLojaFA) {
-          selectLojaFA.value = nomeLoja;
-          selectLojaFA.dispatchEvent(new Event("change"));
         }
       }, 150);
 
@@ -1823,8 +1612,6 @@ function iniciarApp() {
   verificarInventarioMensalNotificacao();
 
   // Configurações específicas por role
-  const isFAConsultora = currentUser.role === "consultora_fa";
-  const isOwner = currentUser.role === "owner";
 
   // Consultor Cacau Show
   const consultorSelect = document.getElementById("consultor");
@@ -1834,39 +1621,6 @@ function iniciarApp() {
   } else {
     consultorSelect.disabled = false;
   }
-
-  // Consultor FA
-  const faConsultorSelect = document.getElementById("fa-consultor");
-  if (isFAConsultora) {
-    faConsultorSelect.value = currentUser.nome;
-    faConsultorSelect.disabled = true;
-    // Sub-abas FA: consultora_fa vê Registro e Minha Meta (bonificação própria)
-    document.querySelectorAll(".fa-sub-btn").forEach(btn => {
-      btn.classList.add("hidden");
-    });
-    document.getElementById("fa-tablink-registro").classList.remove("hidden");
-    document.getElementById("fa-tablink-meta").classList.remove("hidden");
-    document.getElementById("fa-subnav").classList.remove("fa-subnav-single");
-    faSubTabAtiva = "fa-registro";
-    ativarFaSubTab("fa-registro");
-  } else if (isOwner) {
-    faConsultorSelect.disabled = false;
-    // Owners vêem todas as sub-abas FA
-    document.querySelectorAll(".fa-sub-btn").forEach(btn => {
-      btn.classList.remove("hidden");
-    });
-    document.getElementById("fa-subnav").classList.remove("fa-subnav-single");
-  }
-
-  // Regras de Bonificação FA: só Bruno e Isabella administram os valores da
-  // premiação (mesmo padrão de nomes explícitos usado para Boletos/Auditoria).
-  // Vale tanto para a sub-aba interna quanto para o atalho na sidebar.
-  const nomesPermitidosRegrasBonificacaoFa = ["Bruno", "Isabella"];
-  const podeVerRegrasFa = nomesPermitidosRegrasBonificacaoFa.includes(currentUser.nome);
-  ["fa-tablink-regras-bonificacao", "tab-btn-fa-regras"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle("hidden", !podeVerRegrasFa);
-  });
 
   const isBruno = currentUser && currentUser.nome === "Bruno";
   document.querySelectorAll(".col-bruno").forEach(el => {
@@ -1886,9 +1640,6 @@ function iniciarApp() {
 function verificarInventarioMensalNotificacao() {
   if (!currentUser) return;
   
-  // Apenas colaboradoras da Cacau Show (não aplica a consultora_fa pura)
-  if (currentUser.role === "consultora_fa") return;
-
   const hoje = new Date();
   const ano = hoje.getFullYear();
   const mes = hoje.getMonth(); // 0-indexed
@@ -2049,7 +1800,7 @@ function ativarTab(tabName, skipHistory = false) {
   currentActiveTab = tabName;
 
   // Painel que começa como "hidden" e deve voltar a ser hidden quando inativo
-  const PANELS_HIDDEN_BY_DEFAULT = ["auditoria", "faca-amigos", "importacoes", "importar-meta", "conferencia-nfe", "inventario-estoque", "meta-hora-hora", "configuracoes", "controle-ponto", "aniversarios", "hoje", "avisos"];
+  const PANELS_HIDDEN_BY_DEFAULT = ["auditoria", "importacoes", "importar-meta", "conferencia-nfe", "inventario-estoque", "meta-hora-hora", "configuracoes", "controle-ponto", "hoje", "avisos"];
 
   document.querySelectorAll(".tab-btn").forEach(b => {
     b.classList.remove("active");
@@ -2103,25 +1854,18 @@ function ativarTab(tabName, skipHistory = false) {
     inicializarPainelConfiguracoes();
   }
 
-  // Sync bottom nav + grade de atalhos (#7). Quando duas pílulas apontam pro
-  // mesmo data-tab (ex.: "Registrar Envelope" e "Meta & Bonificação", ambas
-  // faca-amigos), prioriza a que casa também com a sub-aba atual — cada
-  // superfície (mobile/desktop) é resolvida separadamente.
+  // Sync bottom nav + grade de atalhos (#7).
   document.querySelectorAll(".bottom-nav-btn, .quick-action-item").forEach(b => b.classList.remove("active"));
   [".bottom-nav-btn", ".quick-action-item"].forEach(seletor => {
     const candidatos = document.querySelectorAll(`${seletor}[data-tab="${tabName}"]`);
-    const ativo = [...candidatos].find(b => b.dataset.faSubtab === faSubTabAtiva) || candidatos[0];
+    const ativo = candidatos[0];
     if (ativo) ativo.classList.add("active");
   });
-
-  // Aplicar/remover tema visual FAçaAmigos
-  document.body.classList.toggle("tema-fa", tabName === "faca-amigos");
 
   if (tabName === "dashboard") renderDashboard();
   if (tabName === "historico") renderHistorico();
   if (tabName === "mensal") renderMensal();
   if (tabName === "auditoria") carregarAuditoria();
-  if (tabName === "faca-amigos") ativarFaSubTab(faSubTabAtiva);
   if (tabName === "colaboradores") renderizarColaboradores();
   if (tabName === "importar-meta") renderImportarMeta();
   if (tabName === "conferencia-nfe") renderNfCardsGallery();
@@ -2131,7 +1875,6 @@ function ativarTab(tabName, skipHistory = false) {
   // chamado de dentro de carregarMetaHoraHora) — reaproveita o mesmo init.
   if (tabName === "hoje") inicializarMetaHoraHora();
   if (tabName === "avisos") renderAvisos();
-  if (tabName === "aniversarios") renderAniversarios();
   // Fecha a sidebar mobile ao selecionar uma aba
   fecharSidebarMobile();
   observarTituloDaSecao(tabName);
@@ -2157,9 +1900,8 @@ function observarTituloDaSecao(tabName) {
   const painel = document.getElementById("tab-" + tabName);
   if (!painel || typeof IntersectionObserver === "undefined") return;
 
-  // 16 painéis abrem com .section-header; o Faça Amigos abre com o próprio
-  // banner. Qualquer um dos dois serve de sentinela.
-  const alvo = painel.querySelector(".section-header, .fa-header-banner");
+  // Os painéis abrem com .section-header, que serve de sentinela.
+  const alvo = painel.querySelector(".section-header");
   if (!alvo) return;
 
   const alturaBarra = parseInt(
@@ -2532,59 +2274,8 @@ document.querySelectorAll(".sidebar-group-header").forEach(header => {
   });
 });
 
-// Toggle Cacau Show / FaçaAmigos dentro de Insights IA: Escala e Copiloto usam
-// dados de Meta Hora a Hora (só existe no Cacau Show), Coach de conversão usa
-// colaboradoras do FaçaAmigos — o toggle troca qual bloco fica visível, sem
-// duplicar cartões nem disparar chamadas novas (cada cartão só carrega quando
-// o usuário aperta "Analisar", como já era).
-document.querySelectorAll("#ia-negocio-toggle .ia-negocio-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const negocio = btn.dataset.iaNegocio;
-    document.querySelectorAll("#ia-negocio-toggle .ia-negocio-btn").forEach(b => {
-      const ativo = b === btn;
-      b.classList.toggle("active", ativo);
-      b.setAttribute("aria-selected", ativo ? "true" : "false");
-    });
-    document.querySelectorAll(".ia-negocio-bloco").forEach(bloco => {
-      bloco.classList.toggle("hidden", bloco.dataset.iaNegocioBloco !== negocio);
-    });
-  });
-});
-
-// Sub-tab ativa do FaçaAmigos
-let faSubTabAtiva = "fa-registro";
-
-function ativarFaSubTab(subTabName) {
-  // consultora_fa só tem acesso a Registro e Minha Meta (bonificação própria) —
-  // qualquer outra sub-aba cai de volta para Registro.
-  if (currentUser && currentUser.role === "consultora_fa" && subTabName !== "fa-registro" && subTabName !== "fa-meta") {
-    subTabName = "fa-registro";
-  }
-  faSubTabAtiva = subTabName;
-  document.querySelectorAll(".fa-sub-btn").forEach(b => b.classList.remove("active"));
-  document.querySelectorAll(".fa-tab-panel").forEach(p => p.classList.add("hidden"));
-  const activeBtn = document.querySelector(`.fa-sub-btn[data-fa-tab="${subTabName}"]`);
-  if (activeBtn) activeBtn.classList.add("active");
-  const panel = document.getElementById(`fa-tab-${subTabName}`);
-  if (panel) panel.classList.remove("hidden");
-
-  if (subTabName === "fa-dashboard") renderFaDashboard();
-  if (subTabName === "fa-historico") renderFaHistorico();
-  if (subTabName === "fa-mensal") renderFaMensal();
-  if (subTabName === "fa-meta") inicializarFaMeta();
-  if (subTabName === "fa-regras-bonificacao") inicializarFaRegrasBonificacao();
-}
-
-// Listeners para sub-abas FA
-document.querySelectorAll(".fa-sub-btn").forEach(btn => {
-  btn.addEventListener("click", () => ativarFaSubTab(btn.dataset.faTab));
-});
-
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
-    // Alguns botões da sidebar abrem a aba Faça Amigos já numa sub-aba
-    // específica (ex.: "Meta" e "Regras de Bonificação").
-    if (btn.dataset.faSubtab) faSubTabAtiva = btn.dataset.faSubtab;
     ativarTab(btn.dataset.tab);
   });
 });
@@ -2600,9 +2291,7 @@ function renderMenuRapido() {
     const btn = document.createElement("button");
     btn.className = classe;
     btn.dataset.tab = item.tab;
-    if (item.faSubtab) btn.dataset.faSubtab = item.faSubtab;
     btn.addEventListener("click", () => {
-      if (item.faSubtab) faSubTabAtiva = item.faSubtab;
       ativarTab(item.tab);
       // "Envelopes" (Owner) e "Painel" (dashboard) apontam pro MESMO tab —
       // a gestão de retirada em lote mora dentro do Dashboard, não tem aba
@@ -2695,16 +2384,6 @@ document.querySelectorAll("#tipo-operacao .seg-btn").forEach(btn => {
   });
 });
 
-// --- Form: tipo operação (FaçaAmigos) ---
-document.querySelectorAll("#fa-tipo-operacao .seg-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#fa-tipo-operacao .seg-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    faTipoOperacaoSelecionado = btn.dataset.value;
-    atualizarFaCamposPorOperacao();
-  });
-});
-
 function atualizarCamposPorOperacao() {
   const fieldEnvelope = document.getElementById("field-valor-envelope");
   const valorEnvelopeInput = document.getElementById("valor-envelope");
@@ -2744,45 +2423,6 @@ function atualizarSangriaMotivo() {
 }
 document.getElementById("sangria").addEventListener("input", atualizarSangriaMotivo);
 
-function atualizarFaCamposPorOperacao() {
-  const fieldEnvelope = document.getElementById("fa-field-valor-envelope");
-  const valorEnvelopeInput = document.getElementById("fa-valor-envelope");
-  const fieldFaturado = document.getElementById("fa-field-valor-faturado");
-  const valorFaturadoInput = document.getElementById("fa-valor-faturado");
-  const fieldSangria = document.getElementById("fa-field-sangria");
-  const fotoHint = document.getElementById("fa-foto-hint");
-
-  if (faTipoOperacaoSelecionado === "Abertura") {
-    fieldEnvelope.classList.add("hidden");
-    valorEnvelopeInput.required = false;
-    fieldFaturado.classList.add("hidden");
-    valorFaturadoInput.required = false;
-    fieldSangria.classList.add("hidden");
-    document.getElementById("fa-field-sangria-motivo").classList.add("hidden");
-    fotoHint.textContent = "(não necessário na abertura)";
-  } else {
-    fieldEnvelope.classList.remove("hidden");
-    valorEnvelopeInput.required = true;
-    fieldFaturado.classList.remove("hidden");
-    valorFaturadoInput.required = true;
-    fieldSangria.classList.remove("hidden");
-    fotoHint.textContent = "(Obrigatório no fechamento) *";
-    atualizarFaSangriaMotivo();
-  }
-  sugerirFundoCaixaFa();
-}
-
-function atualizarFaSangriaMotivo() {
-  const valor = parseMoeda(document.getElementById("fa-sangria").value);
-  const field = document.getElementById("fa-field-sangria-motivo");
-  const mostrar = faTipoOperacaoSelecionado === "Fechamento" && !isNaN(valor) && valor > 0.01;
-  field.classList.toggle("hidden", !mostrar);
-  if (!mostrar) {
-    document.getElementById("fa-sangria-motivo").value = "";
-  }
-}
-document.getElementById("fa-sangria").addEventListener("input", atualizarFaSangriaMotivo);
-
 // --- Sugestão automática de Fundo de Caixa (Cacau Show) ---
 // Só faz sentido na Abertura (carregar o fundo do fechamento anterior). No
 // Fechamento a pessoa precisa CONTAR o dinheiro físico que sobra no caixa —
@@ -2821,44 +2461,6 @@ function sugerirFundoCaixa() {
 }
 document.getElementById("loja").addEventListener("change", sugerirFundoCaixa);
 document.getElementById("fundo-caixa").addEventListener("input", function () {
-  delete this.dataset.autoPreenchido;
-});
-
-// --- Sugestão automática de Fundo de Caixa (FaçaAmigos) ---
-// Mesma regra: nunca sugerir/herdar valor no Fechamento, só na Abertura.
-function sugerirFundoCaixaFa() {
-  const loja = document.getElementById("fa-loja").value;
-  const fundoInput = document.getElementById("fa-fundo-caixa");
-  const hint = document.getElementById("fa-fundo-caixa-hint");
-
-  if (faTipoOperacaoSelecionado !== "Abertura") {
-    hint.classList.add("hidden");
-    if (fundoInput.dataset.autoPreenchido === "1") {
-      fundoInput.value = "";
-      delete fundoInput.dataset.autoPreenchido;
-    }
-    return;
-  }
-
-  const ultimo = [...registrosFA]
-    .filter(r => r.loja === loja)
-    .sort((a, b) => new Date(b.dataOperacao) - new Date(a.dataOperacao))[0];
-
-  if (loja && ultimo) {
-    if (!fundoInput.value) {
-      let val = ultimo.fundoCaixa.toFixed(2).replace(".", ",");
-      val = val.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
-      fundoInput.value = val;
-      fundoInput.dataset.autoPreenchido = "1";
-    }
-    hint.textContent = `Preenchido com o último fundo de caixa registrado em ${loja} (${formatBRL(ultimo.fundoCaixa)}). Edite se for diferente.`;
-    hint.classList.remove("hidden");
-  } else {
-    hint.classList.add("hidden");
-  }
-}
-document.getElementById("fa-loja").addEventListener("change", sugerirFundoCaixaFa);
-document.getElementById("fa-fundo-caixa").addEventListener("input", function () {
   delete this.dataset.autoPreenchido;
 });
 
@@ -2924,31 +2526,6 @@ document.getElementById("foto-remover").addEventListener("click", () => {
   fotoPreviewWrap.classList.add("hidden");
 });
 
-// --- FA: Foto ---
-const faFotoInput = document.getElementById("fa-foto-envelope");
-const faFotoPreviewWrap = document.getElementById("fa-foto-preview-wrap");
-const faFotoPreview = document.getElementById("fa-foto-preview");
-
-faFotoInput.addEventListener("change", async () => {
-  const file = faFotoInput.files[0];
-  if (!file) return;
-  try {
-    const r = await UploadUtils.prepareUploadDataUrl(file, "documento");
-    faFotoDataUrl = r.dataUrl;
-    faFotoPreview.src = faFotoDataUrl;
-    faFotoPreviewWrap.classList.remove("hidden");
-  } catch (err) {
-    console.error("Erro ao processar foto do envelope FA:", err);
-    showToast("Não foi possível processar a foto. Tente outra imagem.", "erro");
-  }
-});
-
-document.getElementById("fa-foto-remover").addEventListener("click", () => {
-  faFotoDataUrl = null;
-  faFotoInput.value = "";
-  faFotoPreviewWrap.classList.add("hidden");
-});
-
 // --- Data/hora default = agora ---
 function setAgora(inputEl) {
   const now = new Date();
@@ -2956,7 +2533,6 @@ function setAgora(inputEl) {
   inputEl.value = now.toISOString().slice(0, 16);
 }
 setAgora(document.getElementById("data-operacao"));
-setAgora(document.getElementById("fa-data-operacao"));
 
 // --- Validação Visual em Tempo Real ---
 function validarValoresTempoReal(fundoId, envelopeId, errorFundoId, errorEnvelopeId) {
@@ -2969,10 +2545,8 @@ function validarValoresTempoReal(fundoId, envelopeId, errorFundoId, errorEnvelop
 
   function check() {
     const isCacauShow = document.querySelector(`#tipo-operacao .seg-btn.active`) !== null;
-    const isFa = document.querySelector(`#fa-tipo-operacao .seg-btn.active`) !== null;
     let tipo = "";
     if (isCacauShow) tipo = document.querySelector(`#tipo-operacao .seg-btn.active`)?.dataset.value;
-    else if (isFa) tipo = document.querySelector(`#fa-tipo-operacao .seg-btn.active`)?.dataset.value;
 
     if (tipo !== "Fechamento") {
       envelopeInput.classList.remove("input-error");
@@ -3166,156 +2740,6 @@ document.getElementById("form-registro").addEventListener("submit", async e => {
   mostrarGeradorMensagem(registro);
 });
 
-// ==================== FAÇAAMIGOS FORM SUBMIT ====================
-document.getElementById("form-registro-fa").addEventListener("submit", async e => {
-  e.preventDefault();
-
-  const btnSubmit = document.getElementById("fa-submit-btn");
-
-  const consultor = document.getElementById("fa-consultor").value;
-  const loja = document.getElementById("fa-loja").value;
-  const dataOperacao = document.getElementById("fa-data-operacao").value;
-  const fundoCaixaRaw = document.getElementById("fa-fundo-caixa").value;
-  const valorEnvelopeRaw = document.getElementById("fa-valor-envelope").value;
-  const valorFaturadoRaw = document.getElementById("fa-valor-faturado").value;
-  const sangriaRaw = document.getElementById("fa-sangria").value;
-  const sangriaMotivo = document.getElementById("fa-sangria-motivo").value.trim();
-  const observacoes = document.getElementById("fa-observacoes").value;
-
-  limparErrosInline("fa");
-
-  let temErro = false;
-  let primeiroInvalido = null;
-
-  function marcarErro(inputEl, errorEl) {
-    if (inputEl) {
-      inputEl.classList.add("input-error");
-      if (!primeiroInvalido) primeiroInvalido = inputEl;
-    }
-    if (errorEl) errorEl.classList.remove("hidden");
-    temErro = true;
-  }
-
-  if (!consultor) {
-    marcarErro(document.getElementById("fa-consultor"), document.getElementById("fa-consultor-error"));
-  }
-  if (!loja) {
-    marcarErro(document.getElementById("fa-loja"), document.getElementById("fa-loja-error"));
-  }
-  if (!faTipoOperacaoSelecionado) {
-    marcarErro(document.getElementById("fa-tipo-operacao"), document.getElementById("fa-tipo-operacao-error"));
-  }
-  if (!dataOperacao) {
-    marcarErro(document.getElementById("fa-data-operacao"), document.getElementById("fa-data-operacao-error"));
-  }
-  if (fundoCaixaRaw === "" || isNaN(parseMoeda(fundoCaixaRaw))) {
-    marcarErro(document.getElementById("fa-fundo-caixa"), document.getElementById("fa-fundo-caixa-error"));
-  }
-  if (faTipoOperacaoSelecionado === "Fechamento") {
-    if (valorEnvelopeRaw === "" || isNaN(parseMoeda(valorEnvelopeRaw))) {
-      marcarErro(document.getElementById("fa-valor-envelope"), document.getElementById("fa-valor-envelope-error"));
-    }
-    if (valorFaturadoRaw === "" || isNaN(parseMoeda(valorFaturadoRaw))) {
-      marcarErro(document.getElementById("fa-valor-faturado"), document.getElementById("fa-valor-faturado-error"));
-    }
-    if (sangriaRaw !== "" && isNaN(parseMoeda(sangriaRaw))) {
-      marcarErro(document.getElementById("fa-sangria"), document.getElementById("fa-sangria-error"));
-    }
-    if (sangriaRaw !== "" && !isNaN(parseMoeda(sangriaRaw)) && parseMoeda(sangriaRaw) > 0.01 && !sangriaMotivo) {
-      marcarErro(document.getElementById("fa-sangria-motivo"), document.getElementById("fa-sangria-motivo-error"));
-    }
-    if (!faFotoDataUrl) {
-      marcarErro(document.getElementById("fa-foto-envelope"), document.getElementById("fa-foto-envelope-error"));
-    }
-  }
-
-  if (temErro) {
-    if (primeiroInvalido) primeiroInvalido.focus();
-    showToast("Por favor, preencha todos os campos obrigatórios corretamente.", "erro");
-    return;
-  }
-
-  const fundoCaixa = parseMoeda(fundoCaixaRaw);
-  const valorEnvelope = parseMoeda(valorEnvelopeRaw);
-  const valorFaturado = faTipoOperacaoSelecionado === "Fechamento" ? parseMoeda(valorFaturadoRaw) : null;
-  const sangria = faTipoOperacaoSelecionado === "Fechamento" && sangriaRaw !== "" ? parseMoeda(sangriaRaw) : null;
-  const sangriaMotivoFinal = sangria !== null && sangria > 0.01 ? sangriaMotivo : null;
-
-  const duplicado = registrosFA.some(r =>
-    r.loja === loja &&
-    r.tipoOperacao === faTipoOperacaoSelecionado &&
-    mesmoDia(r.dataOperacao, dataOperacao)
-  );
-  if (duplicado) {
-    showToast(`Já existe um registro de ${faTipoOperacaoSelecionado} para ${loja} nesse dia.`, "erro");
-    return;
-  }
-
-  setLoading(btnSubmit, true);
-
-  const registro = {
-    id: uid(),
-    consultor,
-    loja,
-    tipoOperacao: faTipoOperacaoSelecionado,
-    dataOperacao: new Date(dataOperacao).toISOString(),
-    fundoCaixa,
-    valorEnvelope: faTipoOperacaoSelecionado === "Fechamento" ? valorEnvelope : null,
-    valorFaturado,
-    sangria,
-    sangriaMotivo: sangriaMotivoFinal,
-    observacoes: observacoes || null,
-    fotoEnvelope: faTipoOperacaoSelecionado === "Fechamento" ? faFotoDataUrl : null,
-    status: faTipoOperacaoSelecionado === "Fechamento" ? "aguardando_retirada" : "aberto",
-    dataRetirada: null,
-    retiradoPor: null,
-    confirmadoPorApp: null,
-    autorizadoPor: null,
-    mensagemGerada: false,
-    criadoEm: new Date().toISOString(),
-  };
-
-  const apiSalvo = await salvarRegistroFAAPI(registro);
-  if (apiSalvo && (!currentUser || !currentUser.nome || !currentUser.nome.includes("Treinamento")) && !registrosFA.some(r => r.id === registro.id)) {
-    registrosFA.push(registro);
-  }
-
-  setLoading(btnSubmit, false);
-  showToast("Registro FaçaAmigos salvo com sucesso!", "sucesso");
-  localStorage.removeItem("rascunho_registro_fa");
-  await showModal(`Registro de ${faTipoOperacaoSelecionado} para ${loja} (FaçaAmigos) foi salvo com sucesso!`, { icon: "✅", title: "Registro Salvo" });
-
-  // Reconciliação FA: Abertura vs Fechamento anterior
-  if (faTipoOperacaoSelecionado === "Abertura") {
-    const ultimoFechamento = [...registrosFA]
-      .filter(r => r.loja === loja && r.tipoOperacao === "Fechamento")
-      .sort((a, b) => new Date(b.dataOperacao) - new Date(a.dataOperacao))[0];
-    if (ultimoFechamento && ultimoFechamento.fundoCaixa !== undefined) {
-      const diff = fundoCaixa - ultimoFechamento.fundoCaixa;
-      if (Math.abs(diff) > 0.01) {
-        showModal(
-          `[FaçaAmigos] Divergência detectada! Abertura (${formatBRL(fundoCaixa)}) difere do último fechamento de ${loja} (${formatBRL(ultimoFechamento.fundoCaixa)}). Diferença: ${formatBRL(Math.abs(diff))} (${diff > 0 ? 'a mais' : 'a menos'}).`,
-          { icon: "⚠️", title: "Divergência FaçaAmigos", btnText: "Entendido" }
-        );
-      }
-    }
-  }
-
-  e.target.reset();
-  document.querySelectorAll("#fa-tipo-operacao .seg-btn").forEach(b => b.classList.remove("active"));
-  faTipoOperacaoSelecionado = null;
-  faFotoDataUrl = null;
-  faFotoPreviewWrap.classList.add("hidden");
-  atualizarFaCamposPorOperacao();
-  setAgora(document.getElementById("fa-data-operacao"));
-  document.getElementById("fa-fundo-caixa-hint").classList.add("hidden");
-  if (currentUser.role === "consultora_fa") {
-    document.getElementById("fa-consultor").value = currentUser.nome;
-  }
-
-  mostrarFaGeradorMensagem(registro);
-});
-
 // --- Gerador de Mensagem WhatsApp (Cacau Show) ---
 function mensagemAviso(r) {
   if (r.tipoOperacao === "Abertura") {
@@ -3384,576 +2808,7 @@ function mostrarGeradorMensagem(registro) {
   banner.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-// ==================== FAÇAAMIGOS WHATSAPP GENERATOR ====================
-
-// Emoji de unidade no cabeçalho da mensagem: carrinhos no Parque Circuito
-// (quiosque de carrinhos), playground/brincadeira nas demais unidades.
-function emojiUnidadeFA(loja) {
-  return UNIDADES_FA_CONVERSAO.includes(loja) ? "🛝🎈" : "🚗🏎️";
-}
-
-function mensagemAvisoFA(r, linhaVendas = "") {
-  const emojiUnidade = emojiUnidadeFA(r.loja);
-  if (r.tipoOperacao === "Abertura") {
-    return (
-      `🧡${emojiUnidade} Abertura de Caixa - FaçaAmigos\n` +
-      `Loja: ${r.loja}\n` +
-      `Consultora: ${r.consultor}\n` +
-      `Data: ${formatDataHora(r.dataOperacao)}\n` +
-      `Fundo de Caixa: ${formatBRL(r.fundoCaixa)}`
-    );
-  }
-  return (
-    `🧡${emojiUnidade} Fechamento de Caixa - FaçaAmigos\n` +
-    `Loja: ${r.loja}\n` +
-    `Consultora: ${r.consultor}\n` +
-    `Data: ${formatDataHora(r.dataOperacao)}\n` +
-    `Fundo de Caixa: ${formatBRL(r.fundoCaixa)}\n` +
-    `Valor do Envelope: ${formatBRL(r.valorEnvelope)}\n` +
-    `Valor Faturado: ${formatBRL(r.valorFaturado)}` +
-    (r.sangria ? `\nSangria: ${formatBRL(r.sangria)}${r.sangriaMotivo ? ` (${r.sangriaMotivo})` : ""}` : "") +
-    linhaVendas
-  );
-}
-
-// Busca o lançamento de vendas por checkpoint (30min/1h/2h) do dia para a
-// consultora+unidade, usado para compor a linha de conversão na mensagem de
-// fechamento. Só existe para as unidades que usam a metodologia de conversão.
-async function buscarLancamentoHojeFA(usuario, unidade) {
-  if (!UNIDADES_FA_CONVERSAO.includes(unidade)) return null;
-  const competencia = competenciaAtual();
-  const hoje = dataHojeStr();
-  try {
-    const res = await fetch(`${API_BASE}/fa-bonificacao/mes?usuario=${encodeURIComponent(usuario)}&unidade=${encodeURIComponent(unidade)}&competencia=${encodeURIComponent(competencia)}`);
-    const data = await res.json();
-    const lancamentos = data.lancamentos || [];
-    return lancamentos.find(l => l.data === hoje) || null;
-  } catch (err) {
-    console.error("Erro ao buscar lançamento de vendas do dia (FA):", err);
-    return null;
-  }
-}
-
-// Status baixo/laranja/verde da conversão do dia. Não existe hoje uma meta
-// diária numérica própria para as unidades de playground (conversão), então
-// reaproveitamos os mesmos limiares já configurados para o bônus Ouro/
-// Diamante do mês (ouroPercentMin/diamantePercentMin), aplicados à conversão
-// de hoje em vez da conversão acumulada do mês.
-function statusMetaConversaoDia(pctHoje, regra) {
-  const fracaoHoje = pctHoje / 100;
-  if (fracaoHoje >= regra.diamantePercentMin) return { emoji: "🟢", texto: "Verde" };
-  if (fracaoHoje >= regra.ouroPercentMin) return { emoji: "🟠", texto: "Laranja" };
-  return { emoji: "🔴", texto: "Baixo" };
-}
-
-// Conversão = (1h + 2h) / total de atendimentos — a mesma definição da regra
-// de bonificação, que é o que os limiares Ouro/Diamante medem. Manter uma só
-// fórmula garante que o número da mensagem, o do painel de Meta & Bonificação
-// e o do coach digam sempre a mesma coisa.
-function linhaVendasConversaoFA(l, regra) {
-  // Antes, sem lançamento do dia a linha simplesmente sumia — e o grupo não
-  // tinha como saber se o dia foi fraco ou se ninguém lançou as vendas.
-  if (!l) return `\n🛝 Vendas do dia: ainda não lançadas em Meta & Bonificação.`;
-  const v30 = l.vendas30 || 0;
-  const v1h = l.vendas1h || 0;
-  const v2h = l.vendas2h || 0;
-  const longos = v1h + v2h;
-  const total = v30 + longos;
-  const pct = total > 0 ? (longos / total) * 100 : 0;
-  const st = statusMetaConversaoDia(pct, regra);
-
-  return `\n🛝 Vendas do dia - 30min: ${v30} unid, 1h: ${v1h} unid, 2h: ${v2h} unid` +
-    `\n📈 Conversão: ${pct.toFixed(1)}% [(1h+2h)/total de atendimentos]` +
-    `\n${st.emoji} Meta do dia: ${st.texto}`;
-}
-
-// Total de locações da unidade (todas as colaboradoras) numa data — a meta de
-// locações do Parque Circuito é por unidade, então a mensagem de fechamento
-// precisa do total do dia inteiro, não só o lançamento de quem fechou o caixa.
-async function buscarLocacoesHojeUnidade(unidade, dataStr) {
-  const competencia = dataStr.slice(0, 7);
-  try {
-    const res = await fetch(`${API_BASE}/fa-bonificacao/mes-todas?unidade=${encodeURIComponent(unidade)}&competencia=${encodeURIComponent(competencia)}`);
-    const data = await res.json();
-    const lancamentos = data.lancamentos || [];
-    return lancamentos.filter(l => l.data === dataStr).reduce((s, l) => s + (l.locacoes || 0), 0);
-  } catch (err) {
-    console.error("Erro ao buscar locações do dia (unidade) FA:", err);
-    return 0;
-  }
-}
-
-function linhaMetaLocacoesFA(qtd, metaDiaria, regra) {
-  const metaArredondada = Math.round(metaDiaria);
-  const pct = metaDiaria > 0 ? (qtd / metaDiaria) * 100 : 0;
-  const st = statusMetaDiariaInterpolada(qtd, metaDiaria, regra);
-  return `\n🚗🛺 Locações: ${qtd}/${metaArredondada} (${pct.toFixed(1)}%) ${st.emoji} ${st.texto}`;
-}
-
-async function mostrarFaGeradorMensagem(registro) {
-  const banner = document.getElementById("fa-aviso-banner");
-  const textarea = document.getElementById("fa-aviso-texto");
-  const status = document.getElementById("fa-aviso-status");
-  const linkBtn = document.getElementById("fa-btn-abrir-whatsapp");
-
-  let linhaVendas = "";
-  if (registro.tipoOperacao === "Fechamento") {
-    if (UNIDADES_FA_CONVERSAO.includes(registro.loja)) {
-      const [lancamentoHoje, regraConversao] = await Promise.all([
-        buscarLancamentoHojeFA(registro.consultor, registro.loja),
-        buscarRegraFaBonificacao(competenciaAtual())
-      ]);
-      linhaVendas = linhaVendasConversaoFA(lancamentoHoje, regraConversao);
-    } else {
-      // Não usar registro.dataOperacao.slice(0, 10): essa string está em UTC
-      // e o Parque Circuito fecha perto das 22h locais (Belém, UTC-3), então
-      // fatiar o ISO em UTC frequentemente já cai no dia seguinte, fazendo a
-      // busca de locações/meta do dia não encontrar o lançamento de hoje.
-      const dOp = new Date(registro.dataOperacao);
-      const dataStr = `${dOp.getFullYear()}-${String(dOp.getMonth() + 1).padStart(2, "0")}-${String(dOp.getDate()).padStart(2, "0")}`;
-      const regra = await buscarRegraLocacoes(dataStr.slice(0, 7));
-      const metaDiaria = metaLocacoesDoDia(dataStr, regra);
-      const qtdHoje = await buscarLocacoesHojeUnidade(registro.loja, dataStr);
-      linhaVendas = linhaMetaLocacoesFA(qtdHoje, metaDiaria, regra);
-    }
-  }
-
-  const texto = mensagemAvisoFA(registro, linhaVendas);
-  textarea.value = texto;
-  status.classList.add("hidden");
-
-  const linkGrupoLoja = WHATSAPP_GRUPOS_FA[registro.loja];
-  linkBtn.href = linkGrupoLoja
-    ? linkGrupoLoja
-    : `https://wa.me/?text=${encodeURIComponent(texto)}`;
-
-  async function marcarFaGerado() {
-    registro.mensagemGerada = true;
-    await atualizarRegistroFAAPI(registro.id, { mensagemGerada: true });
-    status.classList.remove("hidden");
-  }
-
-  document.getElementById("fa-btn-copiar-mensagem").onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(textarea.value);
-    } catch (_e) {
-      textarea.select();
-      document.execCommand("copy");
-    }
-    await marcarFaGerado();
-  };
-
-  linkBtn.onclick = async () => await marcarFaGerado();
-  banner.classList.remove("hidden");
-  banner.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-// ==================== FAÇAAMIGOS RENDER FUNCTIONS ====================
-
-// LOJAS_FA moved to top of file (near LOJAS) to avoid temporal dead zone
-
-function renderFaDashboard() {
-  atualizarNotificacoes();
-  const filtroLoja = document.getElementById("fa-filtro-loja-pendentes").value;
-  const pendentes = registrosFA.filter(r => r.status === "aguardando_retirada" && (Number(r.valorEnvelope) || 0) > 0);
-
-  const hoje = new Date().toISOString();
-  const semFechamento = LOJAS_FA.filter(loja => {
-    return !registrosFA.some(r => r.loja === loja && r.tipoOperacao === "Fechamento" && mesmoDia(r.dataOperacao, hoje));
-  });
-  const alertaCard = document.getElementById("fa-alerta-sem-fechamento");
-  if (semFechamento.length) {
-    document.getElementById("fa-lojas-sem-fechamento").textContent = " " + semFechamento.join(", ");
-    alertaCard.classList.remove("hidden");
-  } else {
-    alertaCard.classList.add("hidden");
-  }
-
-  const cardsWrap = document.getElementById("fa-cards-lojas");
-  cardsWrap.innerHTML = "";
-  let totalGeral = 0;
-  const totaisPorLoja = {};
-
-  LOJAS_FA.forEach(loja => {
-    const doLoja = pendentes.filter(r => r.loja === loja);
-    const total = doLoja.reduce((s, r) => s + (Number(r.valorEnvelope) || 0), 0);
-    totaisPorLoja[loja] = total;
-    totalGeral += total;
-    const maisAntigo = doLoja.reduce((max, r) => {
-      const dias = diffDias(r.dataOperacao);
-      return dias > max ? dias : max;
-    }, 0);
-    const emRisco = maisAntigo >= RISCO_DIAS && doLoja.length > 0;
-
-    const card = document.createElement("div");
-    card.className = "loja-card fa-loja-card" + (emRisco ? " alerta" : "");
-    card.style.setProperty("--op-cor", opCor(loja));
-    card.innerHTML = `
-      <h4>${opLabel(loja)}</h4>
-      <div class="valor">${formatBRL(total)}</div>
-      <div class="meta">
-        <span>${doLoja.length} envelope(s)</span>
-        <span>${doLoja.length ? maisAntigo + "d mais antigo" : "—"}</span>
-      </div>
-      ${emRisco ? `<span class="badge-alerta">⚠ Retirada atrasada</span>` : ""}
-    `;
-    cardsWrap.appendChild(card);
-  });
-
-  document.getElementById("fa-dash-total-geral").textContent = formatBRL(totalGeral) + " em trânsito";
-
-  function atualizarBatchBarFAPendentes(filtrados) {
-    const bar = document.getElementById("fa-batch-actions-pendentes");
-    const countInfo = document.getElementById("fa-batch-count-info");
-    const selectAllCheckbox = document.getElementById("fa-select-all-pendentes");
-
-    if (!bar) return;
-
-    if (selecionadosFAPendentes.size > 0) {
-      bar.classList.remove("hidden");
-      const selecionadosList = filtrados.filter(r => selecionadosFAPendentes.has(String(r.id)));
-      const totalValor = selecionadosList.reduce((s, r) => s + (Number(r.valorEnvelope) || 0), 0);
-      countInfo.textContent = `${selecionadosFAPendentes.size} envelope(s) selecionado(s) (${formatBRL(totalValor)})`;
-    } else {
-      bar.classList.add("hidden");
-    }
-
-    if (selectAllCheckbox) {
-      selectAllCheckbox.checked = filtrados.length > 0 && filtrados.every(r => selecionadosFAPendentes.has(String(r.id)));
-      selectAllCheckbox.indeterminate = selecionadosFAPendentes.size > 0 && !selectAllCheckbox.checked;
-    }
-  }
-
-  const filtrados = filtroLoja ? pendentes.filter(r => r.loja === filtroLoja) : pendentes;
-  const tbody = document.querySelector("#fa-tabela-pendentes tbody");
-  tbody.innerHTML = "";
-
-  // Apenas Bruno e Isabella podem retirar no FA
-  const podeRetirar = currentUser && (currentUser.nome === "Bruno" || currentUser.nome === "Isabella");
-
-  // Limpar IDs selecionados que não estão mais na lista de filtrados
-  const idsFiltrados = new Set(filtrados.map(r => String(r.id)));
-  selecionadosFAPendentes = new Set([...selecionadosFAPendentes].map(String).filter(id => idsFiltrados.has(id)));
-
-  filtrados
-    .sort((a, b) => new Date(b.dataOperacao) - new Date(a.dataOperacao))
-    .forEach(r => {
-      const dias = diffDias(r.dataOperacao);
-      const risco = dias >= RISCO_DIAS;
-      const isSelected = selecionadosFAPendentes.has(String(r.id));
-      const tr = document.createElement("tr");
-      if (isSelected) tr.classList.add("selected-row");
-
-      tr.innerHTML = `
-        <td style="text-align: center;">
-          ${podeRetirar ? `<input type="checkbox" class="chk-fa-pendente" data-id="${escapeHtml(r.id)}" ${isSelected ? "checked" : ""}>` : ""}
-        </td>
-        <td>${opChip(r.loja)}</td>
-        <td>${escapeHtml(r.consultor)}</td>
-        <td>${formatDataHora(r.dataOperacao)}</td>
-        <td>${formatBRL(r.valorEnvelope)}</td>
-        <td><span class="dias-badge ${risco ? "risco" : ""}">${dias}d</span></td>
-        <td>${fotoCelula(r)}</td>
-        <td>${avisoCelula(r)}</td>
-        <td>${podeRetirar
-          ? `<button class="btn-retirar fa-btn-retirar" data-id="${escapeHtml(r.id)}">Marcar retirado</button>`
-          : `<span class="retirada-bloqueada">🔒 Só Bruno ou Isabella</span>`}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-  atualizarBatchBarFAPendentes(filtrados);
-
-  document.getElementById("fa-pendentes-vazio").classList.toggle("hidden", filtrados.length > 0);
-
-  // Checkbox Select All Listener
-  const selectAll = document.getElementById("fa-select-all-pendentes");
-  if (selectAll) {
-    selectAll.onclick = () => {
-      if (selectAll.checked) {
-        filtrados.forEach(r => selecionadosFAPendentes.add(String(r.id)));
-      } else {
-        selecionadosFAPendentes.clear();
-      }
-      renderFaDashboard();
-    };
-  }
-
-  // Individual Checkbox Listeners
-  tbody.querySelectorAll(".chk-fa-pendente").forEach(chk => {
-    chk.addEventListener("change", (e) => {
-      e.stopPropagation();
-      const id = String(chk.dataset.id);
-      if (chk.checked) {
-        selecionadosFAPendentes.add(id);
-      } else {
-        selecionadosFAPendentes.delete(id);
-      }
-      renderFaDashboard();
-    });
-  });
-
-  const btnBatch = document.getElementById("fa-btn-batch-retirar");
-  if (btnBatch) {
-    btnBatch.onclick = () => {
-      if (selecionadosFAPendentes.size > 0) {
-        abrirModalRetiradaFA(Array.from(selecionadosFAPendentes));
-      }
-    };
-  }
-
-  tbody.querySelectorAll(".fa-btn-retirar").forEach(btn => {
-    btn.addEventListener("click", () => abrirModalRetiradaFA(String(btn.dataset.id)));
-  });
-  tbody.querySelectorAll(".thumb-btn").forEach(img => {
-    img.addEventListener("click", () => abrirModalFoto(img.dataset.src));
-  });
-  carregarFotosLazy(tbody, "registros-fa");
-}
-
-// Modal retirada FA (apenas Bruno/Isabella, sem necessidade de autorização adicional)
-function abrirModalRetiradaFA(target) {
-  if (!currentUser || (currentUser.nome !== "Bruno" && currentUser.nome !== "Isabella")) {
-    showModal("Apenas Bruno ou Isabella podem confirmar retiradas no FaçaAmigos.", { icon: "🔒", title: "Acesso restrito" });
-    return;
-  }
-  retiradaAlvoId = target; // Pode ser uma string ID ou um Array de IDs
-  const isBatch = Array.isArray(target);
-
-  if (isBatch) {
-    const targetStrs = target.map(String);
-    const selecionadosList = registrosFA.filter(x => targetStrs.includes(String(x.id)));
-    const totalVal = selecionadosList.reduce((s, r) => s + (Number(r.valorEnvelope) || 0), 0);
-    document.getElementById("modal-sub-info").textContent =
-      `[FaçaAmigos - Retirada em Lote] ${target.length} envelopes selecionados — Total: ${formatBRL(totalVal)}`;
-  } else {
-    const r = registrosFA.find(x => x.id === target);
-    document.getElementById("modal-sub-info").textContent =
-      `[FaçaAmigos] ${r.loja} — ${r.consultor} — ${formatBRL(r.valorEnvelope)}`;
-  }
-
-  setAgora(document.getElementById("retirada-data"));
-  document.getElementById("retirada-responsavel").value = "";
-  // Ocultar campo de autorização de PIN (não é necessário para owners no FA)
-  document.getElementById("autorizacao-wrap").classList.add("hidden");
-  // Temporariamente conectar o modal ao contexto FA
-  document.getElementById("modal-confirmar").dataset.faMode = "true";
-  document.getElementById("modal-retirada").classList.remove("hidden");
-}
-
-document.getElementById("fa-filtro-loja-pendentes").addEventListener("change", renderFaDashboard);
-
-let faHistPaginaAtual = 1;
-const FA_HIST_PER_PAGE = 20;
-
-function renderFaHistorico() {
-  const filtroLoja = document.getElementById("fa-filtro-loja-hist").value;
-  const filtroStatus = document.getElementById("fa-filtro-status-hist").value;
-  const busca = document.getElementById("fa-busca-hist").value.trim().toLowerCase();
-
-  let lista = [...registrosFA].sort((a, b) => new Date(b.dataOperacao) - new Date(a.dataOperacao));
-  if (filtroLoja) lista = lista.filter(r => r.loja === filtroLoja);
-  if (filtroStatus === "ativas") {
-    lista = lista.filter(r => r.status !== "retirado");
-  } else if (filtroStatus) {
-    lista = lista.filter(r => r.status === filtroStatus);
-  }
-  if (busca) {
-    lista = lista.filter(r =>
-      [r.loja, r.consultor, r.observacoes].some(v => (v || "").toLowerCase().includes(busca))
-    );
-  }
-
-  const totalPaginas = Math.max(1, Math.ceil(lista.length / FA_HIST_PER_PAGE));
-  if (faHistPaginaAtual > totalPaginas) faHistPaginaAtual = totalPaginas;
-  const inicio = (faHistPaginaAtual - 1) * FA_HIST_PER_PAGE;
-  const paginada = lista.slice(inicio, inicio + FA_HIST_PER_PAGE);
-
-  const tbody = document.querySelector("#fa-tabela-historico tbody");
-  tbody.innerHTML = "";
-
-  const statusLabel = {
-    aberto: "Aberto",
-    aguardando_retirada: "Aguardando retirada",
-    retirado: "Retirado",
-  };
-
-  const isBruno = currentUser && currentUser.nome === "Bruno";
-
-  paginada.forEach(r => {
-    const tr = document.createElement("tr");
-    let retiradaTexto = "—";
-    if (r.dataRetirada) {
-      retiradaTexto = `${formatDataHora(r.dataRetirada)} · ${escapeHtml(r.retiradoPor)}`;
-      if (r.confirmadoPorApp) retiradaTexto += ` (confirmado por ${escapeHtml(r.confirmadoPorApp)})`;
-    }
-    tr.innerHTML = `
-      <td>${formatDataHora(r.dataOperacao)}</td>
-      <td>${opChip(r.loja)}</td>
-      <td>${escapeHtml(r.consultor)}</td>
-      <td>${formatBRL(r.fundoCaixa)}</td>
-      <td>${r.valorEnvelope != null ? formatBRL(r.valorEnvelope) : "—"}</td>
-      <td>${r.valorFaturado != null ? formatBRL(r.valorFaturado) : "—"}</td>
-      <td><span class="status-pill status-${r.status}">${statusLabel[r.status]}</span></td>
-      <td>${retiradaTexto}</td>
-      <td>${avisoCelula(r)}</td>
-      <td>${fotoCelula(r)}</td>
-      ${isBruno ? `<td><button class="btn-excluir fa-btn-excluir" data-id="${escapeHtml(r.id)}">Excluir</button></td>` : ""}
-    `;
-    tbody.appendChild(tr);
-  });
-
-  document.getElementById("fa-historico-vazio").classList.toggle("hidden", lista.length > 0);
-
-  // Paginação FA
-  let paginacao = document.getElementById("fa-hist-paginacao");
-  if (!paginacao) {
-    paginacao = document.createElement("div");
-    paginacao.id = "fa-hist-paginacao";
-    paginacao.className = "paginacao";
-    document.querySelector("#fa-tabela-historico").closest(".table-wrap").appendChild(paginacao);
-  }
-  if (totalPaginas > 1) {
-    paginacao.classList.remove("hidden");
-    paginacao.innerHTML = `
-      <button class="btn-pag" id="fa-hist-prev" ${faHistPaginaAtual <= 1 ? "disabled" : ""}>← Anterior</button>
-      <span class="pag-info">Página ${faHistPaginaAtual} de ${totalPaginas} (${lista.length} registros)</span>
-      <button class="btn-pag" id="fa-hist-next" ${faHistPaginaAtual >= totalPaginas ? "disabled" : ""}>Próxima →</button>
-    `;
-    document.getElementById("fa-hist-prev").addEventListener("click", () => {
-      if (faHistPaginaAtual > 1) { faHistPaginaAtual--; renderFaHistorico(); }
-    });
-    document.getElementById("fa-hist-next").addEventListener("click", () => {
-      if (faHistPaginaAtual < totalPaginas) { faHistPaginaAtual++; renderFaHistorico(); }
-    });
-  } else {
-    paginacao.classList.add("hidden");
-  }
-
-  tbody.querySelectorAll(".thumb-btn").forEach(img => {
-    img.addEventListener("click", () => abrirModalFoto(img.dataset.src));
-  });
-  carregarFotosLazy(tbody, "registros-fa");
-
-  tbody.querySelectorAll(".fa-btn-excluir").forEach(btn => {
-    btn.addEventListener("click", async () => {
-      const id = btn.dataset.id;
-      const reg = registrosFA.find(r => r.id === id);
-      const info = reg ? `do colaborador "${reg.consultor}" no valor de R$ ${reg.valorEnvelope || reg.fundoCaixa || 0} da loja "${reg.loja}"` : "este registro";
-      const confirmado = await showConfirm(
-        `[FaçaAmigos] Deseja realmente apagar o registro ${info}? Esta ação não pode ser desfeita.`,
-        { icon: "🗑️", title: "Excluir registro FA", confirmText: "Excluir", cancelText: "Cancelar", confirmClass: "btn-danger" }
-      );
-      if (confirmado) {
-        const sucesso = await excluirRegistroFAAPI(id);
-        if (sucesso) {
-          showToast("Registro FA apagado com sucesso!", "sucesso");
-          renderFaDashboard();
-          renderFaHistorico();
-          renderFaMensal();
-        } else {
-          showModal("Erro ao apagar registro FA ou você não possui permissão.", { icon: "❌", title: "Erro" });
-        }
-      }
-    });
-  });
-}
-
-document.getElementById("fa-filtro-loja-hist").addEventListener("change", () => { faHistPaginaAtual = 1; renderFaHistorico(); });
-document.getElementById("fa-filtro-status-hist").addEventListener("change", () => { faHistPaginaAtual = 1; renderFaHistorico(); });
-let faBuscaHistDebounce;
-document.getElementById("fa-busca-hist").addEventListener("input", () => {
-  clearTimeout(faBuscaHistDebounce);
-  faBuscaHistDebounce = setTimeout(() => { faHistPaginaAtual = 1; renderFaHistorico(); }, 250);
-});
-
-// FA: Exportar CSV
-document.getElementById("fa-btn-exportar").addEventListener("click", () => {
-  const header = ["Data", "Loja", "Consultora", "Operacao", "Fundo Caixa", "Valor Envelope", "Valor Faturado", "Status", "Data Retirada", "Retirado Por", "Confirmado Por", "Mensagem Gerada", "Observacoes"];
-  const linhas = registrosFA.map(r => [
-    formatDataHora(r.dataOperacao),
-    r.loja,
-    r.consultor,
-    r.tipoOperacao,
-    r.fundoCaixa,
-    r.valorEnvelope ?? "",
-    r.valorFaturado ?? "",
-    r.status,
-    r.dataRetirada ? formatDataHora(r.dataRetirada) : "",
-    r.retiradoPor ?? "",
-    r.confirmadoPorApp ?? "",
-    r.tipoOperacao === "Fechamento" ? (r.mensagemGerada ? "Sim" : "Não") : "",
-    (r.observacoes ?? "").replace(/[\r\n,]/g, " "),
-  ]);
-  const csv = [header, ...linhas].map(l => l.map(c => `"${c}"`).join(",")).join("\n");
-  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `facaamigos_caixa_${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-});
-
-function renderFaMensal() {
-  const fechamentos = registrosFA.filter(r => r.tipoOperacao === "Fechamento");
-  const mesSelecionado = document.getElementById("fa-mensal-mes-filtro").value;
-
-  const cardsWrap = document.getElementById("fa-cards-lojas-mensal");
-  cardsWrap.innerHTML = "";
-  const totaisMes = {};
-
-  LOJAS_FA.forEach(loja => {
-    const doMes = fechamentos.filter(r => r.loja === loja && mesKey(r.dataOperacao) === mesSelecionado);
-    const total = doMes.reduce((s, r) => s + (Number(r.valorEnvelope) || 0), 0);
-    totaisMes[loja] = total;
-
-    const card = document.createElement("div");
-    card.className = "loja-card fa-loja-card";
-    card.style.setProperty("--op-cor", opCor(loja));
-    card.innerHTML = `
-      <h4>${opLabel(loja)}</h4>
-      <div class="valor">${formatBRL(total)}</div>
-      <div class="meta"><span>${doMes.length} fechamento(s) no mês</span></div>
-    `;
-    cardsWrap.appendChild(card);
-  });
-
-  const barChart = document.getElementById("fa-bar-chart-mensal");
-  barChart.innerHTML = "";
-  const maiorValor = Math.max(...Object.values(totaisMes), 1);
-  LOJAS_FA.forEach(loja => {
-    const total = totaisMes[loja];
-    const pct = Math.round((total / maiorValor) * 100);
-    const row = document.createElement("div");
-    row.className = "bar-row";
-    row.innerHTML = `
-      <span>${opLabel(loja)}</span>
-      <div class="bar-track"><div class="bar-fill fa-bar-fill" style="width:${pct}%"></div></div>
-      <span class="bar-value">${formatBRL(total)}</span>
-    `;
-    barChart.appendChild(row);
-  });
-}
-
-const faMensalMesInput = document.getElementById("fa-mensal-mes-filtro");
-(function initFaMesFiltro() {
-  const now = new Date();
-  faMensalMesInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-})();
-faMensalMesInput.addEventListener("change", renderFaMensal);
-
-// ==========================================================================
-// MÓDULO BONIFICAÇÃO FAÇA AMIGOS — "Minha Meta" (colaboradoras) e
-// "Regras de Bonificação" (Bruno/Isabella). Replica as fórmulas da planilha
-// original de acompanhamento de bonificação (ParqueShopping).
-// ==========================================================================
 const DIAS_SEMANA_PT = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
-
-function competenciaAtual() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
 
 function dataHojeStr() {
   const now = new Date();
@@ -3966,938 +2821,6 @@ function nomeDiaSemanaPorData(dataStr) {
   const [ano, mes, dia] = dataStr.split("-").map(Number);
   return DIAS_SEMANA_PT[new Date(ano, mes - 1, dia).getDay()];
 }
-
-const REGRA_FA_BONIFICACAO_PADRAO = { ouroPercentMin: 0.5, ouroValor: 100, diamantePercentMin: 0.6, diamanteValor: 150, pixMinVendas2h: 5, pixValor: 20, pixDiasSemana: ["Sexta-feira", "Sábado", "Domingo"] };
-
-function parseRegraFaBonificacao(regra) {
-  if (!regra) return { ...REGRA_FA_BONIFICACAO_PADRAO };
-  return {
-    ...regra,
-    pixDiasSemana: typeof regra.pixDiasSemana === "string" ? JSON.parse(regra.pixDiasSemana) : (regra.pixDiasSemana || [])
-  };
-}
-
-async function buscarRegraFaBonificacao(competencia) {
-  try {
-    const res = await fetch(`${API_BASE}/fa-bonificacao/regras?competencia=${encodeURIComponent(competencia)}`);
-    const data = await res.json();
-    return parseRegraFaBonificacao(data.regra);
-  } catch (err) {
-    console.error("Erro ao buscar regras de bonificação FA:", err);
-    // Fallback local, idêntico ao padrão do backend, para não travar a tela offline.
-    return { ...REGRA_FA_BONIFICACAO_PADRAO };
-  }
-}
-
-// Deriva os campos calculados de um lançamento (total, % conversão, dia da
-// semana e pix do dia) a partir das contagens brutas de vendas — reaproveitado
-// tanto no dashboard individual (calcularBonificacaoFa) quanto no quadro
-// combinado de todas as colaboradoras (carregarLancamentosDoMesTodasColaboradoras).
-function calcularLinhaBonificacaoFa(l, regra) {
-  const total = (l.vendas30 || 0) + (l.vendas1h || 0) + (l.vendas2h || 0);
-  const pctConversao = total > 0 ? ((l.vendas1h || 0) + (l.vendas2h || 0)) / total : 0;
-  const diaSemana = nomeDiaSemanaPorData(l.data);
-  const pixHoje = (regra.pixDiasSemana.includes(diaSemana) && (l.vendas2h || 0) >= regra.pixMinVendas2h) ? regra.pixValor : 0;
-  return { ...l, diaSemana, total, pctConversao, pixHoje };
-}
-
-function calcularBonificacaoFa(lancamentos, regra) {
-  let totalV30 = 0, totalV1h = 0, totalV2h = 0, totalPix = 0;
-
-  const linhas = lancamentos.map(l => {
-    totalV30 += l.vendas30 || 0;
-    totalV1h += l.vendas1h || 0;
-    totalV2h += l.vendas2h || 0;
-
-    const linha = calcularLinhaBonificacaoFa(l, regra);
-    totalPix += linha.pixHoje;
-    return linha;
-  });
-
-  const totalAtend = totalV30 + totalV1h + totalV2h;
-  const pctConversaoMensal = totalAtend > 0 ? (totalV1h + totalV2h) / totalAtend : 0;
-
-  let bonusTier = 0;
-  let tierNome = null;
-  if (pctConversaoMensal >= regra.diamantePercentMin) {
-    bonusTier = regra.diamanteValor;
-    tierNome = "diamante";
-  } else if (pctConversaoMensal >= regra.ouroPercentMin) {
-    bonusTier = regra.ouroValor;
-    tierNome = "ouro";
-  }
-
-  return {
-    linhas, totalV30, totalV1h, totalV2h, totalAtend, pctConversaoMensal,
-    totalPix, bonusTier, tierNome, totalEstimado: bonusTier + totalPix
-  };
-}
-
-// Unidades do FA que usam a metodologia de conversão (bonificação). O Parque
-// Circuito (carrinhos) usa locações e é tratado à parte.
-const UNIDADES_FA_CONVERSAO = ["ParqueShopping", "Grão Pará"];
-
-async function inicializarFaMeta() {
-  const competencia = competenciaAtual();
-  document.getElementById("fa-meta-competencia-label").textContent = `Competência ${competencia}`;
-
-  // Popula o seletor de colaboradora com as consultoras do Faça Amigos.
-  const selColab = document.getElementById("fa-meta-colaboradora");
-  if (selColab && !selColab.dataset.populado) {
-    const colaboradorasFa = USERS.filter(u => u.role === "consultora_fa").map(u => u.nome);
-    selColab.innerHTML = colaboradorasFa.map(n => `<option value="${n}">${n}</option>`).join("");
-    // Se a própria usuária logada é consultora_fa, começa nela.
-    if (colaboradorasFa.includes(currentUser.nome)) selColab.value = currentUser.nome;
-    selColab.dataset.populado = "true";
-  }
-
-  const selUnidade = document.getElementById("fa-meta-unidade");
-  if (selUnidade && !selUnidade.dataset.wired) {
-    selUnidade.onchange = renderFaMetaPorUnidade;
-    selColab.onchange = renderFaMetaPorUnidade;
-    selUnidade.dataset.wired = "true";
-  }
-
-  await renderFaMetaPorUnidade();
-}
-
-// Alterna entre metodologia de conversão e de locações conforme a unidade.
-async function renderFaMetaPorUnidade() {
-  const unidade = document.getElementById("fa-meta-unidade").value;
-  const blocoConversao = document.getElementById("fa-meta-conversao");
-  const blocoLocacoes = document.getElementById("fa-meta-locacoes");
-
-  const ehConversao = UNIDADES_FA_CONVERSAO.includes(unidade);
-  blocoConversao.classList.toggle("hidden", !ehConversao);
-  blocoLocacoes.classList.toggle("hidden", ehConversao);
-
-  if (ehConversao) await carregarFaMetaConversao(unidade);
-  else await carregarFaMetaLocacoes(unidade);
-}
-
-async function carregarFaMetaConversao(unidade) {
-  const competencia = competenciaAtual();
-  const hoje = dataHojeStr();
-  const usuarioAlvo = document.getElementById("fa-meta-colaboradora").value || currentUser.nome;
-
-  document.getElementById("fa-meta-hoje-label").textContent = `${nomeDiaSemanaPorData(hoje)}, ${hoje.split("-").reverse().join("/")}`;
-
-  const regra = await buscarRegraFaBonificacao(competencia);
-
-  let lancamentos = [];
-  try {
-    const res = await fetch(`${API_BASE}/fa-bonificacao/mes?usuario=${encodeURIComponent(usuarioAlvo)}&unidade=${encodeURIComponent(unidade)}&competencia=${encodeURIComponent(competencia)}`);
-    const data = await res.json();
-    lancamentos = data.lancamentos || [];
-  } catch (err) {
-    console.error("Erro ao buscar lançamentos de bonificação FA:", err);
-  }
-
-  // Pré-preencher os campos de hoje, se já houver lançamento salvo
-  const lancamentoHoje = lancamentos.find(l => l.data === hoje);
-  const inputV30 = document.getElementById("fa-meta-vendas30");
-  const inputV1h = document.getElementById("fa-meta-vendas1h");
-  const inputV2h = document.getElementById("fa-meta-vendas2h");
-  inputV30.value = lancamentoHoje ? lancamentoHoje.vendas30 : 0;
-  inputV1h.value = lancamentoHoje ? lancamentoHoje.vendas1h : 0;
-  inputV2h.value = lancamentoHoje ? lancamentoHoje.vendas2h : 0;
-
-  const atualizarPreviaHoje = () => {
-    const v30 = parseInt(inputV30.value) || 0;
-    const v1h = parseInt(inputV1h.value) || 0;
-    const v2h = parseInt(inputV2h.value) || 0;
-    const total = v30 + v1h + v2h;
-    const pct = total > 0 ? ((v1h + v2h) / total) * 100 : 0;
-    document.getElementById("fa-meta-total-hoje").textContent = total;
-    document.getElementById("fa-meta-conversao-hoje").textContent = `${pct.toFixed(1)}%`;
-  };
-  [inputV30, inputV1h, inputV2h].forEach(el => { el.oninput = atualizarPreviaHoje; });
-  atualizarPreviaHoje();
-
-  document.getElementById("fa-btn-meta-salvar").onclick = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/fa-bonificacao/diaria`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          usuario: usuarioAlvo,
-          unidade,
-          data: hoje,
-          vendas30: parseInt(inputV30.value) || 0,
-          vendas1h: parseInt(inputV1h.value) || 0,
-          vendas2h: parseInt(inputV2h.value) || 0
-        })
-      });
-      if (!res.ok) throw new Error("Falha ao salvar");
-      showToast("Vendas de hoje salvas!", "sucesso");
-      carregarFaMetaConversao(unidade);
-    } catch (err) {
-      console.error("Erro ao salvar vendas do dia (FA):", err);
-      showToast("Erro ao salvar. Tente novamente.", "erro");
-    }
-  };
-
-  const resultado = calcularBonificacaoFa(lancamentos, regra);
-  renderFaMetaDashboard(resultado, regra);
-  carregarLancamentosDoMesTodasColaboradoras(unidade, competencia, regra);
-}
-
-// Quadro "Lançamentos do Mês": ao contrário do dashboard acima (que é sempre
-// da colaboradora selecionada), aqui mostramos o mês inteiro com todas as
-// colaboradoras da unidade juntas — quem lançou cada dia aparece na coluna
-// Colaboradora, já que elas costumam se revezar dia a dia.
-async function carregarLancamentosDoMesTodasColaboradoras(unidade, competencia, regra) {
-  const tbody = document.getElementById("fa-meta-tabela-mes-tbody");
-  const tabelaVazia = document.getElementById("fa-meta-tabela-vazia");
-  if (!tbody) return;
-
-  let lancamentos = [];
-  try {
-    const res = await fetch(`${API_BASE}/fa-bonificacao/mes-todas?unidade=${encodeURIComponent(unidade)}&competencia=${encodeURIComponent(competencia)}`);
-    const data = await res.json();
-    lancamentos = data.lancamentos || [];
-  } catch (err) {
-    console.error("Erro ao buscar lançamentos do mês (todas as colaboradoras) FA:", err);
-  }
-
-  const linhas = lancamentos
-    .map(l => calcularLinhaBonificacaoFa(l, regra))
-    .sort((a, b) => b.data.localeCompare(a.data) || a.usuario.localeCompare(b.usuario));
-
-  tbody.innerHTML = "";
-  tabelaVazia.classList.toggle("hidden", linhas.length > 0);
-  linhas.forEach(l => {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${l.data.split("-").reverse().join("/")}</td>
-      <td>${l.usuario}</td>
-      <td>${l.diaSemana}</td>
-      <td>${l.vendas30 || 0}</td>
-      <td>${l.vendas1h || 0}</td>
-      <td>${l.vendas2h || 0}</td>
-      <td>${l.total}</td>
-      <td>${(l.pctConversao * 100).toFixed(1)}%</td>
-      <td>${l.pixHoje > 0 ? formatBRL(l.pixHoje) : "—"}</td>
-    `;
-    tbody.appendChild(tr);
-  });
-}
-
-function renderFaMetaDashboard(resultado, regra) {
-  const pctExibicao = resultado.pctConversaoMensal * 100;
-  const ouroPercent = (regra.ouroPercentMin || 0.5) * 100;
-  const diamantePercent = (regra.diamantePercentMin || 0.6) * 100;
-
-  // Zonas da trilha Bronze -> Ouro -> Diamante (relativas à escala fixa de 0-100%)
-  const zonaBronzeEl = document.getElementById("fa-meta-zona-bronze");
-  const zonaOuroEl = document.getElementById("fa-meta-zona-ouro");
-  const zonaDiamanteEl = document.getElementById("fa-meta-zona-diamante");
-  if (zonaBronzeEl) zonaBronzeEl.style.width = `${ouroPercent}%`;
-  if (zonaOuroEl) zonaOuroEl.style.width = `${Math.max(0, diamantePercent - ouroPercent)}%`;
-  if (zonaDiamanteEl) zonaDiamanteEl.style.width = `${Math.max(0, 100 - diamantePercent)}%`;
-  const marcaOuroEl = document.getElementById("fa-meta-marca-ouro");
-  const marcaDiamanteEl = document.getElementById("fa-meta-marca-diamante");
-  if (marcaOuroEl) marcaOuroEl.style.left = `${ouroPercent}%`;
-  if (marcaDiamanteEl) marcaDiamanteEl.style.left = `${diamantePercent}%`;
-
-  // Gauge
-  const gaugeBar = document.getElementById("fa-meta-gauge-bar");
-  gaugeBar.style.width = `${Math.min(100, pctExibicao)}%`;
-  gaugeBar.style.background = resultado.tierNome === "diamante" ? "#2563eb" : (resultado.tierNome === "ouro" ? "#d4af37" : "#94a3b8");
-  document.getElementById("fa-meta-conversao-mensal-label").textContent = `${pctExibicao.toFixed(1)}%`;
-
-  // Etapa atual da jornada Bronze -> Ouro -> Diamante: trata o próximo tier
-  // como o marco em foco, em vez de comparar sempre com o Diamante (o mais distante).
-  let etapaNum, etapaLabel, etapaAlvoPercent;
-  if (resultado.tierNome === "diamante") {
-    etapaNum = 3; etapaLabel = "Diamante conquistado! 💎"; etapaAlvoPercent = diamantePercent;
-  } else if (resultado.tierNome === "ouro") {
-    etapaNum = 2; etapaLabel = "Rumo ao Diamante"; etapaAlvoPercent = diamantePercent;
-  } else {
-    etapaNum = 1; etapaLabel = "Rumo ao Ouro"; etapaAlvoPercent = ouroPercent;
-  }
-  const etapaAtualLabel = document.getElementById("fa-meta-etapa-atual-label");
-  if (etapaAtualLabel) etapaAtualLabel.textContent = `Etapa ${etapaNum} de 3 · ${etapaLabel}`;
-
-  // Chips das 3 etapas com estado concluída / foco atual / a seguir
-  const etapasWrap = document.getElementById("fa-meta-etapas");
-  if (etapasWrap) {
-    etapasWrap.innerHTML = "";
-    const etapas = [
-      { titulo: "Bronze", icone: "🥉", numEtapa: 1, concluida: resultado.tierNome === "ouro" || resultado.tierNome === "diamante" },
-      { titulo: "Ouro", icone: "🥇", numEtapa: 2, alvo: `${ouroPercent.toFixed(0)}%`, concluida: resultado.tierNome === "ouro" || resultado.tierNome === "diamante" },
-      { titulo: "Diamante", icone: "💎", numEtapa: 3, alvo: `${diamantePercent.toFixed(0)}%`, concluida: resultado.tierNome === "diamante" }
-    ];
-    etapas.forEach(et => {
-      const atual = !et.concluida && et.numEtapa === etapaNum;
-      const chip = document.createElement("span");
-      chip.style.cssText = "padding:6px 12px; border-radius:999px; font-size:0.78rem; font-weight:700; border:1px solid var(--border); white-space:nowrap;";
-      if (et.concluida) {
-        chip.textContent = `✅ ${et.titulo}${et.alvo ? ` (${et.alvo})` : ""}`;
-        chip.style.background = "#dcfce7"; chip.style.color = "#166534"; chip.style.borderColor = "#86efac";
-      } else if (atual) {
-        chip.textContent = `${et.icone} ${et.titulo}${et.alvo ? ` (${et.alvo})` : ""} — foco agora`;
-        chip.style.background = "#fef3c7"; chip.style.color = "#92400e"; chip.style.borderColor = "#fbbf24";
-        chip.style.boxShadow = "0 0 0 2px rgba(251,191,36,0.35)";
-      } else {
-        chip.textContent = `🔒 ${et.titulo}${et.alvo ? ` (${et.alvo})` : ""}`;
-        chip.style.background = "var(--cream)"; chip.style.color = "var(--muted)";
-      }
-      etapasWrap.appendChild(chip);
-    });
-  }
-
-  // Mensagem motivacional por etapa (marco próximo, não o Diamante direto)
-  const msgEl = document.getElementById("fa-meta-mensagem-motivacional");
-  if (resultado.tierNome === "diamante") {
-    msgEl.textContent = "💎 Bônus Diamante conquistado! Você é fera!";
-    msgEl.style.color = "#2563eb";
-  } else if (resultado.tierNome === "ouro") {
-    const faltaDiamante = (diamantePercent - pctExibicao).toFixed(1);
-    msgEl.textContent = `🥇 Bônus Ouro garantido! Faltam ${faltaDiamante} pontos percentuais para o Diamante 💎`;
-    msgEl.style.color = "#b8860b";
-  } else {
-    const faltaOuro = (ouroPercent - pctExibicao).toFixed(1);
-    const pctEtapa = ouroPercent > 0 ? Math.min(100, Math.round((pctExibicao / ouroPercent) * 100)) : 0;
-    msgEl.textContent = `Você já está ${pctEtapa}% do caminho para o Ouro! Faltam ${faltaOuro} pontos percentuais. Continue vendendo planos de 1h e 2h! 🥉`;
-    msgEl.style.color = "var(--muted)";
-  }
-
-  // Ritmo diário sugerido: pega o ritmo médio de atendimentos já registrado
-  // neste mês, projeta o total até o fim do mês e traduz a meta percentual
-  // em uma quantidade concreta de vendas de 1h/2h por dia no período restante.
-  const ritmoEl = document.getElementById("fa-meta-ritmo-diario");
-  if (ritmoEl) {
-    const hojeLoc = new Date();
-    const diasNoMesLoc = new Date(hojeLoc.getFullYear(), hojeLoc.getMonth() + 1, 0).getDate();
-    const diasDecorridosLoc = Math.max(1, hojeLoc.getDate());
-    const diasRestantesLoc = Math.max(1, diasNoMesLoc - hojeLoc.getDate() + 1);
-    const mediaAtendDia = resultado.totalAtend / diasDecorridosLoc;
-    if (resultado.tierNome === "diamante" || mediaAtendDia <= 0) {
-      ritmoEl.textContent = "";
-    } else {
-      const projecaoAtendMes = mediaAtendDia * diasNoMesLoc;
-      const totalLongos = resultado.totalV1h + resultado.totalV2h;
-      const neededLongosTotal = (etapaAlvoPercent / 100) * projecaoAtendMes;
-      const faltamLongos = Math.max(0, Math.ceil(neededLongosTotal - totalLongos));
-      const ritmoDiaLongos = Math.ceil(faltamLongos / diasRestantesLoc);
-      ritmoEl.textContent = ritmoDiaLongos > 0
-        ? `Ritmo sugerido: pelo menos ${ritmoDiaLongos} venda(s) de 1h/2h por dia nos próximos ${diasRestantesLoc} dia(s) para garantir "${etapaLabel}" ⏱️`
-        : "";
-    }
-  }
-
-  // Cards de resumo do mês
-  const cardsWrap = document.getElementById("fa-meta-cards-resumo");
-  cardsWrap.innerHTML = "";
-  const cardsInfo = [
-    { titulo: "Total de Atendimentos", valor: resultado.totalAtend, meta: "no mês" },
-    { titulo: "Vendas 30min", valor: resultado.totalV30, meta: "no mês" },
-    { titulo: "Vendas 1h", valor: resultado.totalV1h, meta: "no mês" },
-    { titulo: "Vendas 2h", valor: resultado.totalV2h, meta: "no mês" },
-    { titulo: "Pix Guardião Acumulado", valor: formatBRL(resultado.totalPix), meta: "fins de semana qualificados" },
-    { titulo: "TOTAL ESTIMADO NO MÊS", valor: formatBRL(resultado.totalEstimado), meta: "bônus + pix", destaque: true }
-  ];
-  cardsInfo.forEach(info => {
-    const card = document.createElement("div");
-    card.className = "loja-card fa-loja-card";
-    if (info.destaque) card.style.borderTopColor = "#d4af37";
-    card.innerHTML = `
-      <h4>${info.titulo}</h4>
-      <div class="valor">${info.valor}</div>
-      <div class="meta"><span>${info.meta}</span></div>
-    `;
-    cardsWrap.appendChild(card);
-  });
-
-  // Rastreador de fim de semana: dias do mês corrente que caem nos dias
-  // configurados como "fim de semana" na regra, já passados ou não.
-  const fdsWrap = document.getElementById("fa-meta-fds-tracker");
-  fdsWrap.innerHTML = "";
-  const hoje = dataHojeStr();
-  const now = new Date();
-  const diasNoMes = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const linhasPorData = {};
-  resultado.linhas.forEach(l => { linhasPorData[l.data] = l; });
-
-  for (let dia = 1; dia <= diasNoMes; dia++) {
-    const dataStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
-    const diaSemana = nomeDiaSemanaPorData(dataStr);
-    if (!regra.pixDiasSemana.includes(diaSemana)) continue;
-
-    const chip = document.createElement("span");
-    chip.style.cssText = "padding:4px 10px; border-radius:999px; font-size:0.75rem; font-weight:700; border:1px solid var(--border);";
-    if (dataStr > hoje) {
-      chip.textContent = `${dia}/${String(now.getMonth() + 1).padStart(2, "0")} — ainda não chegou`;
-      chip.style.background = "var(--cream)";
-      chip.style.color = "var(--muted)";
-    } else {
-      const linha = linhasPorData[dataStr];
-      const bateu = linha && linha.pixHoje > 0;
-      chip.textContent = `${dia}/${String(now.getMonth() + 1).padStart(2, "0")} ${bateu ? "✅" : "❌"}`;
-      chip.style.background = bateu ? "#dcfce7" : "#fee2e2";
-      chip.style.color = bateu ? "#166534" : "#991b1b";
-    }
-    fdsWrap.appendChild(chip);
-  }
-}
-
-// ==========================================================================
-// METODOLOGIA DE LOCAÇÕES — Parque Circuito (quiosque de carrinhos)
-// ==========================================================================
-const REGRA_LOCACOES_FALLBACK = {
-  metaSegQui: 20, metaSexta: 38, metaSabado: 45, metaDomingo: 40,
-  ticketMedio: 48, pisoMes: 480, metaMes: 840, superMetaMes: 1110,
-  farolVerde: 1.0, farolAmarelo: 0.8
-};
-
-async function buscarRegraLocacoes(competencia) {
-  try {
-    const res = await fetch(`${API_BASE}/fa-bonificacao/regras-locacoes?competencia=${encodeURIComponent(competencia)}`);
-    const data = await res.json();
-    return data.regra;
-  } catch (err) {
-    console.error("Erro ao buscar regras de locações:", err);
-    return { competencia, ...REGRA_LOCACOES_FALLBACK };
-  }
-}
-
-// Meta de locações do dia conforme o dia da semana (0=Dom .. 6=Sáb).
-function metaLocacoesDoDia(dataStr, regra) {
-  const [ano, mes, dia] = dataStr.split("-").map(Number);
-  const dow = new Date(ano, mes - 1, dia).getDay();
-  if (dow === 5) return regra.metaSexta;      // Sexta
-  if (dow === 6) return regra.metaSabado;     // Sábado
-  if (dow === 0) return regra.metaDomingo;    // Domingo
-  return regra.metaSegQui;                    // Seg–Qui
-}
-
-function farolLocacoes(realizado, meta, regra) {
-  const pct = meta > 0 ? realizado / meta : 0;
-  if (pct >= regra.farolVerde) return { emoji: "🟢", texto: "Bateu a meta", cor: "#16a34a" };
-  if (pct >= regra.farolAmarelo) return { emoji: "🟡", texto: "Quase lá", cor: "#d97706" };
-  return { emoji: "🔴", texto: "Abaixo", cor: "#dc2626" };
-}
-
-// Status baixo/médio/acima da meta diária, usando os mesmos limiares
-// configuráveis (farolVerde/farolAmarelo) do farol de locações. A meta de
-// locações do Parque Circuito é por unidade — não por colaboradora —, e a
-// meta diária "interpolada" da meta mensal é a tabela por dia da semana do
-// anexo META.pdf (metaLocacoesDoDia), não uma divisão linear por dias do mês.
-function statusMetaDiariaInterpolada(realizado, metaDiaria, regra) {
-  const pct = metaDiaria > 0 ? realizado / metaDiaria : 0;
-  if (pct >= (regra.farolVerde || 1)) return { emoji: "🟢", texto: "Acima" };
-  if (pct >= (regra.farolAmarelo || 0.8)) return { emoji: "🟡", texto: "Médio" };
-  return { emoji: "🔴", texto: "Baixo" };
-}
-
-async function carregarFaMetaLocacoes(unidade) {
-  const competencia = competenciaAtual();
-  const hoje = dataHojeStr();
-  const usuarioAlvo = document.getElementById("fa-meta-colaboradora").value || currentUser.nome;
-
-  document.getElementById("fa-loc-hoje-label").textContent = `${nomeDiaSemanaPorData(hoje)}, ${hoje.split("-").reverse().join("/")}`;
-
-  const regra = await buscarRegraLocacoes(competencia);
-
-  // A meta de locações é da unidade inteira, não de cada colaboradora — por
-  // isso o progresso (hoje e no mês) sempre soma os lançamentos de TODAS as
-  // colaboradoras do Parque Circuito, independente de quem está selecionada
-  // no seletor (que serve só para saber em nome de quem salvar o lançamento).
-  let lancamentos = [];
-  try {
-    const res = await fetch(`${API_BASE}/fa-bonificacao/mes-todas?unidade=${encodeURIComponent(unidade)}&competencia=${encodeURIComponent(competencia)}`);
-    const data = await res.json();
-    lancamentos = data.lancamentos || [];
-  } catch (err) {
-    console.error("Erro ao buscar locações FA:", err);
-  }
-
-  const lancamentosHoje = lancamentos.filter(l => l.data === hoje);
-  const totalUnidadeHojeSalvo = lancamentosHoje.reduce((s, l) => s + (l.locacoes || 0), 0);
-  const lancamentoHojeUsuario = lancamentosHoje.find(l => l.usuario === usuarioAlvo);
-  const valorSalvoUsuario = lancamentoHojeUsuario ? (lancamentoHojeUsuario.locacoes || 0) : 0;
-
-  const inputLoc = document.getElementById("fa-loc-locacoes");
-  inputLoc.value = valorSalvoUsuario;
-
-  const metaHoje = metaLocacoesDoDia(hoje, regra);
-  document.getElementById("fa-loc-meta-dia").value = `${metaHoje} locações (unidade)`;
-
-  // Prévia ao vivo: soma o que as outras colaboradoras já lançaram hoje com
-  // o valor sendo digitado por quem está com o seletor aberto agora.
-  const atualizarFarolHoje = () => {
-    const locDigitado = parseInt(inputLoc.value) || 0;
-    const totalUnidadeHoje = (totalUnidadeHojeSalvo - valorSalvoUsuario) + locDigitado;
-    const f = farolLocacoes(totalUnidadeHoje, metaHoje, regra);
-    const el = document.getElementById("fa-loc-farol-hoje");
-    el.textContent = `${f.emoji} ${totalUnidadeHoje} de ${metaHoje} locações da unidade — ${f.texto}`;
-    el.style.color = f.cor;
-  };
-  inputLoc.oninput = atualizarFarolHoje;
-  atualizarFarolHoje();
-
-  document.getElementById("fa-btn-loc-salvar").onclick = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/fa-bonificacao/diaria`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ usuario: usuarioAlvo, unidade, data: hoje, locacoes: parseInt(inputLoc.value) || 0 })
-      });
-      if (!res.ok) throw new Error("Falha ao salvar");
-      showToast("Locações de hoje salvas!", "sucesso");
-      carregarFaMetaLocacoes(unidade);
-    } catch (err) {
-      console.error("Erro ao salvar locações do dia:", err);
-      showToast("Erro ao salvar. Tente novamente.", "erro");
-    }
-  };
-
-  renderFaLocacoesDashboard(lancamentos, regra);
-}
-
-function renderFaLocacoesDashboard(lancamentos, regra) {
-  const totalMes = lancamentos.reduce((s, l) => s + (l.locacoes || 0), 0);
-  const receitaMes = totalMes * (regra.ticketMedio || 48);
-
-  // Calcular receita real a partir dos envelopes de fechamento FaçaAmigos para esta unidade no mês
-  const competencia = document.getElementById("fa-regras-competencia-selector") ? document.getElementById("fa-regras-competencia-selector").value : competenciaAtual();
-  const unidade = document.getElementById("fa-meta-unidade") ? document.getElementById("fa-meta-unidade").value : "Parque Circuito";
-  const envelopesMes = (registrosFA || []).filter(r => 
-    r.loja === unidade && 
-    r.tipoOperacao === "Fechamento" && 
-    r.dataOperacao && 
-    r.dataOperacao.startsWith(competencia)
-  );
-  const receitaReal = envelopesMes.reduce((s, r) => s + (parseMoeda(r.valorEnvelope) || 0), 0);
-  const ticketMedioReal = totalMes > 0 ? receitaReal / totalMes : 0;
-
-  // Cálculo da Bonificação conforme o Plano de Bonificação (Circuito - CIRCUITO.docx)
-  let bonusVolume = 0;
-  if (totalMes >= 1500 && totalMes < 1950) {
-    bonusVolume = 300;
-  } else if (totalMes >= 1950) {
-    const blocosAcima = Math.floor((totalMes - 1950) / 50);
-    bonusVolume = 600 + (blocosAcima * 10);
-  }
-
-  // Bônus por captura de excedente: R$ 100 se ticket médio real >= R$ 27 e superou o piso de bonificação (824)
-  let bonusExcedente = 0;
-  const ticketMedioMeta = 27; 
-  if (ticketMedioReal >= ticketMedioMeta && totalMes >= 824) {
-    bonusExcedente = 100;
-  }
-
-  const bonusTotalAtendente = bonusVolume + bonusExcedente;
-
-  // Jornada do mês em 3 etapas (Piso -> Meta -> Super-Meta), cada uma tratada como
-  // um marco próximo e alcançável em vez de comparar sempre contra o total do mês —
-  // isso evita o efeito "0 / 840" que passa a sensação de estar muito longe da meta.
-  const piso = regra.pisoMes || 480;
-  const meta = regra.metaMes || 840;
-  const superMeta = regra.superMetaMes || 1110;
-  const escala = Math.max(superMeta, meta, piso, 1);
-
-  const pctZonaPiso = (piso / escala) * 100;
-  const pctZonaMeta = ((meta - piso) / escala) * 100;
-  const pctZonaSuper = 100 - pctZonaPiso - pctZonaMeta;
-  const zonaPisoEl = document.getElementById("fa-loc-zona-piso");
-  const zonaMetaEl = document.getElementById("fa-loc-zona-meta");
-  const zonaSuperEl = document.getElementById("fa-loc-zona-super");
-  if (zonaPisoEl) zonaPisoEl.style.width = `${pctZonaPiso}%`;
-  if (zonaMetaEl) zonaMetaEl.style.width = `${pctZonaMeta}%`;
-  if (zonaSuperEl) zonaSuperEl.style.width = `${pctZonaSuper}%`;
-
-  const pct = Math.min(100, (totalMes / escala) * 100);
-  const bar = document.getElementById("fa-loc-gauge-bar");
-  if (bar) {
-    bar.style.width = `${pct}%`;
-    bar.style.background = totalMes >= meta ? "#16a34a" : (totalMes >= piso ? "#d4af37" : "#dc2626");
-  }
-
-  // Marcas de piso e meta na barra (relativas à escala total = super-meta ou meta, o que for maior)
-  const marcaPiso = document.getElementById("fa-loc-marca-piso");
-  const marcaMeta = document.getElementById("fa-loc-marca-meta");
-  if (marcaPiso) marcaPiso.style.left = `${pctZonaPiso}%`;
-  if (marcaMeta) marcaMeta.style.left = `${pctZonaPiso + pctZonaMeta}%`;
-
-  // Dividindo as metas mensais dia a dia: média necessária por dia do mês para
-  // cada marco, além do ritmo recalculado com base no que ainda falta e nos dias restantes.
-  const hojeLoc = new Date();
-  const diasNoMesLoc = new Date(hojeLoc.getFullYear(), hojeLoc.getMonth() + 1, 0).getDate();
-  const diasRestantesLoc = Math.max(1, diasNoMesLoc - hojeLoc.getDate() + 1);
-  const mediaDiaPiso = Math.ceil(piso / diasNoMesLoc);
-  const mediaDiaMeta = Math.ceil(meta / diasNoMesLoc);
-  const mediaDiaSuper = Math.ceil(superMeta / diasNoMesLoc);
-
-  // Etapa atual da jornada: qual marco é o próximo foco
-  let etapaNum, etapaLabel, etapaAlvo;
-  if (totalMes >= superMeta) {
-    etapaNum = 3; etapaLabel = "Super-Meta batida! 🏆"; etapaAlvo = superMeta;
-  } else if (totalMes >= meta) {
-    etapaNum = 3; etapaLabel = "Super-Meta"; etapaAlvo = superMeta;
-  } else if (totalMes >= piso) {
-    etapaNum = 2; etapaLabel = "Meta do Mês"; etapaAlvo = meta;
-  } else {
-    etapaNum = 1; etapaLabel = "Ponto de Equilíbrio"; etapaAlvo = piso;
-  }
-  const etapaAtualLabel = document.getElementById("fa-loc-etapa-atual-label");
-  if (etapaAtualLabel) etapaAtualLabel.textContent = `Etapa ${Math.min(etapaNum, 3)} de 3 · ${etapaLabel}`;
-
-  const labelMes = document.getElementById("fa-loc-mes-label");
-  if (labelMes) labelMes.textContent = totalMes >= superMeta ? `${totalMes} locações 🎉` : `${totalMes} / ${etapaAlvo} locações`;
-
-  // Chips das 3 etapas com estado concluída / foco atual / a seguir e o ritmo médio/dia de cada uma
-  const etapasWrap = document.getElementById("fa-loc-etapas");
-  if (etapasWrap) {
-    etapasWrap.innerHTML = "";
-    const etapas = [
-      { titulo: "Piso", icone: "🎯", alvo: piso, mediaDia: mediaDiaPiso },
-      { titulo: "Meta", icone: "🥇", alvo: meta, mediaDia: mediaDiaMeta },
-      { titulo: "Super-Meta", icone: "🏆", alvo: superMeta, mediaDia: mediaDiaSuper }
-    ];
-    etapas.forEach((et, idx) => {
-      const numEtapa = idx + 1;
-      const concluida = totalMes >= et.alvo;
-      const atual = !concluida && numEtapa === etapaNum;
-      const chip = document.createElement("span");
-      chip.style.cssText = "padding:6px 12px; border-radius:999px; font-size:0.78rem; font-weight:700; border:1px solid var(--border); white-space:nowrap;";
-      if (concluida) {
-        chip.textContent = `✅ ${et.titulo} (${et.alvo})`;
-        chip.style.background = "#dcfce7";
-        chip.style.color = "#166534";
-        chip.style.borderColor = "#86efac";
-      } else if (atual) {
-        chip.textContent = `${et.icone} ${et.titulo} (${et.alvo}) · ~${et.mediaDia}/dia — foco agora`;
-        chip.style.background = "#fef3c7";
-        chip.style.color = "#92400e";
-        chip.style.borderColor = "#fbbf24";
-        chip.style.boxShadow = "0 0 0 2px rgba(251,191,36,0.35)";
-      } else {
-        chip.textContent = `🔒 ${et.titulo} (${et.alvo}) · ~${et.mediaDia}/dia`;
-        chip.style.background = "var(--cream)";
-        chip.style.color = "var(--muted)";
-      }
-      etapasWrap.appendChild(chip);
-    });
-  }
-
-  // Mensagem motivacional por etapa (marco próximo, não o total do mês)
-  const msg = document.getElementById("fa-loc-mensagem-motivacional");
-  if (msg) {
-    if (totalMes >= superMeta) {
-      msg.textContent = `🏆 Super-meta batida! Desempenho excelente no mês!`;
-      msg.style.color = "#16a34a";
-    } else if (totalMes >= meta) {
-      msg.textContent = `🎉 Meta do mês batida! Faltam ${superMeta - totalMes} locações para a Super-Meta 🏆`;
-      msg.style.color = "#16a34a";
-    } else if (totalMes >= piso) {
-      msg.textContent = `💪 Piso garantido! Faltam ${meta - totalMes} locações para a Meta 🎯`;
-      msg.style.color = "#d97706";
-    } else {
-      const pctEtapa = piso > 0 ? Math.round((totalMes / piso) * 100) : 0;
-      msg.textContent = `Você já está ${pctEtapa}% do caminho para o Piso! Faltam ${piso - totalMes} locações. Bora focar nas vendas! 🧸`;
-      msg.style.color = "var(--muted)";
-    }
-  }
-
-  // Ritmo diário sugerido: reparte o que falta para a etapa atual pelos dias restantes do mês
-  const ritmoEl = document.getElementById("fa-loc-ritmo-diario");
-  if (ritmoEl) {
-    const faltamParaEtapa = Math.max(0, etapaAlvo - totalMes);
-    if (faltamParaEtapa > 0) {
-      const ritmoDia = Math.ceil(faltamParaEtapa / diasRestantesLoc);
-      ritmoEl.textContent = `Ritmo sugerido: ${ritmoDia} locações/dia nos próximos ${diasRestantesLoc} dia(s) para garantir "${etapaLabel}" ⏱️`;
-    } else {
-      ritmoEl.textContent = "";
-    }
-  }
-
-  // Cards de resumo
-  const cardsWrap = document.getElementById("fa-loc-cards-resumo");
-  if (cardsWrap) {
-    cardsWrap.innerHTML = "";
-    const cards = [
-      { titulo: "Locações no Mês", valor: totalMes, meta: `piso ${regra.pisoMes || 480} / meta ${regra.metaMes || 840}` },
-      { titulo: "Receita Real (Caixa)", valor: formatBRL(receitaReal), meta: `realizada em fechamentos` },
-      { titulo: "Ticket Médio Real", valor: formatBRL(ticketMedioReal), meta: `meta excedente: ${formatBRL(ticketMedioMeta)}` },
-      { titulo: "Bônus Volume", valor: formatBRL(bonusVolume), meta: totalMes >= 1500 ? "✅ Garantido" : "Abaixo da Meta (1500)" },
-      { titulo: "Bônus Excedente", valor: formatBRL(bonusExcedente), meta: bonusExcedente > 0 ? "✅ Qualificado" : "Fora da Meta (Piso 824)" },
-      { titulo: "BÔNUS POR ATENDENTE", valor: formatBRL(bonusTotalAtendente), meta: "volume + excedente", destaque: true }
-    ];
-    cards.forEach(info => {
-      const card = document.createElement("div");
-      card.className = "loja-card fa-loja-card";
-      if (info.destaque) card.style.borderTopColor = "#16a34a";
-      card.innerHTML = `<h4>${info.titulo}</h4><div class="valor">${info.valor}</div><div class="meta"><span>${info.meta}</span></div>`;
-      cardsWrap.appendChild(card);
-    });
-  }
-
-  // Tabela dia a dia — soma as locações de todas as colaboradoras por data,
-  // já que a meta (e o farol) é da unidade como um todo, não de quem lançou.
-  const tbody = document.getElementById("fa-loc-tabela-mes-tbody");
-  const vazia = document.getElementById("fa-loc-tabela-vazia");
-  tbody.innerHTML = "";
-  const totalPorData = {};
-  lancamentos.forEach(l => { totalPorData[l.data] = (totalPorData[l.data] || 0) + (l.locacoes || 0); });
-  const ordenados = Object.keys(totalPorData)
-    .sort((a, b) => b.localeCompare(a))
-    .map(data => ({ data, locacoes: totalPorData[data] }));
-  vazia.classList.toggle("hidden", ordenados.length > 0);
-  ordenados.forEach(l => {
-    const meta = metaLocacoesDoDia(l.data, regra);
-    const realizado = l.locacoes || 0;
-    const f = farolLocacoes(realizado, meta, regra);
-    const pctDia = meta > 0 ? (realizado / meta) * 100 : 0;
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${l.data.split("-").reverse().join("/")}</td>
-      <td>${nomeDiaSemanaPorData(l.data)}</td>
-      <td>${meta}</td>
-      <td>${realizado}</td>
-      <td>${pctDia.toFixed(0)}%</td>
-      <td>${f.emoji} ${f.texto}</td>
-    `;
-    tbody.appendChild(tr);
-  });
-}
-
-// --- Regras de Bonificação (Bruno/Isabella) ---
-async function inicializarFaRegrasBonificacao() {
-  const seletor = document.getElementById("fa-regras-competencia-selector");
-  if (!seletor.value) seletor.value = competenciaAtual();
-  seletor.onchange = () => carregarRegrasFaConformeModo();
-
-  const selMetodologia = document.getElementById("fa-regras-metodologia");
-  if (selMetodologia) selMetodologia.onchange = alternarModoRegrasFa;
-
-  document.getElementById("fa-btn-regras-salvar").onclick = salvarRegrasFaConformeModo;
-
-  // Lógica de importação do plano DOCX (Parque Circuito)
-  const inputDocx = document.getElementById("fa-loc-regras-importar-docx");
-  const statusDocx = document.getElementById("fa-loc-regras-importar-status");
-  if (inputDocx) {
-    inputDocx.addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      
-      statusDocx.textContent = "Processando arquivo...";
-      statusDocx.style.color = "var(--wine)";
-
-      try {
-        const zip = await JSZip.loadAsync(file);
-        const docXml = await zip.file("word/document.xml").async("text");
-        
-        const parser = new DOMParser();
-        const xmlDoc = parser.parseFromString(docXml, "text/xml");
-        const paragraphs = xmlDoc.getElementsByTagName("w:p");
-        
-        let fullText = "";
-        for (let i = 0; i < paragraphs.length; i++) {
-          const p = paragraphs[i];
-          let pText = "";
-          const texts = p.getElementsByTagName("w:t");
-          for (let j = 0; j < texts.length; j++) {
-            pText += texts[j].textContent;
-          }
-          if (pText.trim()) {
-            fullText += pText + "\n";
-          }
-        }
-        
-        // Parser Regex Inteligente
-        const textoLimpo = fullText.replace(/(\d)\.(\d{3})/g, "$1$2");
-        
-        let piso = 824; 
-        let meta = 1500;
-        let superMeta = 1950;
-        let ticket = 27;
-        
-        // Buscar Piso (Ex: "824 a 1.499" ou "Abaixo de 824")
-        const matchPiso = textoLimpo.match(/Abaixo de (\d+)/) || textoLimpo.match(/(\d+) a \d+.*Piso/i) || textoLimpo.match(/Piso\D*(\d+)/i);
-        if (matchPiso) piso = parseInt(matchPiso[1]);
-        
-        // Buscar Meta (Ex: "1.500 a 1.949")
-        const matchMeta = textoLimpo.match(/(\d+) a \d+.*Meta/i) || textoLimpo.match(/Meta\D*(\d+)/i);
-        if (matchMeta) meta = parseInt(matchMeta[1]);
-        
-        // Buscar Super-meta (Ex: "1.950 ou mais")
-        const matchSuper = textoLimpo.match(/(\d+) ou mais.*Super/i) || textoLimpo.match(/Super-meta\D*(\d+)/i);
-        if (matchSuper) superMeta = parseInt(matchSuper[1]);
-        
-        // Buscar Ticket Médio (Ex: "R$ 27")
-        const matchTicket = textoLimpo.match(/ticket médio\D*(\d+)/i) || textoLimpo.match(/R\$\s*(\d+)/);
-        if (matchTicket) ticket = parseFloat(matchTicket[1]);
-        
-        // Preencher inputs
-        document.getElementById("fa-loc-regras-piso").value = piso;
-        document.getElementById("fa-loc-regras-meta").value = meta;
-        document.getElementById("fa-loc-regras-super").value = superMeta;
-        document.getElementById("fa-loc-regras-ticket").value = ticket;
-        
-        // Padrões do Farol padrão de locações
-        document.getElementById("fa-loc-regras-segqui").value = 20;
-        document.getElementById("fa-loc-regras-sexta").value = 38;
-        document.getElementById("fa-loc-regras-sabado").value = 45;
-        document.getElementById("fa-loc-regras-domingo").value = 40;
-        document.getElementById("fa-loc-regras-verde").value = 100;
-        document.getElementById("fa-loc-regras-amarelo").value = 80;
-
-        statusDocx.innerHTML = `<span style="color: #16a34a;"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-check"></use></svg> Importado! (Piso: ${piso}, Meta: ${meta}, Super: ${superMeta}, Ticket: R$ ${ticket})</span>`;
-        showToast("Plano de Bonificação extraído com sucesso!", "sucesso");
-      } catch (err) {
-        console.error("Erro ao processar arquivo docx:", err);
-        statusDocx.innerHTML = `<span style="color: var(--red);"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-xmark"></use></svg> Erro ao processar arquivo</span>`;
-        showToast("Não foi possível ler o arquivo. Verifique se é um DOCX válido.", "erro");
-      }
-    });
-  }
-
-  alternarModoRegrasFa();
-  await carregarRegrasFaConformeModo();
-}
-
-function alternarModoRegrasFa() {
-  const modo = document.getElementById("fa-regras-metodologia").value;
-  document.getElementById("fa-regras-bloco-conversao").classList.toggle("hidden", modo !== "conversao");
-  document.getElementById("fa-regras-bloco-locacoes").classList.toggle("hidden", modo !== "locacoes");
-  carregarRegrasFaConformeModo();
-}
-
-function carregarRegrasFaConformeModo() {
-  const modo = document.getElementById("fa-regras-metodologia").value;
-  const competencia = document.getElementById("fa-regras-competencia-selector").value;
-  if (modo === "locacoes") return carregarRegraLocacoesNoFormulario(competencia);
-  return carregarRegraNoFormulario(competencia);
-}
-
-function salvarRegrasFaConformeModo() {
-  const modo = document.getElementById("fa-regras-metodologia").value;
-  if (modo === "locacoes") return salvarRegraLocacoes();
-  return salvarRegraFaBonificacao();
-}
-
-async function carregarRegraLocacoesNoFormulario(competencia) {
-  const data = await (await fetch(`${API_BASE}/fa-bonificacao/regras-locacoes?competencia=${encodeURIComponent(competencia)}`)).json();
-  const r = data.regra;
-
-  document.getElementById("fa-loc-regras-segqui").value = r.metaSegQui;
-  document.getElementById("fa-loc-regras-sexta").value = r.metaSexta;
-  document.getElementById("fa-loc-regras-sabado").value = r.metaSabado;
-  document.getElementById("fa-loc-regras-domingo").value = r.metaDomingo;
-  document.getElementById("fa-loc-regras-ticket").value = r.ticketMedio;
-  document.getElementById("fa-loc-regras-piso").value = r.pisoMes;
-  document.getElementById("fa-loc-regras-meta").value = r.metaMes;
-  document.getElementById("fa-loc-regras-super").value = r.superMetaMes;
-  document.getElementById("fa-loc-regras-verde").value = Math.round(r.farolVerde * 100);
-  document.getElementById("fa-loc-regras-amarelo").value = Math.round(r.farolAmarelo * 100);
-
-  const aviso = document.getElementById("fa-regras-origem-aviso");
-  if (data.origem === "herdada") {
-    aviso.textContent = `Nenhuma regra de locações para ${competencia} ainda — mostrando a do mês mais recente (${r.competencia}). Salve para criar uma regra própria.`;
-    aviso.classList.remove("hidden");
-  } else if (data.origem === "padrao") {
-    aviso.textContent = `Nenhuma regra de locações cadastrada ainda — mostrando os valores padrão do Parque Circuito (META.pdf). Salve para criar a primeira.`;
-    aviso.classList.remove("hidden");
-  } else {
-    aviso.classList.add("hidden");
-  }
-}
-
-async function salvarRegraLocacoes() {
-  const competencia = document.getElementById("fa-regras-competencia-selector").value;
-  if (!competencia) { showToast("Selecione uma competência.", "erro"); return; }
-
-  try {
-    const res = await fetch(`${API_BASE}/fa-bonificacao/regras-locacoes`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        competencia,
-        metaSegQui: parseInt(document.getElementById("fa-loc-regras-segqui").value) || 0,
-        metaSexta: parseInt(document.getElementById("fa-loc-regras-sexta").value) || 0,
-        metaSabado: parseInt(document.getElementById("fa-loc-regras-sabado").value) || 0,
-        metaDomingo: parseInt(document.getElementById("fa-loc-regras-domingo").value) || 0,
-        ticketMedio: parseFloat(document.getElementById("fa-loc-regras-ticket").value) || 0,
-        pisoMes: parseInt(document.getElementById("fa-loc-regras-piso").value) || 0,
-        metaMes: parseInt(document.getElementById("fa-loc-regras-meta").value) || 0,
-        superMetaMes: parseInt(document.getElementById("fa-loc-regras-super").value) || 0,
-        farolVerde: (parseFloat(document.getElementById("fa-loc-regras-verde").value) || 0) / 100,
-        farolAmarelo: (parseFloat(document.getElementById("fa-loc-regras-amarelo").value) || 0) / 100
-      })
-    });
-    if (!res.ok) throw new Error("Falha ao salvar");
-    showToast(`Regras de locações de ${competencia} salvas!`, "sucesso");
-    carregarRegraLocacoesNoFormulario(competencia);
-  } catch (err) {
-    console.error("Erro ao salvar regras de locações:", err);
-    showToast("Erro ao salvar regras. Tente novamente.", "erro");
-  }
-}
-
-async function carregarRegraNoFormulario(competencia) {
-  const res = await fetch(`${API_BASE}/fa-bonificacao/regras?competencia=${encodeURIComponent(competencia)}`);
-  const data = await res.json();
-  const regra = parseRegraFaBonificacao(data.regra);
-
-  document.getElementById("fa-regras-ouro-percent").value = (regra.ouroPercentMin * 100).toFixed(1);
-  document.getElementById("fa-regras-ouro-valor").value = regra.ouroValor;
-  document.getElementById("fa-regras-diamante-percent").value = (regra.diamantePercentMin * 100).toFixed(1);
-  document.getElementById("fa-regras-diamante-valor").value = regra.diamanteValor;
-  document.getElementById("fa-regras-pix-min-2h").value = regra.pixMinVendas2h;
-  document.getElementById("fa-regras-pix-valor").value = regra.pixValor;
-
-  document.querySelectorAll(".fa-regras-dia-checkbox").forEach(cb => {
-    cb.checked = regra.pixDiasSemana.includes(cb.value);
-  });
-
-  const aviso = document.getElementById("fa-regras-origem-aviso");
-  if (data.origem === "herdada") {
-    aviso.textContent = `Nenhuma regra cadastrada para ${competencia} ainda — mostrando a regra do mês mais recente configurado (${regra.competencia}). Salve para criar uma regra própria deste mês.`;
-    aviso.classList.remove("hidden");
-  } else if (data.origem === "padrao") {
-    aviso.textContent = `Nenhuma regra cadastrada ainda — mostrando os valores padrão (idênticos à planilha original). Salve para criar a primeira regra.`;
-    aviso.classList.remove("hidden");
-  } else {
-    aviso.classList.add("hidden");
-  }
-}
-
-async function salvarRegraFaBonificacao() {
-  const competencia = document.getElementById("fa-regras-competencia-selector").value;
-  if (!competencia) {
-    showToast("Selecione uma competência.", "erro");
-    return;
-  }
-
-  const diasSelecionados = Array.from(document.querySelectorAll(".fa-regras-dia-checkbox:checked")).map(cb => cb.value);
-
-  try {
-    const res = await fetch(`${API_BASE}/fa-bonificacao/regras`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        competencia,
-        ouroPercentMin: (parseFloat(document.getElementById("fa-regras-ouro-percent").value) || 0) / 100,
-        ouroValor: parseFloat(document.getElementById("fa-regras-ouro-valor").value) || 0,
-        diamantePercentMin: (parseFloat(document.getElementById("fa-regras-diamante-percent").value) || 0) / 100,
-        diamanteValor: parseFloat(document.getElementById("fa-regras-diamante-valor").value) || 0,
-        pixMinVendas2h: parseInt(document.getElementById("fa-regras-pix-min-2h").value) || 0,
-        pixValor: parseFloat(document.getElementById("fa-regras-pix-valor").value) || 0,
-        pixDiasSemana: diasSelecionados
-      })
-    });
-    if (!res.ok) throw new Error("Falha ao salvar regra");
-    showToast(`Regras de ${competencia} salvas com sucesso!`, "sucesso");
-    carregarRegraNoFormulario(competencia);
-  } catch (err) {
-    console.error("Erro ao salvar regras de bonificação FA:", err);
-    showToast("Erro ao salvar regras. Tente novamente.", "erro");
-  }
-}
-
-
 // --- Notificações System ---
 // obterNotificacoesPendentes() (owner-only, envelopes de todas as unidades)
 // foi substituída por obterAvisosPendentes() — mesma lógica, generalizada
@@ -5311,7 +3234,7 @@ function fotoCelula(r) {
 
 // Busca em paralelo a foto de cada <img class="thumb-lazy"> ainda sem src
 // dentro do tbody informado, e substitui o src quando chega. `rota` é
-// "registros" ou "registros-fa" (endpoint de foto correspondente).
+// o endpoint de foto correspondente ("registros").
 const _fotosListaEmCarregamento = new Set();
 function carregarFotosLazy(tbody, rota) {
   if (!tbody) return;
@@ -5333,8 +3256,7 @@ function carregarFotosLazy(tbody, rota) {
             e.stopPropagation();
             abrirModalFoto(dados.fotoEnvelope);
           };
-          const listaObj = rota === "registros-fa" ? registrosFA : registros;
-          const reg = (listaObj || []).find(x => String(x.id) === String(id));
+          const reg = (registros || []).find(x => String(x.id) === String(id));
           if (reg) reg.fotoEnvelope = dados.fotoEnvelope;
         }
       }
@@ -5419,8 +3341,7 @@ document.getElementById("modal-confirmar").addEventListener("click", async () =>
     return;
   }
 
-  const isFA = document.getElementById("modal-confirmar").dataset.faMode === "true";
-  const rawTarget = retiradaAlvoId || faRetiradaAlvoId;
+  const rawTarget = retiradaAlvoId;
   const targets = Array.isArray(rawTarget) ? rawTarget : (rawTarget ? [rawTarget] : []);
   if (targets.length === 0) return;
 
@@ -5429,7 +3350,7 @@ document.getElementById("modal-confirmar").addEventListener("click", async () =>
   // Alexandra não confirma sozinha: a retirada vira uma solicitação
   // e Bruno/Isabella autorizam remotamente com o PRÓPRIO PIN.
   if (LIDERES_QUE_PRECISAM_AUTORIZACAO.includes(currentUser.nome)) {
-    const listaOrigem = isFA ? registrosFA : registros;
+    const listaOrigem = registros;
     const targetStrs = targets.map(String);
     const selecionados = listaOrigem.filter(r => targetStrs.includes(String(r.id)));
     const valorTotal = selecionados.reduce((s, r) => s + (Number(r.valorEnvelope) || 0), 0);
@@ -5439,7 +3360,7 @@ document.getElementById("modal-confirmar").addEventListener("click", async () =>
     try {
       await criarSolicitacaoRetiradaAPI({
         id: uid(),
-        tipo: isFA ? "fa" : "cshow",
+        tipo: "cshow",
         registroIds: targets,
         loja,
         valorTotal,
@@ -5447,7 +3368,6 @@ document.getElementById("modal-confirmar").addEventListener("click", async () =>
         dataRetirada,
         actorUsuario: currentUser.nome
       });
-      delete document.getElementById("modal-confirmar").dataset.faMode;
       modalRetirada.classList.add("hidden");
       retiradaAlvoId = null;
       showToast("Solicitação enviada! Bruno ou Isabella vão autorizar no aparelho deles.", "sucesso");
@@ -5471,44 +3391,24 @@ document.getElementById("modal-confirmar").addEventListener("click", async () =>
   try {
     for (const rawId of targets) {
       const idStr = String(rawId);
-      if (isFA) {
-        await atualizarRegistroFAAPI(rawId, updates);
-        const r = registrosFA.find(x => String(x.id) === idStr);
-        if (r) {
-          r.status = "retirado";
-          r.dataRetirada = dataRetirada;
-          r.retiradoPor = responsavel;
-          r.confirmadoPorApp = currentUser ? currentUser.nome : "";
-        }
-        selecionadosFAPendentes.delete(idStr);
-        selecionadosFAPendentes.delete(rawId);
-      } else {
-        await atualizarRegistroAPI(rawId, updates);
-        const r = registros.find(x => String(x.id) === idStr);
-        if (r) {
-          r.status = "retirado";
-          r.dataRetirada = dataRetirada;
-          r.retiradoPor = responsavel;
-          r.confirmadoPorApp = currentUser ? currentUser.nome : "";
-          r.autorizadoPor = null;
-        }
-        selecionadosPendentes.delete(idStr);
-        selecionadosPendentes.delete(rawId);
+      await atualizarRegistroAPI(rawId, updates);
+      const r = registros.find(x => String(x.id) === idStr);
+      if (r) {
+        r.status = "retirado";
+        r.dataRetirada = dataRetirada;
+        r.retiradoPor = responsavel;
+        r.confirmadoPorApp = currentUser ? currentUser.nome : "";
+        r.autorizadoPor = null;
       }
+      selecionadosPendentes.delete(idStr);
+      selecionadosPendentes.delete(rawId);
     }
 
-    delete document.getElementById("modal-confirmar").dataset.faMode;
     modalRetirada.classList.add("hidden");
     retiradaAlvoId = null;
-    faRetiradaAlvoId = null;
 
-    if (isFA) {
-      renderFaDashboard();
-      showToast(`${targets.length} retirada(s) FA confirmada(s) com sucesso!`, "sucesso");
-    } else {
-      renderDashboard();
-      showToast(`${targets.length} retirada(s) confirmada(s) com sucesso!`, "sucesso");
-    }
+    renderDashboard();
+    showToast(`${targets.length} retirada(s) confirmada(s) com sucesso!`, "sucesso");
   } catch (e) {
     showModal(e.message || "Erro ao confirmar retirada. Verifique a conexão e tente novamente.", { icon: "⚠️", title: "Falha ao confirmar" });
   } finally {
@@ -5897,7 +3797,6 @@ document.getElementById("btn-exportar").addEventListener("click", () => {
 
 // --- Init & Verificação Periódica de Rede ---
 atualizarCamposPorOperacao();
-atualizarFaCamposPorOperacao();
 inicializarDados();
 
 // Polling de conectividade a cada 30s, so com a aba visivel (cada ping e uma invocacao na Vercel)
@@ -6148,18 +4047,8 @@ async function processarFilaSync() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(item.data)
         });
-      } else if (item.type === "FA_CREATE") {
-        res = await fetch(`${API_BASE}/registros-fa?usuario=${encodeURIComponent(item.usuario || "")}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item.data)
-        });
-      } else if (item.type === "FA_UPDATE") {
-        res = await fetch(`${API_BASE}/registros-fa/${item.id}?usuario=${encodeURIComponent(item.usuario || "")}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item.data)
-        });
+      } else if (item.type === "FA_CREATE" || item.type === "FA_UPDATE") {
+        continue; // Faça Amigos foi removido: descarta operações antigas da fila offline
       } else if (item.type === "PIN") {
         res = await fetch(`${API_BASE}/pins`, {
           method: "POST",
@@ -6950,7 +4839,7 @@ function renderNotificationTable() {
     "divergencia": { title: "Divergência de Fundo de Caixa", desc: "Aviso de diferença no fechamento/abertura (Push desativado temporariamente)" },
     "meta-lembrete": { title: "Lembrete de Meta Hora a Hora", desc: "Aviso minutos antes do horário de cada intervalo" },
     "meta-atraso": { title: "Atraso na Meta Hora a Hora", desc: "Resumo de fim de dia com os intervalos perdidos, por loja" },
-    "fechamento": { title: "Fechamento de Caixa", desc: "Aviso a cada fechamento de caixa registrado (Cacau Show e Faça Amigos)" },
+    "fechamento": { title: "Fechamento de Caixa", desc: "Aviso a cada fechamento de caixa registrado" },
     "abertura": { title: "Abertura de Unidade", desc: "Alerta em tempo real a cada abertura de caixa realizada" },
     "visao-19h": { title: "Visão Geral das 19h", desc: "Resumo diário automático às 19:00 com meta, faturamento e sessões/locações" },
     "nfe-pendente": { title: "Nova NFE a Conferir (Owner)", desc: "Aviso exclusivo para Owner de nova nota fiscal pendente de conferência" }
@@ -10283,30 +8172,6 @@ function inicializarPainelConfiguracoes() {
         });
       });
     }
-
-    // Renderizar inputs Faça Amigos
-    const containerFa = document.getElementById("config-wa-fa-inputs");
-    if (containerFa) {
-      containerFa.innerHTML = "";
-      Object.keys(WHATSAPP_GRUPOS_FA).forEach(loja => {
-        const value = WHATSAPP_GRUPOS_FA[loja] || "";
-        const field = document.createElement("div");
-        field.className = "field";
-        field.innerHTML = `
-          <label class="block text-[10px] text-muted font-semibold mb-1 flex justify-between items-center">
-            <span>${opLabel(loja)}</span>
-            <span class="status-badge">${getBadgeHtml(value)}</span>
-          </label>
-          <input type="text" class="w-full bg-paper border border-border rounded-lg p-2 text-ink text-xs focus:outline-none focus:border-gold config-wa-fa-input" data-loja="${loja}" value="${value}" placeholder="Link do grupo...">
-        `;
-        containerFa.appendChild(field);
-
-        // Validação em tempo real
-        field.querySelector("input").addEventListener("input", (e) => {
-          field.querySelector(".status-badge").innerHTML = getBadgeHtml(e.target.value);
-        });
-      });
-    }
   } else {
     if (cardWa) cardWa.classList.add("hidden");
   }
@@ -10323,7 +8188,7 @@ function inicializarPainelConfiguracoes() {
       // direto: esse objeto só recebe merges (Object.assign) ao longo do
       // carregamento e pode acumular chaves indevidas se algum valor salvo
       // vier malformado, o que faria a tabela exibir linhas de lixo.
-      [...LOJAS, ...LOJAS_FA].forEach(operacao => {
+      LOJAS.forEach(operacao => {
         const geo = LOJAS_GEOLOC[operacao] || { lat: 0, lng: 0 };
         const cfg = OPERACOES_CONFIG[operacao] || { abertura: "09:00", fechamento: "22:00" };
         const tr = document.createElement("tr");
@@ -10725,20 +8590,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnSaveWa) {
     btnSaveWa.addEventListener("click", () => {
       const cacauInputs = document.querySelectorAll(".config-wa-cacau-input");
-      const faInputs = document.querySelectorAll(".config-wa-fa-input");
       
       config.whatsappGrupos = config.whatsappGrupos || {};
       cacauInputs.forEach(input => {
         const loja = input.dataset.loja;
         config.whatsappGrupos[loja] = input.value.trim();
         WHATSAPP_GRUPOS[loja] = input.value.trim();
-      });
-
-      config.whatsappGruposFa = config.whatsappGruposFa || {};
-      faInputs.forEach(input => {
-        const loja = input.dataset.loja;
-        config.whatsappGruposFa[loja] = input.value.trim();
-        WHATSAPP_GRUPOS_FA[loja] = input.value.trim();
       });
 
       localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
@@ -10980,8 +8837,7 @@ function inicializarPontoDb() {
 
 // Código de unidade do cadastro (colaboradores.unidade, ver
 // renderizarColaboradores) → nome de operação usado no seletor de Ponto.
-// Só lojas Cacau Show: o módulo de Ponto é exclusivo do Cacau Show (FaçaAmigos
-// bate ponto em outro sistema).
+// Só lojas Cacau Show: o módulo de Ponto é exclusivo do Cacau Show.
 // "all" (Líder/Owner) e códigos não mapeados voltam null de propósito: quem
 // não tem uma unidade fixa cai no fallback antigo (loja Cacau Show ativa).
 function unidadeCadastroParaOperacaoPonto(codigo) {
@@ -11942,1009 +9798,6 @@ function inicializarMetaHoraHora() {
   carregarMetaHoraHora();
 }
 
-// ==========================================================================
-// ANTI-BANIMENTO — compartilhado por qualquer tela que dispare WhatsApp em
-// sequência (Pós-visita, Aniversários): intervalo aleatório (nunca fixo)
-// entre cada disparo, e uma pausa longa a cada bloco de mensagens, pra
-// reduzir o padrão repetitivo que o WhatsApp usa pra detectar disparo em
-// massa e evitar o número ser bloqueado.
-// ==========================================================================
-const ENVIO_COOLDOWN_MIN_MS = 10000;
-const ENVIO_COOLDOWN_MAX_MS = 20000;
-const ENVIO_PAUSA_LONGA_MIN_MS = 8 * 60 * 1000;
-const ENVIO_PAUSA_LONGA_MAX_MS = 12 * 60 * 1000;
-
-function envioSortearMs(min, max) {
-  return min + Math.floor(Math.random() * (max - min + 1));
-}
-
-function novoEstadoAntiBanimento() {
-  return { envios: 0, proximaPausaEm: 20 + Math.floor(Math.random() * 11) }; // bloco de 20 a 30
-}
-
-// Habilita o botão do próximo card da lista depois de um intervalo (curto,
-// aleatório) ou de uma pausa longa (a cada bloco de 20-30 envios), mostrando
-// uma contagem regressiva no elemento de mensagem correspondente.
-function habilitarProximoComAntiBanimento(cardAtual, estado, seletorBtn, seletorMsg) {
-  const proximo = cardAtual.nextElementSibling;
-  if (!proximo) return;
-  const proximoBtn = proximo.querySelector(seletorBtn);
-  const cooldownMsg = proximo.querySelector(seletorMsg);
-  if (!proximoBtn || proximoBtn.disabled === false) return;
-
-  const ehPausaLonga = estado.envios >= estado.proximaPausaEm;
-  const duracaoMs = ehPausaLonga
-    ? envioSortearMs(ENVIO_PAUSA_LONGA_MIN_MS, ENVIO_PAUSA_LONGA_MAX_MS)
-    : envioSortearMs(ENVIO_COOLDOWN_MIN_MS, ENVIO_COOLDOWN_MAX_MS);
-
-  if (ehPausaLonga) {
-    estado.envios = 0;
-    estado.proximaPausaEm = 20 + Math.floor(Math.random() * 11);
-  }
-
-  let restanteMs = duracaoMs;
-  cooldownMsg.classList.remove("hidden");
-
-  const formatar = (ms) => {
-    const totalSeg = Math.ceil(ms / 1000);
-    if (totalSeg <= 60) return `Aguarde ${totalSeg}s...`;
-    const min = Math.floor(totalSeg / 60);
-    const seg = totalSeg % 60;
-    return `Pausa de segurança: ${min}min ${String(seg).padStart(2, "0")}s...`;
-  };
-  cooldownMsg.textContent = formatar(restanteMs);
-
-  const passo = 1000;
-  const intervalo = setInterval(() => {
-    restanteMs -= passo;
-    if (restanteMs <= 0) {
-      clearInterval(intervalo);
-      proximoBtn.disabled = false;
-      cooldownMsg.classList.add("hidden");
-    } else {
-      cooldownMsg.textContent = formatar(restanteMs);
-    }
-  }, passo);
-}
-
-// ==========================================================================
-// PÓS-VISITA (FaçaAmigos) — importação manual do relatório operacional do
-// dia anterior (CSV) e fila de disparo de WhatsApp para os responsáveis.
-// ==========================================================================
-let posVisitaEstadoAntiBan = novoEstadoAntiBanimento();
-// Fila em tela, guardada para repor o buffer de mensagens da IA conforme os
-// envios avançam (ver preBuscarMensagemIA).
-let posVisitaFilaAtual = [];
-
-// Badge piscante ao lado de "PÓS-VISITA" no menu: mostra quantas mensagens
-// ainda estão pendentes de envio. Atualiza no login (pra aparecer mesmo sem
-// abrir a aba) e vai debitando a cada envio.
-async function buscarContagemPosVisitaPendentes() {
-  try {
-    const res = await fetch(`${API_BASE}/pos-visita/pendentes`);
-    if (!res.ok) return;
-    const { registros } = await res.json();
-    atualizarBadgePosVisita((registros || []).length);
-  } catch (err) {
-    console.error("Erro ao buscar contagem de pós-visita pendentes:", err);
-  }
-}
-
-function atualizarBadgePosVisita(quantidade) {
-  const badge = document.getElementById("pv-badge");
-  if (!badge) return;
-  badge.textContent = quantidade;
-  badge.classList.toggle("hidden", quantidade <= 0);
-}
-
-function decrementarBadgePosVisita() {
-  const badge = document.getElementById("pv-badge");
-  if (!badge) return;
-  const atual = Math.max(0, parseInt(badge.textContent, 10) - 1);
-  atualizarBadgePosVisita(atual);
-}
-
-function renderPosVisita() {
-  const btnAtualizar = document.getElementById("pv-btn-atualizar");
-  if (btnAtualizar && !btnAtualizar.dataset.bound) {
-    btnAtualizar.dataset.bound = "1";
-    btnAtualizar.onclick = () => {
-      carregarPosVisita();
-      carregarRelatorioPosVisita();
-      carregarIndicacoes();
-    };
-  }
-
-  const inputData = document.getElementById("pv-import-data");
-  if (inputData && !inputData.value) {
-    const ontem = new Date();
-    ontem.setDate(ontem.getDate() - 1);
-    inputData.value = ontem.toISOString().slice(0, 10);
-  }
-
-  const inputArquivo = document.getElementById("pv-import-arquivo");
-  if (inputArquivo && !inputArquivo.dataset.bound) {
-    inputArquivo.dataset.bound = "1";
-    inputArquivo.onchange = importarCsvPosVisita;
-  }
-
-  inicializarSubTabsPosVisita();
-
-  carregarPosVisita();
-  carregarRelatorioPosVisita();
-  carregarIndicacoes();
-}
-
-// ==========================================================================
-// SUB-ABAS DA PÓS-VISITA: "Fila de mensagens" e "Indicações"
-// ==========================================================================
-// A fila é o trabalho do dia; as indicações são o acompanhamento da Ação 2
-// (Pós-Venda Multiplicador), que vive em outro ritmo — o amigo indicado pode
-// aparecer semanas depois. Separar evita poluir a fila de disparo.
-let pvSubTabAtiva = "fila";
-
-function inicializarSubTabsPosVisita() {
-  const btnFila = document.getElementById("pv-subtab-btn-fila");
-  const btnInd = document.getElementById("pv-subtab-btn-indicacoes");
-  if (!btnFila || !btnInd || btnFila.dataset.bound) return;
-  btnFila.dataset.bound = "1";
-
-  btnFila.onclick = () => ativarSubTabPosVisita("fila");
-  btnInd.onclick = () => ativarSubTabPosVisita("indicacoes");
-  ativarSubTabPosVisita(pvSubTabAtiva);
-}
-
-function ativarSubTabPosVisita(nome) {
-  pvSubTabAtiva = nome;
-  const ATIVO = "pv-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-info-soft text-ink shadow";
-  const INATIVO = "pv-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-surface-2 text-ink-muted hover:text-ink-strong";
-
-  const btnFila = document.getElementById("pv-subtab-btn-fila");
-  const btnInd = document.getElementById("pv-subtab-btn-indicacoes");
-  const painelFila = document.getElementById("pv-subtab-fila");
-  const painelInd = document.getElementById("pv-subtab-indicacoes");
-  if (!btnFila || !btnInd || !painelFila || !painelInd) return;
-
-  const ehFila = nome === "fila";
-  btnFila.className = ehFila ? ATIVO : INATIVO;
-  // O botão de Indicações carrega um badge dentro dele; recriar a classe não
-  // mexe no conteúdo, então o badge sobrevive à troca de aba.
-  btnInd.className = ehFila ? INATIVO : ATIVO;
-  painelFila.classList.toggle("hidden", !ehFila);
-  painelInd.classList.toggle("hidden", ehFila);
-
-  if (!ehFila) carregarIndicacoes();
-}
-
-// Dispara assim que o operador escolhe o arquivo — sem botão extra, sem
-// clique a mais. A lista de pendentes já aparece atualizada logo em seguida.
-async function importarCsvPosVisita() {
-  const inputArquivo = document.getElementById("pv-import-arquivo");
-  const inputData = document.getElementById("pv-import-data");
-  const msg = document.getElementById("pv-import-msg");
-
-  const arquivo = inputArquivo.files[0];
-  if (!arquivo) return;
-  if (!inputData.value) {
-    msg.textContent = "Informe a data do relatório antes de escolher o arquivo.";
-    inputArquivo.value = "";
-    return;
-  }
-
-  const formData = new FormData();
-  formData.append("arquivo", arquivo);
-  formData.append("dataSessao", inputData.value);
-
-  inputArquivo.disabled = true;
-  msg.textContent = "Importando...";
-  try {
-    const res = await fetch(`${API_BASE}/pos-visita/importar-csv`, { method: "POST", body: formData });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || "Falha ao importar");
-
-    msg.textContent = `${json.inseridos} de ${json.linhasNoArquivo} linha(s) importada(s).`;
-    showToast("Relatório importado com sucesso!", "sucesso");
-    inputArquivo.value = "";
-    carregarPosVisita();
-    carregarRelatorioPosVisita();
-  } catch (err) {
-    console.error("Erro ao importar CSV da Pós-visita:", err);
-    msg.textContent = err.message || "Erro ao importar.";
-    showToast("Erro ao importar o CSV.", "erro");
-  } finally {
-    inputArquivo.disabled = false;
-  }
-}
-
-async function carregarRelatorioPosVisita() {
-  try {
-    const res = await fetch(`${API_BASE}/pos-visita/relatorio`);
-    if (!res.ok) throw new Error("Falha ao carregar relatório");
-    const relatorio = await res.json();
-
-    document.getElementById("pv-relatorio-importados").textContent = relatorio.importados;
-    document.getElementById("pv-relatorio-enviados").textContent = relatorio.enviados;
-    const label = document.getElementById("pv-relatorio-data");
-    if (label && relatorio.mes) {
-      const [ano, mesNum] = relatorio.mes.split("-");
-      const nomeMes = new Date(Number(ano), Number(mesNum) - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-      label.textContent = `(${nomeMes})`;
-    }
-  } catch (err) {
-    console.error("Erro ao carregar relatório de pós-visita:", err);
-  }
-}
-
-async function carregarPosVisita() {
-  const lista = document.getElementById("pv-lista");
-  const vazio = document.getElementById("pv-vazio");
-  if (!lista) return;
-
-  try {
-    const res = await fetch(`${API_BASE}/pos-visita/pendentes`);
-    if (!res.ok) throw new Error("Falha ao carregar fila");
-    const { registros } = await res.json();
-
-    lista.innerHTML = "";
-    atualizarBadgePosVisita((registros || []).length);
-    if (!registros || registros.length === 0) {
-      vazio.classList.remove("hidden");
-      return;
-    }
-    vazio.classList.add("hidden");
-
-    registros.forEach((registro, index) => {
-      lista.appendChild(criarCardPosVisita(registro, index === 0));
-    });
-
-    // Personalização por IA (item 5): busca as primeiras em segundo plano.
-    posVisitaFilaAtual = registros;
-    abastecerBufferMensagensIA(registros, r => ({
-      tipo: "pos-visita",
-      nomeResponsavel: r.cliente,
-      nomeCrianca: r.crianca,
-      tempoTotalMinutos: r.tempoTotalMinutos
-    }));
-  } catch (err) {
-    console.error("Erro ao carregar fila de pós-visita:", err);
-    showToast("Erro ao carregar a fila de pós-visita.", "erro");
-  }
-}
-
-// ==========================================================================
-// MENSAGENS PERSONALIZADAS POR IA (item 5 — ver docs/IA.md)
-// ==========================================================================
-// O envio abre o WhatsApp com window.open DENTRO do clique. Se a mensagem
-// fosse pedida à IA no momento do clique, o `await` quebraria o gesto do
-// usuário e o navegador bloquearia o popup. Por isso a mensagem é buscada
-// ANTES, em segundo plano, e guardada no próprio registro.
-//
-// A pré-busca é limitada a um pequeno buffer à frente: a fila do servidor
-// serializa as chamadas e a cota gratuita é limitada — disparar 50 pré-buscas
-// ao abrir a tela gastaria a cota do dia sem necessidade.
-// ==========================================================================
-const IA_MSG_BUFFER = 3;
-
-function preBuscarMensagemIA(registro, corpo) {
-  if (registro._iaMensagem !== undefined) return Promise.resolve(); // já buscada ou em curso
-  registro._iaMensagem = null;
-
-  return fetch(`${API_BASE}/ia/mensagem`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(corpo)
-  })
-    .then(res => res.json())
-    .then(data => {
-      if (data && data.mensagem) registro._iaMensagem = data.mensagem;
-    })
-    .catch(err => {
-      // Silencioso de propósito: sem mensagem da IA, o envio usa o template
-      // sorteado e o usuário não percebe diferença de fluxo.
-      console.warn("Pré-busca de mensagem por IA falhou:", err.message);
-    });
-}
-
-// Mantém o buffer abastecido conforme a fila anda.
-function abastecerBufferMensagensIA(registros, montarCorpo) {
-  (registros || [])
-    .filter(r => r._iaMensagem === undefined)
-    .slice(0, IA_MSG_BUFFER)
-    .forEach(r => preBuscarMensagemIA(r, montarCorpo(r)));
-}
-
-function criarCardPosVisita(registro, habilitado) {
-  const card = document.createElement("div");
-  card.className = "glass-card p-4 rounded-2xl border border-brand-900 bg-brand-950/40 shadow-lg flex flex-col justify-between gap-3";
-  card.dataset.id = registro.id;
-
-  const dataFormatada = formatarDataBr(registro.dataSessao);
-  const avisoDuplicidade = registro.jaContactadoAntes
-    ? `<p class="text-[11px] text-amber-400 mt-1 font-bold" data-tip="Esse responsável e essa criança já receberam mensagem em outro dia — confira antes de enviar de novo">⚠️ Já contactado(a) anteriormente</p>`
-    : '';
-
-  card.innerHTML = `
-    <div>
-      <p class="text-sm font-bold text-white">🧩 ${registro.crianca}</p>
-      <p class="text-xs text-brand-300 mt-0.5">Responsável: ${registro.cliente}</p>
-      <p class="text-[11px] text-brand-400 mt-0.5">${dataFormatada} · ${registro.tempoTotalMinutos} min no playground</p>
-      ${avisoDuplicidade}
-    </div>
-    <div class="flex flex-col gap-1">
-      <button type="button" class="pv-btn-enviar w-full px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2" ${habilitado ? "" : "disabled"} data-tip="Abre o WhatsApp com uma mensagem carinhosa já pronta para esse responsável">
-        <svg class="ico-svg" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> Enviar mensagem
-      </button>
-      <span class="pv-cooldown-msg text-[10px] text-brand-400 hidden text-center"></span>
-    </div>
-  `;
-
-  // Sem atalho para o controle de indicações aqui de propósito: este card some
-  // no dia seguinte, e uma ficha criada por ele ficaria em 0/2 para sempre. A
-  // ficha nasce quando o primeiro amigo indicado chega ao balcão.
-  const btn = card.querySelector(".pv-btn-enviar");
-  btn.onclick = () => dispararMensagemPosVisita(registro, card);
-
-  return card;
-}
-
-function dispararMensagemPosVisita(registro, card) {
-  const btn = card.querySelector(".pv-btn-enviar");
-  // Mensagem personalizada pela IA. Sem fallback de template local (removido
-  // junto com mensagens-pos-visita.js) — se a IA ainda não respondeu, pede
-  // pra tentar de novo em vez de mandar uma mensagem vazia/quebrada.
-  if (!registro._iaMensagem) {
-    showToast("Mensagem ainda não está pronta, aguarde alguns segundos e tente novamente.", "info");
-    return;
-  }
-  const mensagem = registro._iaMensagem;
-  const url = `https://wa.me/${registro.numeroCliente}?text=${encodeURIComponent(mensagem)}`;
-  window.open(url, "_blank", "noopener,noreferrer");
-
-  btn.disabled = true;
-  btn.innerHTML = '<svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg> Mensagem encaminhada';
-
-  posVisitaEstadoAntiBan.envios += 1;
-  habilitarProximoComAntiBanimento(card, posVisitaEstadoAntiBan, ".pv-btn-enviar", ".pv-cooldown-msg");
-
-  // Repõe o buffer: a fila andou, então a próxima ainda sem mensagem entra
-  // na pré-busca agora, com folga até chegar a vez dela.
-  abastecerBufferMensagensIA(posVisitaFilaAtual, r => ({
-    tipo: "pos-visita",
-    nomeResponsavel: r.cliente,
-    nomeCrianca: r.crianca,
-    tempoTotalMinutos: r.tempoTotalMinutos
-  }));
-
-  decrementarBadgePosVisita();
-
-  fetch(`${API_BASE}/pos-visita/marcar-enviada`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: registro.id })
-  }).then(() => carregarRelatorioPosVisita())
-    .catch(err => console.error("Erro ao marcar mensagem como enviada:", err));
-
-  // Deixa a confirmação visível por um instante e então some da fila.
-  setTimeout(() => {
-    card.remove();
-    const lista = document.getElementById("pv-lista");
-    const vazio = document.getElementById("pv-vazio");
-    if (lista && vazio && lista.children.length === 0) {
-      vazio.classList.remove("hidden");
-    }
-  }, 1500);
-}
-
-// ==========================================================================
-// INDICAÇÕES (Ação 2 — Pós-Venda Multiplicador)
-// ==========================================================================
-// A mensagem de pós-visita promete 15 minutos VIP no Circuito para quem
-// indicar 2 amigos NOVOS. O controle roda de trás para frente: quem chega
-// diz "vim por indicação do Enzo" e informa o nome e o WhatsApp de quem
-// indicou. A ficha nasce nessa primeira indicação e é encontrada pelo
-// TELEFONE na segunda — que libera o botão do voucher.
-//
-// Nada depende do card da fila de mensagens, que some no dia seguinte: o
-// controle vive por conta própria e a operadora preenche tudo na mão.
-// ==========================================================================
-const BRINDES_CIRCUITO = ["LandRover Branca", "Lamborghini Amarela", "Caminhão de Bombeiro"];
-
-// Lista completa em memória para o filtro de busca não precisar ir ao
-// servidor a cada tecla.
-let indicacoesFilaAtual = [];
-
-async function carregarIndicacoes() {
-  const lista = document.getElementById("pv-ind-lista");
-  const vazio = document.getElementById("pv-ind-vazio");
-  if (!lista) return;
-
-  const btnAdicionar = document.getElementById("pv-ind-btn-adicionar");
-  if (btnAdicionar && !btnAdicionar.dataset.bound) {
-    btnAdicionar.dataset.bound = "1";
-    btnAdicionar.onclick = registrarIndicacaoRecebida;
-    // Enter em qualquer campo do formulário registra — o balcão é rápido e a
-    // operadora está digitando com a família na frente.
-    ["pv-ind-responsavel", "pv-ind-telefone", "pv-ind-amigo", "pv-ind-crianca"].forEach(id => {
-      const campo = document.getElementById(id);
-      if (campo) campo.onkeydown = (e) => { if (e.key === "Enter") registrarIndicacaoRecebida(); };
-    });
-  }
-
-  const busca = document.getElementById("pv-ind-busca");
-  if (busca && !busca.dataset.bound) {
-    busca.dataset.bound = "1";
-    busca.oninput = () => renderizarListaIndicacoes();
-  }
-
-  try {
-    const res = await fetch(`${API_BASE}/pos-visita/indicacoes`);
-    if (!res.ok) throw new Error("Falha ao carregar indicações");
-    const { registros, resumo } = await res.json();
-
-    document.getElementById("pv-ind-total").textContent = resumo.total;
-    document.getElementById("pv-ind-andamento").textContent = resumo.emAndamento;
-    document.getElementById("pv-ind-aguardando").textContent = resumo.aguardandoVoucher;
-    document.getElementById("pv-ind-entregues").textContent = resumo.entregues;
-    document.getElementById("pv-ind-amigos").textContent = resumo.amigosNovos;
-
-    // O badge do menu mostra só o que exige ação: voucher conquistado e ainda
-    // não entregue.
-    const badge = document.getElementById("pv-badge-indicacoes");
-    if (badge) {
-      badge.textContent = resumo.aguardandoVoucher;
-      badge.classList.toggle("hidden", resumo.aguardandoVoucher <= 0);
-    }
-
-    indicacoesFilaAtual = registros || [];
-    renderizarListaIndicacoes();
-  } catch (err) {
-    console.error("Erro ao carregar indicações:", err);
-    showToast("Erro ao carregar as indicações.", "erro");
-  }
-}
-
-function renderizarListaIndicacoes() {
-  const lista = document.getElementById("pv-ind-lista");
-  const vazio = document.getElementById("pv-ind-vazio");
-  if (!lista || !vazio) return;
-
-  const termo = (document.getElementById("pv-ind-busca")?.value || "").trim().toLowerCase();
-  // Busca também pelo telefone só com dígitos: a operadora digita "(91) 9…"
-  // e o banco guarda "5591…".
-  const digitos = termo.replace(/\D/g, "");
-
-  const filtrados = indicacoesFilaAtual.filter(r => {
-    if (!termo) return true;
-    const campos = [r.responsavel, r.crianca, r.amigo1Nome, r.amigo2Nome]
-      .filter(Boolean).join(" ").toLowerCase();
-    return campos.includes(termo) || (digitos && String(r.telefone || "").includes(digitos));
-  });
-
-  lista.innerHTML = "";
-  if (filtrados.length === 0) {
-    vazio.classList.remove("hidden");
-    vazio.querySelector("p").textContent = termo
-      ? "Nenhum indicador encontrado para essa busca."
-      : "Nenhuma indicação registrada ainda.";
-    return;
-  }
-  vazio.classList.add("hidden");
-  filtrados.forEach(r => lista.appendChild(criarCardIndicacao(r)));
-}
-
-// (91) 99999-8888 a partir de 5591999998888 — o número cru é ilegível no card.
-function formatarTelefoneBr(telefone) {
-  const d = String(telefone || "").replace(/\D/g, "");
-  const local = d.startsWith("55") ? d.slice(2) : d;
-  if (local.length === 11) return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
-  if (local.length === 10) return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
-  return telefone || "";
-}
-
-function criarCardIndicacao(registro) {
-  const card = document.createElement("div");
-  card.className = "glass-card p-4 rounded-2xl border border-brand-900 bg-brand-950/40 shadow-lg flex flex-col justify-between gap-3";
-  card.dataset.id = registro.id;
-
-  const feitas = registro.indicacoesFeitas;
-  const amigos = [
-    { nome: registro.amigo1Nome, em: registro.amigo1Em },
-    { nome: registro.amigo2Nome, em: registro.amigo2Em }
-  ].filter(a => a.nome);
-
-  const listaAmigos = amigos.length
-    ? `<ul class="mt-2 text-[11px] text-brand-300 space-y-0.5">${amigos
-        .map(a => `<li><svg class="ico-svg text-success" aria-hidden="true"><use href="#ico-check"></use></svg> ${a.nome} <span class="text-ink-faint">· ${formatarDataBr(a.em)}</span></li>`)
-        .join("")}</ul>`
-    : `<p class="mt-2 text-[11px] text-ink-faint">Nenhum amigo indicado ainda.</p>`;
-
-  let statusHtml;
-  if (registro.voucherEntregue) {
-    statusHtml = `<p class="text-[11px] text-success font-bold mt-1"><svg class="ico-svg" aria-hidden="true"><use href="#ico-trophy"></use></svg> Voucher usado${registro.brindeEscolhido ? ` — ${registro.brindeEscolhido}` : ""} · ${formatarDataBr(registro.voucherEntregueEm)}</p>`;
-  } else if (registro.voucherLiberado) {
-    statusHtml = `<p class="text-[11px] text-warning font-bold mt-1"><svg class="ico-svg" aria-hidden="true"><use href="#ico-gift"></use></svg> Voucher VIP liberado! ${registro.voucherEnviadoEm ? "Parabéns já enviado." : "Avise a família."}</p>`;
-  } else {
-    statusHtml = `<p class="text-[11px] text-info font-bold mt-1"><svg class="ico-svg" aria-hidden="true"><use href="#ico-hourglass-half"></use></svg> Faltam ${2 - feitas} amigo(s) novo(s)</p>`;
-  }
-
-  const opcoesBrinde = BRINDES_CIRCUITO
-    .map(b => `<option value="${b}" ${registro.brindeEscolhido === b ? "selected" : ""}>${b}</option>`)
-    .join("");
-
-  // O indicador é identificado pelo WhatsApp — é a chave do controle e o que
-  // a operadora confere quando a família volta. O nome da criança é opcional
-  // e por isso aparece como um complemento editável, não como título.
-  const linhaCrianca = registro.crianca
-    ? `<p class="text-[11px] text-ink-muted mt-0.5">🧩 ${registro.crianca}</p>`
-    : `<button type="button" class="pvi-btn-crianca text-[11px] text-ink-faint hover:text-ink underline mt-0.5" data-tip="Informe o nome da criança para personalizar a mensagem do voucher">+ nome da criança</button>`;
-
-  card.innerHTML = `
-    <div>
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <p class="text-sm font-bold text-ink-strong">${registro.responsavel}</p>
-          <p class="text-xs text-ink-muted mt-0.5"><svg class="ico-svg" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> ${formatarTelefoneBr(registro.telefone)}</p>
-          ${linhaCrianca}
-        </div>
-        <span class="px-2 py-1 rounded-lg text-xs font-extrabold border ${feitas >= 2 ? "bg-success-soft border-success text-success" : "bg-surface-3 border-subtle text-ink"}">${feitas}/2</span>
-      </div>
-      ${statusHtml}
-      ${listaAmigos}
-    </div>
-    <div class="flex flex-col gap-1">
-      ${feitas < 2 ? `
-        <button type="button" class="pvi-btn-amigo w-full px-4 py-2 bg-brand-800 hover:bg-brand-700 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-2" data-tip="Atalho para quando a ficha já está na tela: registra a 2ª indicação sem digitar o WhatsApp de novo">
-          <svg class="ico-svg" aria-hidden="true"><use href="#ico-user-plus"></use></svg> Registrar 2ª indicação
-        </button>` : ""}
-      ${feitas >= 2 && !registro.voucherEntregue ? `
-        <button type="button" class="pvi-btn-parabens w-full px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs rounded-xl transition flex items-center justify-center gap-2" data-tip="Abre o WhatsApp com a mensagem de voucher liberado já pronta">
-          <svg class="ico-svg" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> Enviar parabéns do voucher
-        </button>
-        <div class="flex gap-1 mt-1">
-          <select class="pvi-brinde flex-1 text-[11px] rounded-lg bg-surface-2 border border-subtle text-ink px-2 py-1.5" data-tip="Veículo escolhido pela criança no Circuito">
-            <option value="">Veículo escolhido…</option>
-            ${opcoesBrinde}
-          </select>
-          <button type="button" class="pvi-btn-entregue px-3 py-1.5 bg-warning-soft border border-warning text-warning font-extrabold text-[11px] rounded-lg transition" data-tip="Dá baixa: a criança já usou os 15 minutos VIP no Circuito">
-            <svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg> Usou
-          </button>
-        </div>` : ""}
-      <button type="button" class="pvi-btn-remover w-full px-4 py-1.5 text-ink-muted hover:text-danger font-bold text-[11px] rounded-xl transition flex items-center justify-center gap-2" data-tip="Remove essa família do controle de indicações">
-        <svg class="ico-svg" aria-hidden="true"><use href="#ico-trash"></use></svg> Remover
-      </button>
-    </div>
-  `;
-
-  const btnAmigo = card.querySelector(".pvi-btn-amigo");
-  if (btnAmigo) btnAmigo.onclick = () => registrarAmigoIndicado(registro);
-
-  const btnCrianca = card.querySelector(".pvi-btn-crianca");
-  if (btnCrianca) btnCrianca.onclick = () => definirCriancaIndicador(registro);
-
-  const btnParabens = card.querySelector(".pvi-btn-parabens");
-  if (btnParabens) btnParabens.onclick = () => enviarParabensVoucher(registro, btnParabens);
-
-  const btnEntregue = card.querySelector(".pvi-btn-entregue");
-  if (btnEntregue) {
-    btnEntregue.onclick = () => marcarVoucherEntregue(registro, card.querySelector(".pvi-brinde").value);
-  }
-
-  card.querySelector(".pvi-btn-remover").onclick = () => removerIndicador(registro);
-
-  return card;
-}
-
-// Entrada principal: quem chegou + quem indicou. O servidor acha a ficha pelo
-// WhatsApp e decide se é a 1ª ou a 2ª indicação.
-async function registrarIndicacaoRecebida() {
-  const campoResp = document.getElementById("pv-ind-responsavel");
-  const campoTel = document.getElementById("pv-ind-telefone");
-  const campoAmigo = document.getElementById("pv-ind-amigo");
-  const campoCrianca = document.getElementById("pv-ind-crianca");
-  const msg = document.getElementById("pv-ind-msg");
-  const btn = document.getElementById("pv-ind-btn-adicionar");
-
-  const responsavel = campoResp.value.trim();
-  const telefone = campoTel.value.trim();
-  const amigoNome = campoAmigo.value.trim();
-  const crianca = campoCrianca.value.trim();
-
-  if (!responsavel || !telefone || !amigoNome) {
-    msg.textContent = "Preencha quem indicou (nome e WhatsApp) e quem chegou agora.";
-    return;
-  }
-  // Um número de verdade tem 10 ou 11 dígitos com DDD. Barrar aqui evita criar
-  // uma ficha órfã que nunca mais será encontrada na segunda indicação.
-  if (telefone.replace(/\D/g, "").length < 10) {
-    msg.textContent = "WhatsApp incompleto — informe com DDD.";
-    return;
-  }
-
-  btn.disabled = true;
-  msg.textContent = "Registrando...";
-  try {
-    const res = await fetch(`${API_BASE}/pos-visita/indicacoes/registrar`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ responsavel, telefone, amigoNome, crianca })
-    });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || "Falha ao registrar indicação");
-
-    if (json.voucherLiberado) {
-      showToast(`2/2! Voucher VIP de ${responsavel} liberado 🎉`, "sucesso");
-      msg.textContent = `Voucher liberado — envie os parabéns no card de ${responsavel}.`;
-    } else {
-      showToast(`Indicação 1/2 registrada para ${responsavel}.`, "sucesso");
-      msg.textContent = "Registrado! Falta 1 amigo novo para o voucher.";
-    }
-
-    [campoResp, campoTel, campoAmigo, campoCrianca].forEach(c => { c.value = ""; });
-    campoResp.focus();
-    setTimeout(() => { msg.textContent = ""; }, 6000);
-    carregarIndicacoes();
-  } catch (err) {
-    console.error("Erro ao registrar indicação:", err);
-    msg.textContent = err.message || "Erro ao registrar indicação.";
-    showToast(err.message || "Erro ao registrar indicação.", "erro");
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-// Atalho do card: a ficha já está na tela, então só falta o nome de quem
-// chegou — não faz sentido pedir o WhatsApp de novo.
-async function registrarAmigoIndicado(registro) {
-  const nomeAmigo = prompt(`Quem chegou por indicação de ${registro.responsavel}?\n\nDigite o nome de quem está sendo atendido:`);
-  if (!nomeAmigo || !nomeAmigo.trim()) return;
-
-  try {
-    const res = await fetch(`${API_BASE}/pos-visita/indicacoes/registrar`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        responsavel: registro.responsavel,
-        telefone: registro.telefone,
-        amigoNome: nomeAmigo.trim()
-      })
-    });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || "Falha ao registrar indicação");
-
-    showToast(
-      json.voucherLiberado
-        ? `2/2! Voucher VIP de ${registro.responsavel} liberado 🎉`
-        : `Indicação ${json.indicacoesFeitas}/2 registrada.`,
-      "sucesso"
-    );
-    carregarIndicacoes();
-  } catch (err) {
-    console.error("Erro ao registrar indicação:", err);
-    showToast(err.message || "Erro ao registrar indicação.", "erro");
-  }
-}
-
-async function definirCriancaIndicador(registro) {
-  const crianca = prompt(`Nome da criança de ${registro.responsavel}:`);
-  if (crianca === null) return;
-  try {
-    const res = await fetch(`${API_BASE}/pos-visita/indicacoes/atualizar`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: registro.id, crianca: crianca.trim() })
-    });
-    if (!res.ok) throw new Error("Falha ao salvar o nome da criança");
-    carregarIndicacoes();
-  } catch (err) {
-    console.error("Erro ao salvar nome da criança:", err);
-    showToast("Erro ao salvar o nome da criança.", "erro");
-  }
-}
-
-function enviarParabensVoucher(registro, btn) {
-  // window.open precisa continuar dentro do gesto do clique — nada de await
-  // antes dele.
-  const mensagem = gerarMensagemVoucherLiberado(registro.responsavel, registro.crianca);
-  window.open(`https://wa.me/${registro.telefone}?text=${encodeURIComponent(mensagem)}`, "_blank", "noopener,noreferrer");
-
-  btn.disabled = true;
-  btn.innerHTML = '<svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg> Parabéns enviado';
-
-  fetch(`${API_BASE}/pos-visita/indicacoes/voucher-enviado`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: registro.id })
-  }).catch(err => console.error("Erro ao marcar parabéns como enviado:", err));
-}
-
-async function marcarVoucherEntregue(registro, brindeEscolhido) {
-  if (!brindeEscolhido) {
-    showToast("Escolha o veículo antes de dar baixa no voucher.", "erro");
-    return;
-  }
-  try {
-    const res = await fetch(`${API_BASE}/pos-visita/indicacoes/voucher-entregue`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: registro.id, brindeEscolhido })
-    });
-    if (!res.ok) throw new Error("Falha ao dar baixa no voucher");
-    showToast(`Voucher de ${registro.responsavel} baixado — ${brindeEscolhido}. 🏎️`, "sucesso");
-    carregarIndicacoes();
-  } catch (err) {
-    console.error("Erro ao dar baixa no voucher:", err);
-    showToast("Erro ao dar baixa no voucher.", "erro");
-  }
-}
-
-async function removerIndicador(registro) {
-  if (!confirm(`Remover a ficha de ${registro.responsavel} do controle de indicações?`)) return;
-  try {
-    const res = await fetch(`${API_BASE}/pos-visita/indicacoes/${encodeURIComponent(registro.id)}`, { method: "DELETE" });
-    if (!res.ok) throw new Error("Falha ao remover");
-    carregarIndicacoes();
-  } catch (err) {
-    console.error("Erro ao remover indicador:", err);
-    showToast("Erro ao remover indicador.", "erro");
-  }
-}
-
-function formatarDataBr(dataIso) {
-  if (!dataIso) return "";
-  const [ano, mes, dia] = String(dataIso).slice(0, 10).split("-");
-  if (!ano || !mes || !dia) return dataIso;
-  return `${dia}/${mes}/${ano}`;
-}
-
-// ==========================================================================
-// ANIVERSÁRIOS (FaçaAmigos) — importação do cadastro de crianças (PDF) e
-// disparo de parabéns no WhatsApp para quem faz aniversário hoje.
-// ==========================================================================
-let aniversarioEstadoAntiBan = novoEstadoAntiBanimento();
-let aniversariosFilaAtual = [];
-
-// Badge piscante ao lado de "ANIVERSÁRIOS" no menu: mostra quantos
-// aniversariantes de hoje ainda não foram parabenizados. Atualiza no login
-// (pra aparecer mesmo sem abrir a aba) e vai debitando a cada envio.
-async function buscarContagemAniversariosPendentes() {
-  try {
-    const res = await fetch(`${API_BASE}/aniversarios/hoje`);
-    if (!res.ok) return;
-    const { registros } = await res.json();
-    atualizarBadgeAniversarios((registros || []).filter(r => !r.jaEnviadoEsteAno).length);
-  } catch (err) {
-    console.error("Erro ao buscar contagem de aniversariantes pendentes:", err);
-  }
-}
-
-function atualizarBadgeAniversarios(quantidade) {
-  const badge = document.getElementById("an-badge");
-  if (!badge) return;
-  badge.textContent = quantidade;
-  badge.classList.toggle("hidden", quantidade <= 0);
-}
-
-function decrementarBadgeAniversarios() {
-  const badge = document.getElementById("an-badge");
-  if (!badge) return;
-  const atual = Math.max(0, parseInt(badge.textContent, 10) - 1);
-  atualizarBadgeAniversarios(atual);
-}
-
-function renderAniversarios() {
-  const btnAtualizar = document.getElementById("an-btn-atualizar");
-  if (btnAtualizar && !btnAtualizar.dataset.bound) {
-    btnAtualizar.dataset.bound = "1";
-    btnAtualizar.onclick = () => carregarAniversarios();
-  }
-
-  const dropzone = document.getElementById("an-dropzone");
-  const inputArquivo = document.getElementById("an-input-arquivo");
-  if (dropzone && !dropzone.dataset.bound) {
-    dropzone.dataset.bound = "1";
-    dropzone.addEventListener("click", () => inputArquivo.click());
-    dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropzone.classList.add("border-brand-500");
-    });
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("border-brand-500"));
-    dropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("border-brand-500");
-      if (e.dataTransfer.files.length) importarPdfsAniversario(e.dataTransfer.files);
-    });
-    inputArquivo.addEventListener("change", () => {
-      if (inputArquivo.files.length) importarPdfsAniversario(inputArquivo.files);
-    });
-  }
-
-  const btnConferir = document.getElementById("an-btn-conferir");
-  if (btnConferir && !btnConferir.dataset.bound) {
-    btnConferir.dataset.bound = "1";
-    btnConferir.onclick = alternarConferenciaAniversarios;
-  }
-
-  carregarAniversarios();
-}
-
-// Mostra/esconde a tabela com tudo que foi lido do PDF, pro operador
-// conferir se os dados vieram certos (nome, data e telefone).
-async function alternarConferenciaAniversarios() {
-  const painel = document.getElementById("an-conferencia");
-  const corpo = document.getElementById("an-conferencia-corpo");
-  if (!painel || !corpo) return;
-
-  if (!painel.classList.contains("hidden")) {
-    painel.classList.add("hidden");
-    return;
-  }
-
-  painel.classList.remove("hidden");
-  corpo.innerHTML = `<tr><td colspan="4" class="py-2 text-brand-400">Carregando...</td></tr>`;
-
-  try {
-    const res = await fetch(`${API_BASE}/aniversarios/cadastrados`);
-    if (!res.ok) throw new Error("Falha ao carregar cadastros");
-    const { registros } = await res.json();
-
-    if (!registros || registros.length === 0) {
-      corpo.innerHTML = `<tr><td colspan="4" class="py-2 text-brand-400">Nenhum cadastro importado ainda.</td></tr>`;
-      return;
-    }
-
-    corpo.innerHTML = registros.map(r => `
-      <tr class="border-t border-brand-900/60">
-        <td class="py-1 pr-3 font-semibold">${r.nomeCrianca}</td>
-        <td class="py-1 pr-3">${formatarDataBr(r.dataNascimento)}</td>
-        <td class="py-1 pr-3">${r.nomeResponsavel}</td>
-        <td class="py-1">${r.telefone}</td>
-      </tr>
-    `).join("");
-  } catch (err) {
-    console.error("Erro ao carregar conferência de cadastros:", err);
-    corpo.innerHTML = `<tr><td colspan="4" class="py-2 text-red-400">Erro ao carregar os cadastros.</td></tr>`;
-  }
-}
-
-// Aceita um ou vários PDFs de uma vez (FileList do input ou do drag & drop).
-async function importarPdfsAniversario(arquivos) {
-  const msg = document.getElementById("an-import-msg");
-  const formData = new FormData();
-  Array.from(arquivos).forEach(arquivo => formData.append("arquivos", arquivo));
-
-  msg.textContent = arquivos.length > 1 ? `Importando ${arquivos.length} arquivos...` : "Importando...";
-  try {
-    const res = await fetch(`${API_BASE}/aniversarios/importar-pdf`, { method: "POST", body: formData });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || "Falha ao importar");
-
-    const arquivosTexto = arquivos.length > 1 ? ` de ${json.arquivosProcessados} arquivo(s)` : "";
-    msg.textContent = `${json.importados} registro(s) importado(s)${arquivosTexto}` +
-      (json.duvidosos ? ` (${json.duvidosos} com nomes incertos — confira)` : "") +
-      (json.arquivosComErro && json.arquivosComErro.length ? ` — ${json.arquivosComErro.length} arquivo(s) com erro` : "") + ".";
-    showToast("Cadastro de aniversários importado!", "sucesso");
-    document.getElementById("an-input-arquivo").value = "";
-    carregarAniversarios();
-
-    // Se a conferência já estava aberta, recarrega pra mostrar o que entrou.
-    const conferencia = document.getElementById("an-conferencia");
-    if (conferencia && !conferencia.classList.contains("hidden")) {
-      conferencia.classList.add("hidden");
-      alternarConferenciaAniversarios();
-    }
-  } catch (err) {
-    console.error("Erro ao importar PDF(s) de aniversários:", err);
-    msg.textContent = err.message || "Erro ao importar.";
-    showToast("Erro ao importar o(s) PDF(s).", "erro");
-  }
-}
-
-async function carregarAniversarios() {
-  const lista = document.getElementById("an-lista");
-  const vazio = document.getElementById("an-vazio");
-  if (!lista) return;
-
-  try {
-    const res = await fetch(`${API_BASE}/aniversarios/hoje`);
-    if (!res.ok) throw new Error("Falha ao carregar aniversariantes");
-    const { registros, totalCadastrados } = await res.json();
-
-    const doDia = registros || [];
-    const totalEl = document.getElementById("an-total-cadastrados");
-    const hojeEl = document.getElementById("an-total-hoje");
-    if (totalEl) totalEl.textContent = totalCadastrados || 0;
-    if (hojeEl) hojeEl.textContent = doDia.length;
-
-    // Fora do bloco condicional de propósito: com a fila vazia o badge
-    // precisa ser zerado, e não manter o número da carga anterior.
-    atualizarBadgeAniversarios(doDia.filter(r => !r.jaEnviadoEsteAno).length);
-
-    lista.innerHTML = "";
-    if (doDia.length === 0) {
-      vazio.classList.remove("hidden");
-      return;
-    }
-    vazio.classList.add("hidden");
-
-    let primeiroHabilitavelJaEncontrado = false;
-    doDia.forEach(registro => {
-      const habilitado = !registro.jaEnviadoEsteAno && !primeiroHabilitavelJaEncontrado;
-      if (!registro.jaEnviadoEsteAno) primeiroHabilitavelJaEncontrado = true;
-      lista.appendChild(criarCardAniversario(registro, habilitado));
-    });
-
-    // Personalização por IA (item 5): só para quem ainda não recebeu.
-    aniversariosFilaAtual = doDia.filter(r => !r.jaEnviadoEsteAno);
-    abastecerBufferMensagensIA(aniversariosFilaAtual, r => ({
-      tipo: "aniversario",
-      nomeResponsavel: r.nomeResponsavel,
-      nomeCrianca: r.nomeCrianca,
-      idade: r.idade
-    }));
-  } catch (err) {
-    console.error("Erro ao carregar aniversariantes:", err);
-    showToast("Erro ao carregar os aniversariantes de hoje.", "erro");
-  }
-}
-
-function criarCardAniversario(registro, habilitado) {
-  const card = document.createElement("div");
-  card.className = "glass-card p-4 rounded-2xl border border-brand-900 bg-brand-950/40 shadow-lg flex flex-col justify-between gap-3";
-  card.dataset.id = registro.id;
-
-  const jaEnviado = registro.jaEnviadoEsteAno;
-
-  card.innerHTML = `
-    <div>
-      <p class="text-sm font-bold text-white">🎂 ${registro.nomeCrianca} <span class="text-brand-400 font-normal">— completa ${registro.idade} anos</span></p>
-      <p class="text-xs text-brand-300 mt-0.5">Responsável: ${registro.nomeResponsavel}</p>
-    </div>
-    <div class="flex flex-col gap-1">
-      <button type="button" class="an-btn-enviar w-full px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2" ${(jaEnviado || !habilitado) ? "disabled" : ""} data-tip="Abre o WhatsApp com uma mensagem de parabéns já pronta para esse responsável">
-        <svg class="ico-svg" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> ${jaEnviado ? "Parabéns já enviado" : "Enviar Parabéns no WhatsApp"}
-      </button>
-      <span class="an-cooldown-msg text-[10px] text-brand-400 hidden text-center"></span>
-    </div>
-  `;
-
-  if (!jaEnviado) {
-    const btn = card.querySelector(".an-btn-enviar");
-    btn.onclick = () => dispararParabensAniversario(registro, card);
-  }
-
-  return card;
-}
-
-function dispararParabensAniversario(registro, card) {
-  const btn = card.querySelector(".an-btn-enviar");
-  // Ver dispararMensagemPosVisita: a mensagem da IA é usada só se já estiver
-  // pronta, para não quebrar o gesto do clique que abre o WhatsApp.
-  const mensagem = registro._iaMensagem || gerarMensagemAniversario(registro.nomeResponsavel, registro.nomeCrianca, registro.idade);
-  const url = `https://wa.me/${registro.telefone}?text=${encodeURIComponent(mensagem)}`;
-  window.open(url, "_blank", "noopener,noreferrer");
-
-  btn.disabled = true;
-  btn.innerHTML = '<svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg> Parabéns já enviado';
-
-  aniversarioEstadoAntiBan.envios += 1;
-  habilitarProximoComAntiBanimento(card, aniversarioEstadoAntiBan, ".an-btn-enviar", ".an-cooldown-msg");
-
-  abastecerBufferMensagensIA(aniversariosFilaAtual, r => ({
-    tipo: "aniversario",
-    nomeResponsavel: r.nomeResponsavel,
-    nomeCrianca: r.nomeCrianca,
-    idade: r.idade
-  }));
-
-  decrementarBadgeAniversarios();
-
-  fetch(`${API_BASE}/aniversarios/marcar-enviado`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: registro.id })
-  }).catch(err => console.error("Erro ao marcar parabéns como enviado:", err));
-}
-
 async function confirmarIntervaloMeta(horaSlot, valor) {
   try {
     const res = await fetch(`${API_BASE}/vendas/registrar`, {
@@ -13541,7 +10394,7 @@ function atualizarPendenciasHoje(loja) {
 //   · Owner/Líder de Operações veem envelopes aguardando retirada de TODAS
 //     as unidades — o mesmo público que já recebia e-mail/push desse aviso
 //     (ver getDestinatariosNotificacao, que agrupa os dois papéis).
-//   · Operador (consultora/consultora_fa) vê só os envelopes da própria
+//   · Operador (consultora) vê só os envelopes da própria
 //     loja — o recorte que interessa a quem opera uma unidade só.
 // O estado de "lido" continua em localStorage (notificacoes_lidas), como
 // antes: é por dispositivo, não por conta, mas é o que já existia e migrar
@@ -13553,8 +10406,6 @@ function obterAvisosPendentes() {
   const todos = [
     ...(registros || []).filter(r => r.status === "aguardando_retirada" && (Number(r.valorEnvelope) || 0) > 0)
       .map(r => ({ id: r.id, loja: r.loja, valor: Number(r.valorEnvelope) || 0, data: r.dataOperacao, consultor: r.consultor, origem: "Cacau Show" })),
-    ...(registrosFA || []).filter(r => r.status === "aguardando_retirada" && (Number(r.valorEnvelope) || 0) > 0)
-      .map(r => ({ id: r.id, loja: r.loja, valor: Number(r.valorEnvelope) || 0, data: r.dataOperacao, consultor: r.consultor, origem: "Faça Amigos" }))
   ];
 
   const vePerfilCompleto = currentUser.role === "owner" || currentUser.role === "consultora_dashboard";
