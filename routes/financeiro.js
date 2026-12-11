@@ -280,9 +280,4 @@ router.delete('/nfs/:id', requireOwner, (req, res) => {
   });
 });
 
-// Tabela `boletos` (import, listagem, auditoria) foi removida da UI, mas os
-// dados existentes seguem lidos direto do banco por services/ia-briefing.js
-// (briefing diário de "boletos vencidos/a vencer") — por isso a tabela e o
-// schema em config/database.js permanecem, só as rotas HTTP saíram daqui.
-
 module.exports = router;

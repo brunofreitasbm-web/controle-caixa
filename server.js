@@ -97,7 +97,7 @@ app.use('/api/nfe', nfeRoutes);
 // BACKUP MENSAL AUTOMÁTICO (silencioso, por e-mail)
 // ==========================================================================
 const BACKUP_EMAIL_DESTINO = 'brunofreitasbm@gmail.com';
-const BACKUP_TABELAS = ['registros', 'nfs', 'boletos', 'colaboradores', 'logs_auditoria'];
+const BACKUP_TABELAS = ['registros', 'nfs', 'colaboradores', 'logs_auditoria'];
 // registros guarda a foto do envelope em base64 (pode passar de
 // 1MB por linha) — o backup por e-mail nunca manda a foto mesmo, então nem
 // vale a pena trazer a coluna do banco: exclui direto na query em vez de

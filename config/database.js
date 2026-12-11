@@ -338,20 +338,6 @@ function runInitDdl(onSuccess) {
           products TEXT,
           criadoEm TEXT
         )`,
-        `CREATE TABLE IF NOT EXISTS boletos (
-          id TEXT PRIMARY KEY,
-          documento TEXT,
-          docFaturamento TEXT,
-          parcela TEXT,
-          loja TEXT,
-          descricao TEXT,
-          vencimento TEXT,
-          valor REAL,
-          status TEXT,
-          pagoEm TEXT,
-          pendenciaSafDispensada INTEGER DEFAULT 0,
-          criadoEm TEXT
-        )`,
         `CREATE TABLE IF NOT EXISTS ponto_registros (
           id TEXT PRIMARY KEY,
           usuario TEXT NOT NULL,
@@ -624,85 +610,6 @@ function runInitDdl(onSuccess) {
           criadoEm TEXT,
           atualizadoEm TEXT
         )`,
-        // ------------------------------------------------------------------
-        // Módulo Fluxo de Caixa (exclusivo Owner) — só grava o que não dá
-        // para derivar de outra tabela. Faturamento/dias abertos/venda por
-        // dia vêm de `registros` (mesma fonte do Dashboard/Mensal do Cacau
-        // Show); títulos em aberto/vencidos vêm de `boletos`. Ver
-        // services/fluxo-caixa-dados.js.
-        // ------------------------------------------------------------------
-        `CREATE TABLE IF NOT EXISTS fluxo_caixa_mensal (
-          id TEXT PRIMARY KEY,
-          mesReferencia TEXT NOT NULL,
-          loja TEXT NOT NULL,
-          saldoOperacao DOUBLE PRECISION,
-          saldoImposto DOUBLE PRECISION,
-          saldoReserva DOUBLE PRECISION,
-          retiradaSocios DOUBLE PRECISION,
-          observacoes TEXT,
-          criadoEm TEXT,
-          atualizadoEm TEXT,
-          UNIQUE(mesReferencia, loja)
-        )`,
-        // Teto de Compra de Campanha (Páscoa, Natal etc). `pedidoOferecido` é
-        // digitado pelo Bruno — não existe em nenhuma NF-e/boleto antes do
-        // pedido ser fechado. `faturamentoAnoAnterior` chega pré-preenchido a
-        // partir de `registros`, mas fica editável.
-        `CREATE TABLE IF NOT EXISTS fluxo_caixa_campanha (
-          id TEXT PRIMARY KEY,
-          nome TEXT NOT NULL,
-          dataComemorativa TEXT,
-          mesReferenciaFaturamento TEXT,
-          loja TEXT NOT NULL,
-          faturamentoAnoAnterior DOUBLE PRECISION,
-          pedidoOferecido DOUBLE PRECISION,
-          fatorTeto DOUBLE PRECISION DEFAULT 0.40,
-          multiplicadorRoyalties DOUBLE PRECISION DEFAULT 1.48,
-          observacoes TEXT,
-          criadoEm TEXT,
-          atualizadoEm TEXT,
-          UNIQUE(nome, loja)
-        )`,
-        // Números de referência da análise financeira (contexto_cacau_show.md)
-        // — só mudam quando o Bruno reprocessa os dados, não são recalculados
-        // automaticamente pelo sistema.
-        `CREATE TABLE IF NOT EXISTS fluxo_caixa_referencia_loja (
-          loja TEXT PRIMARY KEY,
-          faturamentoMes DOUBLE PRECISION,
-          despesaFixaMes DOUBLE PRECISION,
-          pontoEquilibrioMes DOUBLE PRECISION,
-          pontoEquilibrioDia DOUBLE PRECISION,
-          resultado10Meses DOUBLE PRECISION,
-          aliquotaImposto DOUBLE PRECISION DEFAULT 0.082,
-          atualizadoEm TEXT
-        )`,
-        `CREATE TABLE IF NOT EXISTS fluxo_caixa_indice_sazonal (
-          id TEXT PRIMARY KEY,
-          loja TEXT NOT NULL,
-          mes INTEGER NOT NULL,
-          indice DOUBLE PRECISION,
-          situacao TEXT,
-          UNIQUE(loja, mes)
-        )`,
-        `CREATE TABLE IF NOT EXISTS fluxo_caixa_observacao_diaria (
-          id TEXT PRIMARY KEY,
-          data TEXT NOT NULL,
-          loja TEXT NOT NULL,
-          observacao TEXT,
-          criadoEm TEXT,
-          UNIQUE(data, loja)
-        )`,
-        `CREATE TABLE IF NOT EXISTS fluxo_caixa_checklist (
-          id TEXT PRIMARY KEY,
-          ordem INTEGER NOT NULL,
-          quando TEXT NOT NULL,
-          titulo TEXT NOT NULL,
-          descricao TEXT,
-          quem TEXT NOT NULL,
-          concluido INTEGER DEFAULT 0,
-          concluidoEm TEXT,
-          notas TEXT
-        )`,
         // Tickets de entrada do Hub de Gestão já usados (POST /api/auth/sso):
         // cada jti vale uma vez só. Fica no banco porque na Vercel a memória
         // do processo não persiste entre invocações.
@@ -838,32 +745,11 @@ function runInitDdl(onSuccess) {
         });
       });
 
-      promise = promise.then(() => {
-        return new Promise(resolve => {
-          db.run('ALTER TABLE boletos ADD COLUMN docFaturamento TEXT', [], () => resolve());
-        });
-      });
-
       // Entrada (CX): quantidade bruta de caixas contada na conferência, separada
       // do total já convertido em unidades (qtdEntradaUnidades).
       promise = promise.then(() => {
         return new Promise(resolve => {
           db.run('ALTER TABLE inventario_itens ADD COLUMN qtdEntradaCaixas INTEGER DEFAULT 0', [], () => resolve());
-        });
-      });
-
-      promise = promise.then(() => {
-        return new Promise(resolve => {
-          db.run('ALTER TABLE boletos ADD COLUMN parcela TEXT', [], () => resolve());
-        });
-      });
-
-      // Decisão do owner sobre o alerta "vencido sem NF-e" da Auditoria de
-      // Boletos: 0 (padrão) mantém a pendência sinalizada; 1 marca que o
-      // owner já revisou e optou por dispensar o alerta para aquele boleto.
-      promise = promise.then(() => {
-        return new Promise(resolve => {
-          db.run('ALTER TABLE boletos ADD COLUMN pendenciaSafDispensada INTEGER DEFAULT 0', [], () => resolve());
         });
       });
 
@@ -1070,11 +956,6 @@ function runInitDdl(onSuccess) {
         // filtrado em vários endpoints de escrita, incluindo um helper
         // chamado a cada item conferido na tela de conferência.
         `CREATE INDEX IF NOT EXISTS idx_nfs_numero ON nfs(numero)`,
-        // Boletos: dedup na importação em lote e alerta de vencidos sem NF-e.
-        `CREATE INDEX IF NOT EXISTS idx_boletos_status ON boletos(status)`,
-        `CREATE INDEX IF NOT EXISTS idx_boletos_loja_doc_valor ON boletos(loja, documento, valor)`,
-        `CREATE INDEX IF NOT EXISTS idx_boletos_loja_docfat_valor ON boletos(loja, docFaturamento, valor)`,
-        `CREATE INDEX IF NOT EXISTS idx_boletos_criadoEm ON boletos(criadoEm DESC)`,
         // Ponto: uma linha por batida, para sempre. Três padrões de consulta
         // diferentes (por usuário, por operação, por intervalo de datas).
         `CREATE INDEX IF NOT EXISTS idx_ponto_registros_usuario_timestamp ON ponto_registros(usuario, timestamp)`,
@@ -1099,11 +980,7 @@ function runInitDdl(onSuccess) {
         `CREATE INDEX IF NOT EXISTS idx_documentos_auditoria_negocio_criado ON documentos_auditoria(negocio, criadoEm DESC)`,
         `CREATE INDEX IF NOT EXISTS idx_documentos_auditoria_vencimento ON documentos_auditoria(dataVencimento)`,
         // Retiradas pendentes de autorização.
-        `CREATE INDEX IF NOT EXISTS idx_solicitacoes_retirada_status_criado ON solicitacoes_retirada(status, criadoEm DESC)`,
-        // Fluxo de Caixa: painel/diário filtram por mês, campanhas por loja.
-        `CREATE INDEX IF NOT EXISTS idx_fluxo_caixa_mensal_mes ON fluxo_caixa_mensal(mesReferencia)`,
-        `CREATE INDEX IF NOT EXISTS idx_fluxo_caixa_campanha_loja ON fluxo_caixa_campanha(loja)`,
-        `CREATE INDEX IF NOT EXISTS idx_fluxo_caixa_obs_diaria_data ON fluxo_caixa_observacao_diaria(data)`
+        `CREATE INDEX IF NOT EXISTS idx_solicitacoes_retirada_status_criado ON solicitacoes_retirada(status, criadoEm DESC)`
       ];
       indicesConsulta.forEach(sqlIndice => {
         promise = promise.then(() => {
@@ -1167,79 +1044,6 @@ function runInitDdl(onSuccess) {
             Promise.all(inserts).then(() => resolve());
           });
         });
-      });
-
-      // Seed dos números de referência do Fluxo de Caixa (contexto_cacau_show.md,
-      // base set/2025-jun/2026). ON CONFLICT DO NOTHING: só grava se a loja
-      // ainda não tiver linha — depois do primeiro boot o Owner edita pela
-      // tela e o seed nunca mais sobrescreve o valor real.
-      promise = promise.then(() => {
-        const referenciaSeed = [
-          { loja: 'Marambaia', faturamentoMes: 118566, despesaFixaMes: 33012, pontoEquilibrioMes: 83767, pontoEquilibrioDia: 2755, resultado10Meses: 137401 },
-          { loja: 'Icoaraci', faturamentoMes: 71775, despesaFixaMes: 18163, pontoEquilibrioMes: 46018, pontoEquilibrioDia: 1514, resultado10Meses: 100375 }
-        ];
-        const agora = new Date().toISOString();
-        return Promise.all(referenciaSeed.map(r => new Promise(resolve => {
-          db.run(
-            `INSERT INTO fluxo_caixa_referencia_loja
-              (loja, faturamentoMes, despesaFixaMes, pontoEquilibrioMes, pontoEquilibrioDia, resultado10Meses, aliquotaImposto, atualizadoEm)
-             VALUES (?, ?, ?, ?, ?, ?, 0.082, ?)
-             ON CONFLICT(loja) DO NOTHING`,
-            [r.loja, r.faturamentoMes, r.despesaFixaMes, r.pontoEquilibrioMes, r.pontoEquilibrioDia, r.resultado10Meses, agora],
-            () => resolve()
-          );
-        })));
-      });
-
-      // Seed do índice de sazonalidade mensal (1,00 = dia comum daquela loja).
-      promise = promise.then(() => {
-        const SITUACAO_POR_MES = { 1: 'PREPARAR', 2: 'PREPARAR', 3: 'COLHER', 4: 'COLHER', 5: 'ATRAVESSAR', 6: 'ATRAVESSAR', 7: 'ATRAVESSAR', 8: 'ATRAVESSAR', 9: 'ATRAVESSAR', 10: 'ATRAVESSAR', 11: 'ATRAVESSAR', 12: 'COLHER' };
-        const indicesPorLoja = {
-          'Marambaia': [0.44, 0.51, 2.20, 2.46, 0.60, 0.65, 0.31, 0.41, 0.40, 0.55, 0.74, 2.44],
-          'Icoaraci': [0.43, 0.53, 1.03, 3.82, 0.71, 0.88, 0.36, 0.45, 0.62, 0.64, 0.57, 1.64]
-        };
-        const linhas = [];
-        Object.entries(indicesPorLoja).forEach(([loja, indices]) => {
-          indices.forEach((indice, i) => {
-            const mes = i + 1;
-            linhas.push({ id: `sazonal-${loja}-${mes}`, loja, mes, indice, situacao: SITUACAO_POR_MES[mes] });
-          });
-        });
-        return Promise.all(linhas.map(l => new Promise(resolve => {
-          db.run(
-            `INSERT INTO fluxo_caixa_indice_sazonal (id, loja, mes, indice, situacao)
-             VALUES (?, ?, ?, ?, ?)
-             ON CONFLICT(loja, mes) DO NOTHING`,
-            [l.id, l.loja, l.mes, l.indice, l.situacao],
-            () => resolve()
-          );
-        })));
-      });
-
-      // Seed do checklist dos 30 dias (Coach Financeiro - Parte 7)
-      promise = promise.then(() => {
-        const checklistSeed = [
-          { id: 'chk-1', ordem: 1, quando: 'Esta semana', titulo: 'Abrir contas de Imposto e Reserva', descricao: 'Abrir a conta de imposto e a conta de reserva em cada CNPJ (3 contas por CNPJ).', quem: 'Você' },
-          { id: 'chk-2', ordem: 2, quando: 'Esta semana', titulo: 'Mapear retiradas e despesas fixas reais', descricao: 'Levantar no extrato quanto sai por mês que não está mapeado — o valor real das retiradas dos sócios e soma da despesa fixa.', quem: 'Você e o sócio' },
-          { id: 'chk-3', ordem: 3, quando: 'Esta semana', titulo: 'Quitar títulos vencidos (R$ 48,3 mil)', descricao: 'Quitar os R$ 48,3 mil de títulos vencidos das três lojas antes de autorizar qualquer compra nova.', quem: 'Você' },
-          { id: 'chk-4', ordem: 4, quando: 'Semana 2', titulo: 'Fixar retirada sustentável dos sócios', descricao: 'Definir a retirada fixa no valor sustentável (máximo R$ 7.060 por sócio/mês na rede).', quem: 'Você e o sócio' },
-          { id: 'chk-5', ordem: 5, quando: 'Semana 2', titulo: 'Iniciar transferência diária de 8,2% p/ Imposto', descricao: 'Começar a transferir 8,2% do faturamento de todo dia para a conta exclusiva de imposto.', quem: 'Equipe do caixa' },
-          { id: 'chk-6', ordem: 6, quando: 'Semana 3', titulo: 'Reperfilar parcelas do acordo da franqueadora', descricao: 'Ligar para a franqueadora e reperfilar as parcelas do acordo de agosto-outubro para dezembro e janeiro.', quem: 'Você' },
-          { id: 'chk-7', ordem: 7, quando: 'Semana 3', titulo: 'Travar compras de campanhas opcionais', descricao: 'Comunicar às três lojas: nenhuma compra de campanha opcional (Namorados, Pais, Crianças) até novembro.', quem: 'Você' },
-          { id: 'chk-8', ordem: 8, quando: 'Semana 4', titulo: 'Montar folha de acompanhamento do Dia 1', descricao: 'Montar a folha de acompanhamento com os 4 números do dia 1 (vendas do mês anterior, saldo das 3 contas, boletos em aberto e vencidos).', quem: 'Você' },
-          { id: 'chk-9', ordem: 9, quando: 'Semana 4', titulo: 'Investigar queda de vendas de julho na Marambaia', descricao: 'Investigar por que a venda de julho caiu na Marambaia (ruptura de estoque, equipe ou fluxo do ponto).', quem: 'Líder de operação' },
-          { id: 'chk-10', ordem: 10, quando: 'Antes de Outubro', titulo: 'Fechar pedido de Natal dentro do teto (40%)', descricao: 'Fechar o pedido de Natal usando os tetos de compra calculados com a Regra 2 (máximo de 40% das vendas de dez/2025).', quem: 'Você' }
-        ];
-
-        return Promise.all(checklistSeed.map(item => new Promise(resolve => {
-          db.run(
-            `INSERT INTO fluxo_caixa_checklist (id, ordem, quando, titulo, descricao, quem)
-             VALUES (?, ?, ?, ?, ?, ?)
-             ON CONFLICT(id) DO NOTHING`,
-            [item.id, item.ordem, item.quando, item.titulo, item.descricao, item.quem],
-            () => resolve()
-          );
-        })));
       });
 
       // Remove usuários desativados e colaboradores do Faça Amigos
