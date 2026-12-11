@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../config/database');
-const { publish } = require('../config/realtime');
 const { enviarEmailGenerico } = require('../config/notifications');
 const { registrarLog } = require('../config/logger');
 const { validarDataUrl } = require('../config/data-url');
@@ -86,9 +85,6 @@ router.post('/sync', (req, res) => {
       }
       // Só metadados no evento: a selfie (r.photo) e o GPS nunca trafegam
       // no canal em tempo real.
-      publish('ponto.registro', {
-        registros: records.map(x => ({ id: x.id, usuario: x.usuario, tipo: x.tipo, operacao: x.operacao || null, timestamp: x.timestamp }))
-      }, { origem: req.body.clientId, usuario: records[0] && records[0].usuario });
       return res.json(bloqueados && bloqueados.length
         ? { success: true, count: records.length, bloqueados }
         : { success: true, count: records.length });
@@ -116,8 +112,6 @@ router.post('/ajuste', (req, res) => {
     [id, usuario, data, tipo, motivo, comprovante, 'PENDING', criadoEm],
     function(err) {
       if (err) return res.status(500).json({ error: err.message });
-      publish('ponto.ajuste', { id, usuario, data, tipo, status: 'PENDING' },
-        { origem: req.body.clientId, usuario });
       res.json({ success: true });
     }
   );

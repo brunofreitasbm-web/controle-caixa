@@ -35,7 +35,6 @@ const pontoBiometriaRoutes = require('./routes/ponto-biometria');
 const vendasRoutes = require('./routes/vendas');
 const metasLojasRoutes = require('./routes/metas-lojas');
 const metasRoutes = require('./routes/metas');
-const realtimeRoutes = require('./routes/realtime');
 const inventarioRoutes = require('./routes/inventario');
 const iaRoutes = require('./routes/ia');
 const auditoriaDocsRoutes = require('./routes/auditoria-docs');
@@ -80,7 +79,6 @@ app.use(express.static(path.join(__dirname, 'webapp')));
 // Registrar Rotas Modularizadas
 // O canal SSE vem primeiro: é uma conexão longa e não deve passar por nenhum
 // middleware de parsing/roteamento mais pesado.
-app.use('/api', realtimeRoutes);
 app.use('/api', inventarioRoutes);
 app.use('/api', iaRoutes);
 app.use('/api', authRoutes);

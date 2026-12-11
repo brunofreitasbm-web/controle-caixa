@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../config/database');
-const { publish } = require('../config/realtime');
 const requireOwner = require('./middleware/requireOwner');
 
 /**
@@ -105,11 +104,6 @@ router.post('/nfs', (req, res) => {
       function(err2) {
         if (err2) return res.status(500).json({ error: err2.message });
         const loja = info && info.targetStore ? String(info.targetStore).trim() : '';
-        publish('nf.importada', {
-          numero,
-          loja,
-          totalProdutos: (products || []).length
-        }, { origem: req.query.clientId || (req.body && req.body.clientId), usuario: req.query.usuario });
 
         res.status(201).json({ success: true, numero });
       }
@@ -235,14 +229,6 @@ router.patch('/nfs/:numero/item/:code', (req, res) => {
     db.run('UPDATE nfs SET products = ?, info = ? WHERE id = ?', [JSON.stringify(produtos), JSON.stringify(info), linha.id], (err2) => {
       if (err2) return res.status(500).json({ error: err2.message });
 
-      publish('nf.item', {
-        numero,
-        loja: (loja || '').toString().trim(),
-        code: String(code),
-        countedQty: produto.countedQty,
-        conferidoPor: produto.conferidoPor,
-        conferidoEm: produto.conferidoEm
-      }, { origem: clientId, usuario });
 
       res.json({ success: true, countedQty: produto.countedQty });
     });
@@ -273,12 +259,6 @@ router.post('/nfs/:numero/concluir', (req, res) => {
 
     db.run('UPDATE nfs SET info = ? WHERE id = ?', [JSON.stringify(info), linha.id], (err2) => {
       if (err2) return res.status(500).json({ error: err2.message });
-      publish('nf.concluida', {
-        numero,
-        loja: (loja || '').toString().trim(),
-        concluidaEm,
-        concluidaPor: usuario || null
-      }, { origem: clientId, usuario });
       res.json({ success: true, concluidaEm });
     });
   });
@@ -296,7 +276,6 @@ router.delete('/nfs/:id', requireOwner, (req, res) => {
   const cleanId = id.includes('_') ? id.split('_')[0] : id;
   db.run('DELETE FROM nfs WHERE id = ? OR numero = ?', [id, cleanId], function(err) {
     if (err) return res.status(500).json({ error: err.message });
-    publish('nf.excluida', { numero: cleanId, chave: id }, { origem: req.query.clientId, usuario: req.query.usuario });
     res.json({ success: true });
   });
 });

@@ -4,7 +4,6 @@ const router = express.Router();
 const { db, normalizeRow, dbGetAsync } = require('../config/database');
 const { registrarLog } = require('../config/logger');
 const { notificacoesEventosAtivas, obterEmailsDestinatarios, enviarEmailNotificacao, enviarEmailGenerico, enviarNotificacaoPush, enviarNotificacaoAbertura, enviarNotificacaoFechamento, enviarTelegramEvento, normalizarNomeLoja } = require('../config/notifications');
-const { publish } = require('../config/realtime');
 const { aguardarPendentes: aguardarTelegram } = require('../services/telegram');
 
 // A foto do envelope é base64 e pesa MUITO (é por isso que o express.json está
@@ -204,7 +203,6 @@ router.post('/registros', (req, res) => {
 
       const usuarioLog = req.query.usuario || r.consultor || 'Desconhecido';
       registrarLog(r.id, 'CREATE', `Registro criado: ${r.tipoOperacao} (${r.loja}) - R$ ${r.fundoCaixa}`, usuarioLog);
-      publish('registro.criado', semFoto(r), { origem: req.query.clientId, usuario: usuarioLog });
 
       res.json({ success: true, id: r.id });
     }
@@ -246,7 +244,6 @@ router.put('/registros/:id', (req, res) => {
     
     const usuarioLog = req.query.usuario || 'Desconhecido';
     registrarLog(id, 'UPDATE', `Registro atualizado: ${Object.keys(r).join(', ')}`, usuarioLog);
-    publish('registro.alterado', { id, campos: semFoto(r) }, { origem: req.query.clientId, usuario: usuarioLog });
 
     res.json({ success: true });
   });
@@ -266,7 +263,6 @@ router.delete('/registros/:id', (req, res) => {
     if (err) return res.status(500).json({ error: err.message });
     
     registrarLog(id, 'DELETE', `Registro removido logicamente.`, usuario);
-    publish('registro.excluido', { id, deletadoEm: agora }, { origem: req.query.clientId, usuario });
 
     res.json({ success: true });
   });
@@ -322,7 +318,6 @@ router.post('/registros-fa', (req, res) => {
 
       const usuarioLog = req.query.usuario || r.consultor || 'Desconhecido';
       registrarLog(r.id, 'CREATE_FA', `Registro FA criado: ${r.tipoOperacao} (${r.loja})`, usuarioLog);
-      publish('registroFa.criado', semFoto(r), { origem: req.query.clientId, usuario: usuarioLog });
 
       res.json({ success: true, id: r.id });
     }
@@ -362,7 +357,6 @@ router.put('/registros-fa/:id', (req, res) => {
     
     const usuarioLog = req.query.usuario || 'Desconhecido';
     registrarLog(id, 'UPDATE_FA', `Registro FA atualizado: ${Object.keys(r).join(', ')}`, usuarioLog);
-    publish('registroFa.alterado', { id, campos: semFoto(r) }, { origem: req.query.clientId, usuario: usuarioLog });
 
     res.json({ success: true });
   });
@@ -382,7 +376,6 @@ router.delete('/registros-fa/:id', (req, res) => {
     if (err) return res.status(500).json({ error: err.message });
     
     registrarLog(id, 'DELETE_FA', `Registro FA removido logicamente.`, usuario);
-    publish('registroFa.excluido', { id, deletadoEm: agora }, { origem: req.query.clientId, usuario });
 
     res.json({ success: true });
   });

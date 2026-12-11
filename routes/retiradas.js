@@ -3,7 +3,6 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { db, normalizeRow } = require('../config/database');
 const { registrarLog } = require('../config/logger');
-const { publish } = require('../config/realtime');
 const { enviarNotificacaoRetiradaSolicitada } = require('../config/notifications');
 const requireOwner = require('./middleware/requireOwner');
 
@@ -11,10 +10,6 @@ const BCRYPT_ROUNDS = 10;
 
 function tabelaDoTipo(tipo) {
   return tipo === 'fa' ? 'registros_fa' : 'registros';
-}
-
-function eventoRegistroAlterado(tipo) {
-  return tipo === 'fa' ? 'registroFa.alterado' : 'registro.alterado';
 }
 
 function normalizarSolicitacao(row) {
@@ -106,9 +101,6 @@ router.post('/solicitacoes-retirada', (req, res) => {
 
       registrarLog(id, 'RETIRADA_SOLICITADA', `Solicitação de retirada criada (${registroIds.length} envelope(s), loja ${loja}).`, actorUsuario);
 
-      const payload = { id, tipo, registroIds, loja, valorTotal: Number(valorTotal) || 0, responsavel, dataRetirada, solicitadoPor: actorUsuario, criadoEm };
-      publish('retirada.solicitada', payload, { usuario: actorUsuario });
-
       enviarNotificacaoRetiradaSolicitada(loja, Number(valorTotal) || 0, registroIds.length, actorUsuario);
 
       res.json({ success: true, id });
@@ -190,10 +182,6 @@ router.post('/solicitacoes-retirada/:id/autorizar', requireOwner, async (req, re
           return res.status(500).json({ error: 'Falha ao aplicar a retirada em um ou mais envelopes.' });
         }
 
-        solicitacao.registroIds.forEach(registroId => {
-          publish(eventoRegistroAlterado(solicitacao.tipo), { id: registroId, campos: camposRetirada }, { usuario: actorUsuario });
-        });
-
         db.run(
           `UPDATE solicitacoes_retirada SET status = 'aprovada', autorizadoPor = ?, respondidoEm = ? WHERE id = ?`,
           [actorUsuario, respondidoEm, id],
@@ -201,7 +189,6 @@ router.post('/solicitacoes-retirada/:id/autorizar', requireOwner, async (req, re
             if (errFinal) return res.status(500).json({ error: errFinal.message });
 
             registrarLog(id, 'RETIRADA_AUTORIZADA', `Retirada de ${solicitacao.registroIds.length} envelope(s) autorizada (solicitada por ${solicitacao.solicitadoPor}).`, actorUsuario);
-            publish('retirada.autorizada', { id, tipo: solicitacao.tipo, registroIds: solicitacao.registroIds, autorizadoPor: actorUsuario, solicitadoPor: solicitacao.solicitadoPor }, { usuario: actorUsuario });
 
             res.json({ success: true });
           }
@@ -233,7 +220,6 @@ router.post('/solicitacoes-retirada/:id/recusar', requireOwner, (req, res) => {
         if (errUpdate) return res.status(500).json({ error: errUpdate.message });
 
         registrarLog(id, 'RETIRADA_RECUSADA', `Retirada de ${solicitacao.registroIds.length} envelope(s) recusada (solicitada por ${solicitacao.solicitadoPor}).${motivo ? ' Motivo: ' + motivo : ''}`, actorUsuario);
-        publish('retirada.recusada', { id, tipo: solicitacao.tipo, registroIds: solicitacao.registroIds, autorizadoPor: actorUsuario, solicitadoPor: solicitacao.solicitadoPor, motivo: motivo || null }, { usuario: actorUsuario });
 
         res.json({ success: true });
       }

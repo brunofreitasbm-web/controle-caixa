@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const { db, normalizeRow } = require('../config/database');
 const { registrarLog } = require('../config/logger');
-const { publish } = require('../config/realtime');
 
 /**
  * INVENTÁRIO DE ESTOQUE COMPARTILHADO
@@ -118,7 +117,6 @@ router.put('/inventario/:loja/:cod', (req, res) => {
       }
     };
 
-    publish('inventario.item', payload, { origem: clientId, usuario });
     res.json({ success: true, atualizadoEm });
   });
 });
@@ -177,22 +175,7 @@ router.post('/inventario/bulk', (req, res) => {
     // Lote grande vira só um aviso: os outros clientes recarregam a loja
     // inteira em vez de receber centenas de itens no evento.
     if (itens.length > 100) {
-      publish('inventario.recarregar', { loja: String(loja), total: itens.length }, { origem: clientId, usuario });
     } else {
-      publish('inventario.bulk', {
-        loja: String(loja),
-        itens: itens.map(i => ({
-          code: String(i.code || i.codProduto || '').trim(),
-          barras: i.barras || '',
-          description: i.description || i.descricao || '',
-          validade: i.validade || null,
-          countedQty: i.countedQty === undefined || i.countedQty === null ? '' : String(i.countedQty),
-          dataEntrada: i.dataEntrada || '',
-          qtdEntradaUnidades: Number(i.qtdEntradaUnidades || 0),
-          qtdEntradaCaixas: Number(i.qtdEntradaCaixas || 0),
-          atualizadoPor: i.atualizadoPor || usuario || null
-        }))
-      }, { origem: clientId, usuario });
     }
 
     res.json({ success: true, gravados, erros });
@@ -207,7 +190,6 @@ router.delete('/inventario/:loja/:cod', (req, res) => {
   db.run('DELETE FROM inventario_itens WHERE loja = ? AND codProduto = ?', [String(loja), String(cod)], (err) => {
     if (err) return res.status(500).json({ error: err.message });
     registrarLog(null, 'INVENTARIO_EXCLUSAO', `Removeu o produto ${cod} do inventário da loja ${loja}.`, usuario);
-    publish('inventario.excluido', { loja: String(loja), code: String(cod) }, { origem: clientId, usuario });
     res.json({ success: true });
   });
 });

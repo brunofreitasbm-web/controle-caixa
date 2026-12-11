@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ponto-pwa-v77'; // v77: ícones SVG inline (icons.js) no lugar de Font Awesome; v76: colaboradores.js desativa em vez de excluir; v75: back-handler.js (botão/gesto voltar do celular); v74: upload-utils.js (compressão WebP/PDF de uploads)
+const CACHE_NAME = 'ponto-pwa-v78'; // v78: sem realtime.js e sem landing; v77: ícones SVG inline (icons.js) no lugar de Font Awesome; v76: colaboradores.js desativa em vez de excluir; v75: back-handler.js (botão/gesto voltar do celular); v74: upload-utils.js (compressão WebP/PDF de uploads)
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -10,7 +10,6 @@ const ASSETS_TO_CACHE = [
   '/modules/auditoria.js',
   '/modules/meta-hora-hora.js',
   '/modules/colaboradores.js',
-  '/realtime.js',
   '/camera-universal.js',
   '/upload-utils.js',
   '/manifest.json',
@@ -113,13 +112,6 @@ self.addEventListener('fetch', event => {
   // Só GET passa pelo cache. POST/PUT/DELETE não podem ser armazenados
   // (cache.put lança) e devem ir direto para a rede.
   if (event.request.method !== 'GET') return;
-
-  // O canal de tempo real é uma conexão longa (text/event-stream). Deixamos
-  // passar direto: qualquer intermediação do Service Worker atrapalha o fluxo
-  // contínuo de eventos.
-  if (event.request.url.includes('/api/events')) {
-    return;
-  }
 
   if (event.request.url.includes('/api/ponto') || event.request.url.includes('/api/')) {
     event.respondWith(
