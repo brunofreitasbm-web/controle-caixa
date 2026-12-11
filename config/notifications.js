@@ -562,16 +562,16 @@ function enviarNotificacaoRetiradaSolicitada(loja, valorTotal, quantidade, solic
 
 // Busca o % de meta do dia já batido pela loja (Meta Hora a Hora), pra
 // anexar na notificação de fechamento. Reusa `apurarRitmo` — o mesmo cálculo
-// que já alimenta o lembrete Copiloto IA — em vez de duplicar as queries em
+// da Meta Hora a Hora — em vez de duplicar as queries em
 // `metas_vendas`/`metas_diarias_lojas`. `require` tardio (dentro da função,
-// não no topo do arquivo) porque services/ia-copiloto.js já importa
+// não no topo do arquivo) porque services/meta-ritmo.js já importa
 // OPERACOES_CONFIG_META/checkpointsDoDiaMeta DESTE arquivo: um require no
-// topo aqui criaria um ciclo e faria ia-copiloto.js receber esses dois ainda
+// topo aqui criaria um ciclo e faria meta-ritmo.js receber esses dois ainda
 // undefined.
 async function buscarAtingimentoMetaDoDia(loja, data) {
   if (!loja || !data) return null;
   try {
-    const { apurarRitmo } = require('../services/ia-copiloto');
+    const { apurarRitmo } = require('../services/meta-ritmo');
     const horaSlot = minutosParaHoraStrMeta(agoraBrasilMeta().minutosDoDia);
     const ritmo = await apurarRitmo({ loja, data, horaSlot });
     if (!ritmo || !ritmo.temMeta) return null;

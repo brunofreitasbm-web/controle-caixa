@@ -8,7 +8,7 @@
 
 ## 📱 Script da Mensagem de WhatsApp (Dia Seguinte)
 
-A mensagem é montada pelo app (aba **PÓS-VISITA → Fila de mensagens**) e nunca sai igual duas vezes: são 4 blocos sorteados — saudação/sono × convite de indicação × prêmio × fechamento — em `webapp/mensagens-pos-visita.js`, com uma versão escrita por IA quando disponível (`services/ia-mensagens.js`). Um exemplo do resultado:
+A mensagem é montada pelo app (aba **PÓS-VISITA → Fila de mensagens**) com texto fixo (`gerarMensagemPosVisita` em `webapp/app.js`). Resultado:
 
 > "Bom dia, [Nome do Responsável]! 🧩💙 Aqui é da equipe do Playground FaçaAmigos. Como [Nome da Criança] dormiu depois da visita de ontem?
 >
@@ -18,7 +18,7 @@ A mensagem é montada pelo app (aba **PÓS-VISITA → Fila de mensagens**) e nun
 >
 > Pra participar, é só pedir aos amiguinhos que avisem na recepção que vieram pela sua indicação. 💙 Qualquer dúvida, me chama por aqui! institutofacaamigos.com.br/playground/index.html"
 
-**Regras de escrita (valem para o banco de blocos e para a IA):** nada de `o(a)` ou `ele(a)` — o cadastro não informa o gênero da criança, então repetimos o **nome** dela. Nenhum valor, preço ou desconto aparece; o único benefício citado é o Voucher VIP, sempre com os termos exatos acima.
+**Regras de escrita (valem para o texto fixo):** nada de `o(a)` ou `ele(a)` — o cadastro não informa o gênero da criança, então repetimos o **nome** dela. Nenhum valor, preço ou desconto aparece; o único benefício citado é o Voucher VIP, sempre com os termos exatos acima.
 
 ---
 

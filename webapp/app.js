@@ -13143,9 +13143,6 @@ function habilitarProximoComAntiBanimento(cardAtual, estado, seletorBtn, seletor
 // dia anterior (CSV) e fila de disparo de WhatsApp para os responsáveis.
 // ==========================================================================
 let posVisitaEstadoAntiBan = novoEstadoAntiBanimento();
-// Fila em tela, guardada para repor o buffer de mensagens da IA conforme os
-// envios avançam (ver preBuscarMensagemIA).
-let posVisitaFilaAtual = [];
 
 // Badge piscante ao lado de "PÓS-VISITA" no menu: mostra quantas mensagens
 // ainda estão pendentes de envio. Atualiza no login (pra aparecer mesmo sem
@@ -13328,14 +13325,6 @@ async function carregarPosVisita() {
       lista.appendChild(criarCardPosVisita(registro, index === 0));
     });
 
-    // Personalização por IA (item 5): busca as primeiras em segundo plano.
-    posVisitaFilaAtual = registros;
-    abastecerBufferMensagensIA(registros, r => ({
-      tipo: "pos-visita",
-      nomeResponsavel: r.cliente,
-      nomeCrianca: r.crianca,
-      tempoTotalMinutos: r.tempoTotalMinutos
-    }));
   } catch (err) {
     console.error("Erro ao carregar fila de pós-visita:", err);
     showToast("Erro ao carregar a fila de pós-visita.", "erro");
@@ -13343,45 +13332,21 @@ async function carregarPosVisita() {
 }
 
 // ==========================================================================
-// MENSAGENS PERSONALIZADAS POR IA (item 5 — ver docs/IA.md)
+// MENSAGENS DE WHATSAPP (texto fixo, sem IA)
 // ==========================================================================
-// O envio abre o WhatsApp com window.open DENTRO do clique. Se a mensagem
-// fosse pedida à IA no momento do clique, o `await` quebraria o gesto do
-// usuário e o navegador bloquearia o popup. Por isso a mensagem é buscada
-// ANTES, em segundo plano, e guardada no próprio registro.
-//
-// A pré-busca é limitada a um pequeno buffer à frente: a fila do servidor
-// serializa as chamadas e a cota gratuita é limitada — disparar 50 pré-buscas
-// ao abrir a tela gastaria a cota do dia sem necessidade.
-// ==========================================================================
-const IA_MSG_BUFFER = 3;
-
-function preBuscarMensagemIA(registro, corpo) {
-  if (registro._iaMensagem !== undefined) return Promise.resolve(); // já buscada ou em curso
-  registro._iaMensagem = null;
-
-  return fetch(`${API_BASE}/ia/mensagem`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(corpo)
-  })
-    .then(res => res.json())
-    .then(data => {
-      if (data && data.mensagem) registro._iaMensagem = data.mensagem;
-    })
-    .catch(err => {
-      // Silencioso de propósito: sem mensagem da IA, o envio usa o template
-      // sorteado e o usuário não percebe diferença de fluxo.
-      console.warn("Pré-busca de mensagem por IA falhou:", err.message);
-    });
+// Sem `o(a)`/`ele(a)`: o cadastro não informa o gênero da criança, então o
+// nome dela é repetido. Nenhum valor ou desconto é citado.
+function gerarMensagemPosVisita(nomeResponsavel, nomeCrianca) {
+  return `Bom dia, ${nomeResponsavel}! 🧩💙 Aqui é da equipe do Playground FaçaAmigos. Como ${nomeCrianca} dormiu depois da visita de ontem?\n\n` +
+    `Aproveitando, temos um presente bem especial pra vocês! 🎁 Se você indicar *2 amiguinhos que ainda não conhecem* o nosso espaço, ${nomeCrianca} ganha um prêmio incrível.\n\n` +
+    `São *15 minutos VIP gratuitos* no nosso FaçaAmigos Circuito! 🏎️🚒 ${nomeCrianca} escolhe entre pilotar a exclusiva LandRover Branca, a Lamborghini Amarela ou o super Caminhão de Bombeiro.\n\n` +
+    `Pra participar, é só pedir aos amiguinhos que avisem na recepção que vieram pela sua indicação. 💙 Qualquer dúvida, me chama por aqui! institutofacaamigos.com.br/playground/index.html`;
 }
 
-// Mantém o buffer abastecido conforme a fila anda.
-function abastecerBufferMensagensIA(registros, montarCorpo) {
-  (registros || [])
-    .filter(r => r._iaMensagem === undefined)
-    .slice(0, IA_MSG_BUFFER)
-    .forEach(r => preBuscarMensagemIA(r, montarCorpo(r)));
+function gerarMensagemAniversario(nomeResponsavel, nomeCrianca, idade) {
+  const anos = idade ? ` pelos ${idade} aninhos de ${nomeCrianca}` : ` pelo aniversário de ${nomeCrianca}`;
+  return `Olá, ${nomeResponsavel}! 🎉💙 Aqui é da equipe do FaçaAmigos. Passando para dar os parabéns${anos}! ` +
+    `Desejamos um dia cheio de alegria e brincadeiras. Esperamos receber vocês de novo por aqui em breve! 🎈`;
 }
 
 function criarCardPosVisita(registro, habilitado) {
@@ -13420,14 +13385,7 @@ function criarCardPosVisita(registro, habilitado) {
 
 function dispararMensagemPosVisita(registro, card) {
   const btn = card.querySelector(".pv-btn-enviar");
-  // Mensagem personalizada pela IA. Sem fallback de template local (removido
-  // junto com mensagens-pos-visita.js) — se a IA ainda não respondeu, pede
-  // pra tentar de novo em vez de mandar uma mensagem vazia/quebrada.
-  if (!registro._iaMensagem) {
-    showToast("Mensagem ainda não está pronta, aguarde alguns segundos e tente novamente.", "info");
-    return;
-  }
-  const mensagem = registro._iaMensagem;
+  const mensagem = gerarMensagemPosVisita(registro.cliente, registro.crianca);
   const url = `https://wa.me/${registro.numeroCliente}?text=${encodeURIComponent(mensagem)}`;
   window.open(url, "_blank", "noopener,noreferrer");
 
@@ -13437,14 +13395,6 @@ function dispararMensagemPosVisita(registro, card) {
   posVisitaEstadoAntiBan.envios += 1;
   habilitarProximoComAntiBanimento(card, posVisitaEstadoAntiBan, ".pv-btn-enviar", ".pv-cooldown-msg");
 
-  // Repõe o buffer: a fila andou, então a próxima ainda sem mensagem entra
-  // na pré-busca agora, com folga até chegar a vez dela.
-  abastecerBufferMensagensIA(posVisitaFilaAtual, r => ({
-    tipo: "pos-visita",
-    nomeResponsavel: r.cliente,
-    nomeCrianca: r.crianca,
-    tempoTotalMinutos: r.tempoTotalMinutos
-  }));
 
   decrementarBadgePosVisita();
 
@@ -13832,7 +13782,6 @@ function formatarDataBr(dataIso) {
 // disparo de parabéns no WhatsApp para quem faz aniversário hoje.
 // ==========================================================================
 let aniversarioEstadoAntiBan = novoEstadoAntiBanimento();
-let aniversariosFilaAtual = [];
 
 // Badge piscante ao lado de "ANIVERSÁRIOS" no menu: mostra quantos
 // aniversariantes de hoje ainda não foram parabenizados. Atualiza no login
@@ -14004,14 +13953,6 @@ async function carregarAniversarios() {
       lista.appendChild(criarCardAniversario(registro, habilitado));
     });
 
-    // Personalização por IA (item 5): só para quem ainda não recebeu.
-    aniversariosFilaAtual = doDia.filter(r => !r.jaEnviadoEsteAno);
-    abastecerBufferMensagensIA(aniversariosFilaAtual, r => ({
-      tipo: "aniversario",
-      nomeResponsavel: r.nomeResponsavel,
-      nomeCrianca: r.nomeCrianca,
-      idade: r.idade
-    }));
   } catch (err) {
     console.error("Erro ao carregar aniversariantes:", err);
     showToast("Erro ao carregar os aniversariantes de hoje.", "erro");
@@ -14048,9 +13989,7 @@ function criarCardAniversario(registro, habilitado) {
 
 function dispararParabensAniversario(registro, card) {
   const btn = card.querySelector(".an-btn-enviar");
-  // Ver dispararMensagemPosVisita: a mensagem da IA é usada só se já estiver
-  // pronta, para não quebrar o gesto do clique que abre o WhatsApp.
-  const mensagem = registro._iaMensagem || gerarMensagemAniversario(registro.nomeResponsavel, registro.nomeCrianca, registro.idade);
+  const mensagem = gerarMensagemAniversario(registro.nomeResponsavel, registro.nomeCrianca, registro.idade);
   const url = `https://wa.me/${registro.telefone}?text=${encodeURIComponent(mensagem)}`;
   window.open(url, "_blank", "noopener,noreferrer");
 
@@ -14060,12 +13999,6 @@ function dispararParabensAniversario(registro, card) {
   aniversarioEstadoAntiBan.envios += 1;
   habilitarProximoComAntiBanimento(card, aniversarioEstadoAntiBan, ".an-btn-enviar", ".an-cooldown-msg");
 
-  abastecerBufferMensagensIA(aniversariosFilaAtual, r => ({
-    tipo: "aniversario",
-    nomeResponsavel: r.nomeResponsavel,
-    nomeCrianca: r.nomeCrianca,
-    idade: r.idade
-  }));
 
   decrementarBadgeAniversarios();
 

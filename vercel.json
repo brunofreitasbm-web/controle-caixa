@@ -13,7 +13,7 @@
   "crons": [
     {
       "path": "/api/cron/ia-tick",
-      "schedule": "0 7 * * *"
+      "schedule": "0 22 * * *"
     },
     {
       "path": "/api/cron/backup-mensal",
