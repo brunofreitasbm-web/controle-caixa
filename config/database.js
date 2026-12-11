@@ -873,7 +873,7 @@ function runInitDdl(onSuccess) {
 
       // Dados pessoais do colaborador (Cadastro de Colaboradores em Configurações)
       // — usados na Folha de Ponto (nome/CPF do trabalhador) e no filtro por
-      // unidade, que antes só existia "emprestado" do Módulo RH (perfis DISC).
+      // unidade, que antes só existia "emprestado" de um módulo de RH já removido.
       promise = promise.then(() => {
         return new Promise(resolve => {
           db.run('ALTER TABLE colaboradores ADD COLUMN unidade TEXT', [], () => resolve());
@@ -1174,8 +1174,7 @@ function runInitDdl(onSuccess) {
       promise = promise.then(() => {
         const referenciaSeed = [
           { loja: 'Marambaia', faturamentoMes: 118566, despesaFixaMes: 33012, pontoEquilibrioMes: 83767, pontoEquilibrioDia: 2755, resultado10Meses: 137401 },
-          { loja: 'Icoaraci', faturamentoMes: 71775, despesaFixaMes: 18163, pontoEquilibrioMes: 46018, pontoEquilibrioDia: 1514, resultado10Meses: 100375 },
-          { loja: 'Mário Covas', faturamentoMes: 25629, despesaFixaMes: 10782, pontoEquilibrioMes: 27247, pontoEquilibrioDia: 896, resultado10Meses: -2439 }
+          { loja: 'Icoaraci', faturamentoMes: 71775, despesaFixaMes: 18163, pontoEquilibrioMes: 46018, pontoEquilibrioDia: 1514, resultado10Meses: 100375 }
         ];
         const agora = new Date().toISOString();
         return Promise.all(referenciaSeed.map(r => new Promise(resolve => {
@@ -1195,8 +1194,7 @@ function runInitDdl(onSuccess) {
         const SITUACAO_POR_MES = { 1: 'PREPARAR', 2: 'PREPARAR', 3: 'COLHER', 4: 'COLHER', 5: 'ATRAVESSAR', 6: 'ATRAVESSAR', 7: 'ATRAVESSAR', 8: 'ATRAVESSAR', 9: 'ATRAVESSAR', 10: 'ATRAVESSAR', 11: 'ATRAVESSAR', 12: 'COLHER' };
         const indicesPorLoja = {
           'Marambaia': [0.44, 0.51, 2.20, 2.46, 0.60, 0.65, 0.31, 0.41, 0.40, 0.55, 0.74, 2.44],
-          'Icoaraci': [0.43, 0.53, 1.03, 3.82, 0.71, 0.88, 0.36, 0.45, 0.62, 0.64, 0.57, 1.64],
-          'Mário Covas': [0.58, 1.04, 1.44, 3.21, 0.75, 0.97, 0.53, 0.61, 0.54, 0.60, 0.35, 1.13]
+          'Icoaraci': [0.43, 0.53, 1.03, 3.82, 0.71, 0.88, 0.36, 0.45, 0.62, 0.64, 0.57, 1.64]
         };
         const linhas = [];
         Object.entries(indicesPorLoja).forEach(([loja, indices]) => {

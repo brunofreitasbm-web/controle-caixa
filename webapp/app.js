@@ -66,10 +66,12 @@ function salvarCacheLocal(key, lista) {
 }
 let sessionTimeoutMs = 30 * 60 * 1000; // 30 minutos por padrão (carregado dinamicamente do config)
 
-const LOJAS = ["Marambaia", "Icoaraci", "Mário Covas", "Venda Direta"];
+const LOJAS = ["Marambaia", "Icoaraci", "Venda Direta"];
 const LOJAS_FA = ["Grão Pará", "ParqueShopping", "Parque Circuito"];
 
 // --- IDENTIDADE VISUAL DAS OPERAÇÕES ---
+// Mário Covas foi desativada: permanece aqui (e em OPERACOES_ALIASES /
+// RETIRADA_CUTOFFS) só para registros históricos continuarem com emoji/cor.
 // Emoji e cor fixos por operação (Cacau Show + Faça Amigos), usados em
 // selects, filtros, cards e badges para dar ao operador uma referência
 // visual imediata de qual operação ele está alimentando/filtrando.
@@ -153,7 +155,6 @@ function inicializarCorOperacaoSelects() {
 let WHATSAPP_GRUPOS = {
   "Marambaia": "https://chat.whatsapp.com/HMdUcq1xcoEHj0Z5TUSX7I",
   "Icoaraci": "https://chat.whatsapp.com/Jc5ORUEzXNH5TNYfTZSKsp",
-  "Mário Covas": "https://chat.whatsapp.com/EL12D3ceZOPLEColPZZhvF",
   "Venda Direta": "https://chat.whatsapp.com/F8YcLG5nVOtIxjLltT3Tn4"
 };
 
@@ -171,7 +172,6 @@ let WHATSAPP_GRUPOS_FA = {
 const LOJAS_GEOLOC = {
   "Marambaia": { lat: -1.4116, lng: -48.4418 },
   "Icoaraci": { lat: -1.3039, lng: -48.4878 },
-  "Mário Covas": { lat: -1.3815, lng: -48.4115 },
   // Unidades do Faça Amigos — coordenadas reais preenchidas pelo Líder de
   // Operações/Owner em Configurações.
   "Grão Pará": { lat: 0, lng: 0 },
@@ -185,7 +185,6 @@ const LOJAS_GEOLOC = {
 const OPERACOES_CONFIG = {
   "Marambaia": { abertura: "09:00", fechamento: "22:00" },
   "Icoaraci": { abertura: "09:00", fechamento: "22:00" },
-  "Mário Covas": { abertura: "09:00", fechamento: "22:00" },
   "Grão Pará": { abertura: "10:00", fechamento: "22:00" },
   "ParqueShopping": { abertura: "10:00", fechamento: "22:00" },
   "Parque Circuito": { abertura: "10:00", fechamento: "22:00" }
@@ -228,7 +227,7 @@ const TABS_POR_ROLE = {
   // liberava a aba independente de TABS_POR_ROLE. Sem esse card, a permissão
   // precisa estar na lista do perfil — é ele quem usa o painel admin do Ponto
   // (Resumo/Atestado/Relatório).
-  owner: ["registro", "dashboard", "historico", "mensal", "auditoria", "colaboradores", "rh-modulo", "importacoes", "importar-meta", "conferencia-nfe", "inventario-estoque", "meta-hora-hora", "controle-ponto", "avisos", "configuracoes"],
+  owner: ["registro", "dashboard", "historico", "mensal", "auditoria", "colaboradores", "importacoes", "importar-meta", "conferencia-nfe", "inventario-estoque", "meta-hora-hora", "controle-ponto", "avisos", "configuracoes"],
 };
 
 const QUICK_MENU_POR_ROLE = {
@@ -1357,6 +1356,7 @@ function carregarConfiguracoes() {
   // Sobrescrever grupos de WhatsApp com os links salvos no config
   if (config.whatsappGrupos) {
     Object.assign(WHATSAPP_GRUPOS, config.whatsappGrupos);
+    delete WHATSAPP_GRUPOS["Mário Covas"]; // unidade desativada: ignora link legado salvo
   }
   if (config.whatsappGruposFa) {
     Object.assign(WHATSAPP_GRUPOS_FA, config.whatsappGruposFa);
@@ -2049,7 +2049,7 @@ function ativarTab(tabName, skipHistory = false) {
   currentActiveTab = tabName;
 
   // Painel que começa como "hidden" e deve voltar a ser hidden quando inativo
-  const PANELS_HIDDEN_BY_DEFAULT = ["auditoria", "faca-amigos", "importacoes", "importar-meta", "conferencia-nfe", "inventario-estoque", "rh-modulo", "meta-hora-hora", "configuracoes", "controle-ponto", "aniversarios", "hoje", "avisos"];
+  const PANELS_HIDDEN_BY_DEFAULT = ["auditoria", "faca-amigos", "importacoes", "importar-meta", "conferencia-nfe", "inventario-estoque", "meta-hora-hora", "configuracoes", "controle-ponto", "aniversarios", "hoje", "avisos"];
 
   document.querySelectorAll(".tab-btn").forEach(b => {
     b.classList.remove("active");
@@ -2123,7 +2123,6 @@ function ativarTab(tabName, skipHistory = false) {
   if (tabName === "auditoria") carregarAuditoria();
   if (tabName === "faca-amigos") ativarFaSubTab(faSubTabAtiva);
   if (tabName === "colaboradores") renderizarColaboradores();
-  if (tabName === "rh-modulo") renderRhModulo();
   if (tabName === "importar-meta") renderImportarMeta();
   if (tabName === "conferencia-nfe") renderNfCardsGallery();
   if (tabName === "controle-ponto") inicializarAbaPonto();
@@ -2288,7 +2287,7 @@ function mostrarToastNavegacao(mensagem) {
 // expirada, escolha de unidade): fechá-los deixaria o usuário numa tela vazia.
 const OVERLAYS_OBRIGATORIOS = ["login-overlay", "session-overlay", "unit-selection-overlay"];
 
-const SELETOR_OVERLAYS = ".modal-overlay, .rh-perfil-modal-overlay, .modal-confirm, .module-modal";
+const SELETOR_OVERLAYS = ".modal-overlay, .modal-confirm, .module-modal";
 
 function overlaysVisiveis(somenteDispensaveis = false) {
   const todos = Array.from(document.querySelectorAll(SELETOR_OVERLAYS));
@@ -6687,7 +6686,7 @@ function enrichirProdutosComBarras() {
   }
 
   // Enriquece itens de inventário em localStorage
-  const lojas = ['9175', '4304', '9201'];
+  const lojas = ['9175', '4304'];
   for (const lojaId of lojas) {
     const items = dbBridge.getInventarioLoja(lojaId);
     for (const item of items) {
@@ -8096,7 +8095,6 @@ function handleNfFiles(files) {
 function detectStoreFromRazaoSocial(razaoSocialText) {
   if (!razaoSocialText) return null;
   const text = razaoSocialText.toString().toUpperCase();
-  if (text.includes('0001008688') || text.includes('IB MARIO COVAS') || text.includes('MARIO COVAS')) return '9201';
   if (text.includes('0001008056') || text.includes('IB ICOARACI') || text.includes('ICOARACI')) return '4304';
   if (text.includes('0001006495') || text.includes('IB COMERCIO DE DOCES CACAU LTDA') || text.includes('MARAMBAIA')) return '9175';
   return null;
@@ -8499,7 +8497,7 @@ function renderNfCardsGallery() {
   document.getElementById('nf-cards-gallery-section').classList.remove('hidden');
 
   // Contagem de notas pendentes por loja, para os badges das abas
-  const contagemPorLoja = { 'todas': nfKeys.length, '9175': 0, '4304': 0, '9201': 0 };
+  const contagemPorLoja = { 'todas': nfKeys.length, '9175': 0, '4304': 0 };
   nfKeys.forEach(numNF => {
     const nf = importedNfs[numNF];
     const loja = (nf && nf.info && nf.info.targetStore) ? nf.info.targetStore : currentStore;
@@ -8703,7 +8701,6 @@ function renderNfArquivadasList(filtro) {
 function nomeLoja(codigo) {
   if (codigo === "9175") return "🟣 Marambaia (9175)";
   if (codigo === "4304") return "🔵 Icoaraci (4304)";
-  if (codigo === "9201") return "🟢 Mário Covas (9201)";
   return `Loja ${codigo}`;
 }
 
@@ -8853,7 +8850,6 @@ function notificarGestaoConferencia(tipo, numNF) {
 function getLojaNomePorCodigo(codigo) {
   if (codigo === '9175') return 'Marambaia';
   if (codigo === '4304') return 'Icoaraci';
-  if (codigo === '9201') return 'Mário Covas';
   return codigo || 'Marambaia';
 }
 
@@ -10170,7 +10166,7 @@ function exportExcel() {
     totalItens: products.length
   }));
 
-  const lojasRequeridas = ['9175', '4304', '9201'];
+  const lojasRequeridas = ['9175', '4304'];
   const lojasConcluidas = lojasRequeridas.filter(lj => {
     return localStorage.getItem(`inv_completed_${ano}_${mes}_${lj}`) !== null;
   });
@@ -10205,13 +10201,13 @@ function exportExcel() {
         body: JSON.stringify({
           destinatarios: ['Bruno', 'Isabella', 'Alexandra'],
           assunto: `🎉 INVENTÁRIO MENSAL CONCLUÍDO - TODAS AS LOJAS (${mesNome.toUpperCase()}/${ano})`,
-          mensagem: `Todas as 3 lojas (Marambaia - 9175, Icoaraci - 4304 e Mário Covas - 9201) concluíram o Inventário Mensal Obrigatório! Os arquivos de exportação no padrão COD_PROD / QTDE_INV foram gerados com sucesso.`,
+          mensagem: `Todas as 2 lojas (Marambaia - 9175 e Icoaraci - 4304) concluíram o Inventário Mensal Obrigatório! Os arquivos de exportação no padrão COD_PROD / QTDE_INV foram gerados com sucesso.`,
           operador: currentUser.nome
         })
       }).catch(err => console.error('Erro na notificação de conclusão total:', err));
 
       showModal(
-        `🎉 PARABÉNS!\n\nTodas as lojas (Marambaia, Icoaraci e Mário Covas) concluíram o Inventário Mensal Obrigatório!\n\nNotificação enviada com sucesso para Bruno, Isabella e Alexandra.`,
+        `🎉 PARABÉNS!\n\nTodas as lojas (Marambaia e Icoaraci) concluíram o Inventário Mensal Obrigatório!\n\nNotificação enviada com sucesso para Bruno, Isabella e Alexandra.`,
         {
           icon: "🚀",
           title: "Inventário Mensal Finalizado",
@@ -10648,7 +10644,7 @@ function abrirCadastroBiometria() {
 }
 
 // Oferece a captura biométrica opcional logo após o cadastro de um
-// colaborador (manual ou via DISC), reaproveitando o mesmo fluxo do
+// colaborador, reaproveitando o mesmo fluxo do
 // self-enrollment de Configurações. Se o colaborador pular, o auto-enroll
 // na primeira batida de ponto continua funcionando normalmente.
 async function oferecerCadastroBiometriaColaborador(nomeColaborador) {
@@ -10941,1133 +10937,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   inicializarNotificacoesListeners();
-  inicializarRhListeners();
 });
-
-// =========================================================================
-// --- MÓDULO RH: GESTÃO DE PESSOAS & PERFIL DISC (EXCLUSIVO OWNER) ---
-// =========================================================================
-
-// Mesma paleta das var() em style.css (:root) — duplicada em hex aqui porque
-// os gráficos são SVG gerados via string, mais simples que ler getComputedStyle
-// pra cada desenho.
-// Duas escalas: DISC_COLORS pinta objetos gráficos (SVG, barras, discos) e
-// respeita o piso de 3:1 da WCAG 1.4.11 sobre fundo claro; DISC_INK é usada
-// sempre que a cor da letra vira TEXTO, onde o piso é 7:1 (AAA).
-const DISC_COLORS = { d: "#DC2626", i: "#B45309", s: "#047857", c: "#4338CA" };
-const DISC_INK    = { d: "#8C1220", i: "#7C2D12", s: "#0B5138", c: "#312E81" };
-const DISC_LABELS = { d: "Dominância", i: "Influência", s: "Estabilidade", c: "Conformidade" };
-const DISC_PERFIL_POR_LETRA = { d: "Dominante", i: "Influenciador", s: "Estável", c: "Conforme" };
-
-// Heurística de aptidão comercial: em vendas consultivas de varejo (a
-// realidade das lojas Cacau Show/FaçaAmigos), Influência (rapport, simpatia,
-// venda de adicionais) pesa mais, seguida de Dominância (iniciativa pra
-// abordar e fechar). Estabilidade e Conformidade contribuem menos pro
-// impulso comercial, mas não são descartadas (consistência de atendimento e
-// aderência a processos/promoções também importam). NÃO é um veredito
-// científico absoluto — é um apoio de leitura rápida pro Owner, sempre
-// cruzar com desempenho real de vendas antes de decidir.
-function calcularAptidaoVendas(prof) {
-  const score = Math.round((prof.i || 0) * 0.40 + (prof.d || 0) * 0.30 + (prof.s || 0) * 0.15 + (prof.c || 0) * 0.15);
-  if (score >= 68) return { score, nivel: "alto", label: "Alto Potencial Comercial" };
-  if (score >= 50) return { score, nivel: "moderado", label: "Potencial Comercial Moderado" };
-  return { score, nivel: "baixo", label: "Perfil de Suporte/Backoffice" };
-}
-
-// Gráfico Azimutal (radar de 4 eixos D-I-S-C), SVG puro sem dependência
-// externa. Retorna uma string HTML pronta pra innerHTML.
-function gerarSvgRadarDisc(valores, size = 260) {
-  const cx = size / 2, cy = size / 2;
-  const raioMax = size / 2 - 44;
-  const eixos = [
-    { key: "d", label: "D", angulo: -90 },
-    { key: "i", label: "I", angulo: 0 },
-    { key: "s", label: "S", angulo: 90 },
-    { key: "c", label: "C", angulo: 180 }
-  ];
-  const paraXY = (angGraus, r) => {
-    const rad = (angGraus * Math.PI) / 180;
-    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
-  };
-
-  const grades = [0.25, 0.5, 0.75, 1].map(frac => {
-    const pontos = eixos.map(e => paraXY(e.angulo, raioMax * frac).join(",")).join(" ");
-    return `<polygon points="${pontos}" fill="none" stroke="#D7DEE9" stroke-width="1"/>`;
-  }).join("");
-
-  const linhasEixo = eixos.map(e => {
-    const [x, y] = paraXY(e.angulo, raioMax);
-    return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#D7DEE9" stroke-width="1"/>`;
-  }).join("");
-
-  const pontosPerfil = eixos.map(e => {
-    const v = Math.max(0, Math.min(100, valores[e.key] || 0));
-    const [x, y] = paraXY(e.angulo, raioMax * (v / 100));
-    return { x, y, v, ...e };
-  });
-
-  const poligonoPerfil = pontosPerfil.map(p => `${p.x},${p.y}`).join(" ");
-
-  const marcadores = pontosPerfil.map(p =>
-    `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${DISC_COLORS[p.key]}" stroke="#FFFFFF" stroke-width="1.5"/>`
-  ).join("");
-
-  const rotulos = eixos.map(e => {
-    const [x, y] = paraXY(e.angulo, raioMax + 26);
-    const v = Math.round(valores[e.key] || 0);
-    return `
-      <text x="${x}" y="${y - 6}" text-anchor="middle" font-size="13" font-weight="800" fill="${DISC_COLORS[e.key]}">${e.label}</text>
-      <text x="${x}" y="${y + 9}" text-anchor="middle" font-size="10" font-weight="700" fill="#3A4759">${v}%</text>
-    `;
-  }).join("");
-
-  return `
-    <svg viewBox="0 0 ${size} ${size}" width="100%" height="${size}" style="max-width:${size}px;display:block;margin:0 auto;">
-      ${grades}
-      ${linhasEixo}
-      <polygon points="${poligonoPerfil}" fill="#4A7FD340" stroke="#4A7FD3" stroke-width="2"/>
-      ${marcadores}
-      ${rotulos}
-    </svg>
-  `;
-}
-
-// Donut de distribuição: quantas pessoas têm cada letra como predominante.
-function gerarSvgDistribuicaoDisc(counts, size = 190) {
-  const total = (counts.d || 0) + (counts.i || 0) + (counts.s || 0) + (counts.c || 0);
-  if (total === 0) {
-    return `<div class="rh-empty-state"><svg class="ico-svg" aria-hidden="true"><use href="#ico-inbox"></use></svg><br>Sem perfis cadastrados ainda.</div>`;
-  }
-  const cx = size / 2, cy = size / 2, r = size / 2 - 16, circ = 2 * Math.PI * r;
-  const ordem = [["d", "Dominante"], ["i", "Influenciador"], ["s", "Estável"], ["c", "Conforme"]];
-  let acumulado = 0;
-  const arcos = ordem.map(([key]) => {
-    const val = counts[key] || 0;
-    if (val === 0) return "";
-    const comprimento = (val / total) * circ;
-    const arco = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${DISC_COLORS[key]}" stroke-width="24" stroke-dasharray="${comprimento} ${circ - comprimento}" stroke-dashoffset="${-acumulado}" transform="rotate(-90 ${cx} ${cy})"/>`;
-    acumulado += comprimento;
-    return arco;
-  }).join("");
-
-  const legenda = ordem.map(([key, label]) => {
-    const val = counts[key] || 0;
-    const pct = Math.round((val / total) * 100);
-    return `
-      <div style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink-muted);">
-        <span style="width:10px;height:10px;border-radius:3px;background:${DISC_COLORS[key]};display:inline-block;flex-shrink:0;"></span>
-        <span>${label}: <strong style="color:var(--ink-strong)">${val}</strong> <span style="color:var(--ink-muted)">(${pct}%)</span></span>
-      </div>
-    `;
-  }).join("");
-
-  return `
-    <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;justify-content:center;">
-      <svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
-        ${arcos}
-        <text x="${cx}" y="${cy - 3}" text-anchor="middle" font-size="26" font-weight="900" fill="#0B1220">${total}</text>
-        <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="9" font-weight="700" fill="#3A4759" letter-spacing="1">PESSOAS</text>
-      </svg>
-      <div style="display:flex;flex-direction:column;gap:8px;">${legenda}</div>
-    </div>
-  `;
-}
-
-// Mapa de Talentos: cada colaborador(a) plotado por ritmo (eixo Y: rápido/
-// assertivo D+I no topo × cauteloso/reflexivo S+C embaixo) e foco (eixo X:
-// tarefa D+C à esquerda × pessoas I+S à direita) — os 4 quadrantes resultam
-// exatamente nas 4 letras do DISC. Clicar num ponto abre o perfil completo.
-function gerarSvgMapaTalentos(pessoas, size = 360) {
-  if (!pessoas.length) {
-    return `<div class="rh-empty-state"><svg class="ico-svg" aria-hidden="true"><use href="#ico-map-location-dot"></use></svg><br>Sem perfis cadastrados ainda.</div>`;
-  }
-  const pad = 26;
-  const area = size - pad * 2;
-  const meio = area / 2;
-  const cx = size / 2, cy = size / 2;
-
-  const quadrantes = [
-    { x: pad, y: pad, cor: DISC_COLORS.d, letra: "D" },
-    { x: pad + meio, y: pad, cor: DISC_COLORS.i, letra: "I" },
-    { x: pad + meio, y: pad + meio, cor: DISC_COLORS.s, letra: "S" },
-    { x: pad, y: pad + meio, cor: DISC_COLORS.c, letra: "C" }
-  ];
-  const fundos = quadrantes.map(q => `<rect x="${q.x}" y="${q.y}" width="${meio}" height="${meio}" fill="${q.cor}14"/>`).join("");
-  const letrasQuadrante = quadrantes.map(q =>
-    `<text x="${q.x + meio / 2}" y="${q.y + meio / 2}" text-anchor="middle" dominant-baseline="middle" font-size="42" font-weight="900" fill="${q.cor}33">${q.letra}</text>`
-  ).join("");
-
-  const eixos = `
-    <line x1="${pad}" y1="${cy}" x2="${size - pad}" y2="${cy}" stroke="#C7CEDC" stroke-width="1"/>
-    <line x1="${cx}" y1="${pad}" x2="${cx}" y2="${size - pad}" stroke="#C7CEDC" stroke-width="1"/>
-  `;
-
-  const rotulosExtremos = `
-    <text x="${pad}" y="${cy - 8}" font-size="9" font-weight="800" fill="#3A4759">◀ Foco em Tarefa</text>
-    <text x="${size - pad}" y="${cy - 8}" text-anchor="end" font-size="9" font-weight="800" fill="#3A4759">Foco em Pessoas ▶</text>
-    <text x="${cx}" y="${pad + 12}" text-anchor="middle" font-size="9" font-weight="800" fill="#3A4759">▲ Ritmo Rápido/Assertivo</text>
-    <text x="${cx}" y="${size - pad - 3}" text-anchor="middle" font-size="9" font-weight="800" fill="#3A4759">Ritmo Cauteloso/Reflexivo ▼</text>
-  `;
-
-  // Distribui pontos que caem muito próximos (mesmo perfil arredondado) num
-  // pequeno leque, pra não ficarem um em cima do outro e sumirem.
-  const posicoesUsadas = [];
-  const pontos = pessoas.map(p => {
-    const diffX = (p.i + p.s) - (p.d + p.c);
-    const diffY = (p.d + p.i) - (p.s + p.c);
-    const xNorm = (diffX + 200) / 400;
-    const yNorm = (diffY + 200) / 400;
-    let px = pad + xNorm * area;
-    let py = pad + (1 - yNorm) * area;
-
-    const colisao = posicoesUsadas.find(pos => Math.hypot(pos.px - px, pos.py - py) < 14);
-    if (colisao) {
-      colisao.n = (colisao.n || 1) + 1;
-      const ang = colisao.n * 2.4;
-      px += Math.cos(ang) * 10;
-      py += Math.sin(ang) * 10;
-    } else {
-      posicoesUsadas.push({ px, py, n: 1 });
-    }
-
-    const cor = DISC_COLORS[p.dominante] || "#94A3B8";
-    return `<circle class="rh-talent-dot" cx="${px}" cy="${py}" r="7" fill="${cor}" stroke="#F3F5F9" stroke-width="2" data-nome="${p.nome.replace(/"/g, '&quot;')}"><title>${p.nome} — ${DISC_LABELS[p.dominante] || "Equilibrado"} (D${p.d} I${p.i} S${p.s} C${p.c})</title></circle>`;
-  }).join("");
-
-  return `
-    <svg viewBox="0 0 ${size} ${size}" width="100%" height="${size}" style="max-width:${size}px;display:block;margin:0 auto;" id="rh-talentos-svg">
-      <rect x="0" y="0" width="${size}" height="${size}" rx="14" fill="#EDF1F7"/>
-      ${fundos}
-      ${letrasQuadrante}
-      ${eixos}
-      ${rotulosExtremos}
-      ${pontos}
-    </svg>
-  `;
-}
-
-const DISC_PROFILES_KEY = "cacaushow_disc_profiles_v1";
-
-const DEFAULT_DISC_PROFILES = {
-  "Bruno": { userName: "Bruno", d: 85, i: 70, s: 40, c: 60, perfilPredominante: "Dominante", dataAtualizacao: "2026-07-22" },
-  "Isabella": { userName: "Isabella", d: 60, i: 80, s: 65, c: 75, perfilPredominante: "Influenciador", dataAtualizacao: "2026-07-22" },
-  "Alexandra": { userName: "Alexandra", d: 50, i: 75, s: 70, c: 80, perfilPredominante: "Conforme", dataAtualizacao: "2026-07-22" }
-};
-
-function loadDiscProfiles() {
-  const saved = localStorage.getItem(DISC_PROFILES_KEY);
-  if (!saved) return DEFAULT_DISC_PROFILES;
-  try {
-    return JSON.parse(saved);
-  } catch (e) {
-    return DEFAULT_DISC_PROFILES;
-  }
-}
-
-function saveDiscProfiles(profiles) {
-  localStorage.setItem(DISC_PROFILES_KEY, JSON.stringify(profiles));
-  if (API_ONLINE) {
-    salvarConfigAPI("disc_profiles_config", JSON.stringify(profiles)).catch(err => console.error("Erro ao salvar DISC na API:", err));
-  }
-}
-
-function obterListaColaboradores() {
-  if (Array.isArray(USERS) && USERS.length > 0) {
-    return USERS;
-  }
-  return [
-    { nome: "Alexandra", role: "consultora_dashboard" },
-    { nome: "Bruno", role: "owner" },
-    { nome: "Isabella", role: "owner" }
-  ];
-}
-
-function renderRhModulo() {
-  if (!currentUser || currentUser.role !== "owner") {
-    showToast("Acesso restrito ao perfil Owner.", "erro");
-    return;
-  }
-
-  const profiles = loadDiscProfiles();
-  const colabs = obterListaColaboradores();
-
-  // Preencher dropdown de seleção de colaboradores para o upload (apenas colaboradores ativos no RH)
-  const selectUpload = document.getElementById("disc-upload-user-select");
-  if (selectUpload) {
-    const valorAtual = selectUpload.value;
-    selectUpload.innerHTML = '<option value="">Detecção Automática ou Escolher Colaborador...</option>';
-    colabs.filter(c => !(profiles[c.nome] && profiles[c.nome].excludedFromRh)).forEach(c => {
-      const opt = document.createElement("option");
-      opt.value = c.nome;
-      opt.textContent = `${c.nome} (${c.role === 'owner' ? 'Owner' : c.role === 'consultora_dashboard' ? 'Líder Operacional' : 'Consultor(a)'})`;
-      selectUpload.appendChild(opt);
-    });
-    if (valorAtual) selectUpload.value = valorAtual;
-  }
-
-  renderRhTable();
-  renderRhDashboard();
-  renderRhInsights();
-}
-
-function getStoreForColab(nome) {
-  const profiles = loadDiscProfiles();
-  if (profiles[nome] && profiles[nome].store) {
-    return profiles[nome].store;
-  }
-  if (nome === "Bruno" || nome === "Isabella") return "all";
-  if (nome === "Alexandra") return "9201";
-  return "9175";
-}
-
-function renderRhTable() {
-  const profiles = loadDiscProfiles();
-  const filterStore = document.getElementById("rh-store-filter")?.value || "all";
-  const tbody = document.getElementById("rh-disc-table-body");
-  if (!tbody) return;
-
-  const colabs = obterListaColaboradores();
-  let count = 0;
-  tbody.innerHTML = "";
-
-  colabs.forEach(c => {
-    const prof = profiles[c.nome] || { d: 25, i: 25, s: 25, c: 25, perfilPredominante: "Equilibrado" };
-    if (prof.excludedFromRh) return; // Ocultar do Módulo RH
-
-    const store = getStoreForColab(c.nome);
-    if (filterStore !== "all" && store !== "all" && store !== filterStore) {
-      return;
-    }
-
-    count++;
-    
-    let badgeClass = "disc-badge-c";
-    if (prof.perfilPredominante === "Dominante") badgeClass = "disc-badge-d";
-    else if (prof.perfilPredominante === "Influenciador") badgeClass = "disc-badge-i";
-    else if (prof.perfilPredominante === "Estável") badgeClass = "disc-badge-s";
-
-    const tr = document.createElement("tr");
-    tr.className = "hover:bg-surface-hover transition";
-    tr.innerHTML = `
-      <td class="py-3 px-4 font-bold text-ink-strong flex items-center gap-2">
-        <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-user-circle"></use></svg> ${c.nome}
-      </td>
-      <td class="py-3 px-4">
-        <select class="rh-colab-store-select bg-surface-1 text-ink-strong border border-subtle rounded px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-accent cursor-pointer" data-user="${c.nome}">
-          <option value="all" ${store === 'all' ? 'selected' : ''}>Todas as Lojas (Geral)</option>
-          <optgroup label="Cacau Show">
-            <option value="9175" ${store === '9175' ? 'selected' : ''}>🟣 9175 - Marambaia</option>
-            <option value="9201" ${store === '9201' ? 'selected' : ''}>🟢 9201 - Mário Covas</option>
-            <option value="4304" ${store === '4304' ? 'selected' : ''}>🔵 4304 - Icoaraci</option>
-          </optgroup>
-          <optgroup label="Faça Amigos">
-            <option value="fa-parque" ${store === 'fa-parque' ? 'selected' : ''}>🔴 FaçaAmigos Circuito</option>
-            <option value="fa-playground" ${store === 'fa-playground' ? 'selected' : ''}>🟡 Faça Amigos - Playground</option>
-            <option value="fa-grao-para" ${store === 'fa-grao-para' ? 'selected' : ''}>🟤 Faça Amigos - Grão-Pará</option>
-          </optgroup>
-        </select>
-      </td>
-      <td class="py-3 px-4 text-center">
-        <span class="disc-badge ${badgeClass}">${prof.perfilPredominante}</span>
-      </td>
-      <td class="py-3 px-4 text-center font-mono font-bold text-danger">${prof.d}%</td>
-      <td class="py-3 px-4 text-center font-mono font-bold text-warning">${prof.i}%</td>
-      <td class="py-3 px-4 text-center font-mono font-bold text-success">${prof.s}%</td>
-      <td class="py-3 px-4 text-center font-mono font-bold text-info">${prof.c}%</td>
-      <td class="py-3 px-4 text-right flex items-center justify-end gap-1.5">
-        <a href="https://api.whatsapp.com/send?text=Voc%C3%AA%20foi%20convidado%20para%20preencher%20o%20seu%20invent%C3%A1rio%20comportamental,%20%C3%A9%20s%C3%B3%20clicar%20no%20link%20a%20seguir:%20https://disc.etalent.com.br/grpqlPC5VYC50_7gFdn8f5W9w" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-success-soft hover:bg-success-hover border border-success text-success text-[10px] font-bold inline-flex items-center gap-1" title="Enviar convite via WhatsApp">
-          <svg class="ico-svg" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> Convidar
-        </a>
-        <button class="px-2 py-1 rounded bg-surface-1 hover:bg-surface-hover border border-subtle text-ink text-[10px] font-bold btn-ver-perfil-disc" data-user="${c.nome}" title="Ver radar e aptidão comercial">
-          <svg class="ico-svg" aria-hidden="true"><use href="#ico-chart-simple"></use></svg> Perfil
-        </button>
-        <button class="px-2 py-1 rounded bg-info-soft hover:bg-info-hover border border-info text-info text-[10px] font-bold btn-edit-disc" data-user="${c.nome}" title="Ajustar valores DISC">
-          <svg class="ico-svg" aria-hidden="true"><use href="#ico-pen"></use></svg> Ajustar
-        </button>
-        <button class="px-2 py-1 rounded bg-danger-soft hover:bg-danger-hover border border-danger text-danger text-[10px] font-bold btn-remove-rh-disc" data-user="${c.nome}" title="Desconsiderar colaborador do RH">
-          <svg class="ico-svg" aria-hidden="true"><use href="#ico-trash-can"></use></svg>
-        </button>
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
-
-  const countBadge = document.getElementById("rh-colab-count-badge");
-  if (countBadge) countBadge.textContent = `${count} colaborador(es)`;
-
-  // Opção de Restaurar Colaboradores Excluídos
-  const excludedColabs = colabs.filter(c => profiles[c.nome] && profiles[c.nome].excludedFromRh);
-  const containerRestaurar = document.getElementById("rh-restore-container");
-  if (containerRestaurar) {
-    if (excludedColabs.length > 0) {
-      containerRestaurar.innerHTML = `
-        <button id="btn-restore-rh-colab" class="px-2.5 py-1 rounded-lg bg-info-soft hover:bg-info-hover border border-info text-info text-xs font-bold transition">
-          <svg class="ico-svg" aria-hidden="true"><use href="#ico-rotate-left"></use></svg> Restaurar Removidos (${excludedColabs.length})
-        </button>
-      `;
-      containerRestaurar.classList.remove("hidden");
-      document.getElementById("btn-restore-rh-colab").addEventListener("click", async () => {
-        const nomesExcluidos = excludedColabs.map(c => c.nome).join(", ");
-        const selected = prompt(`Qual colaborador deseja restaurar no Módulo RH?\nOcultos no RH: ${nomesExcluidos}`, excludedColabs[0].nome);
-        if (!selected) return;
-        const target = excludedColabs.find(c => c.nome.toLowerCase() === selected.trim().toLowerCase());
-        if (target) {
-          profiles[target.nome].excludedFromRh = false;
-          saveDiscProfiles(profiles);
-          showToast(`${target.nome} restaurado(a) no Módulo RH!`, "sucesso");
-          renderRhModulo();
-        } else {
-          showToast("Colaborador não encontrado na lista de removidos.", "erro");
-        }
-      });
-    } else {
-      containerRestaurar.innerHTML = "";
-      containerRestaurar.classList.add("hidden");
-    }
-  }
-
-  // Listeners para trocar a loja do colaborador
-  document.querySelectorAll(".rh-colab-store-select").forEach(select => {
-    select.addEventListener("change", (e) => {
-      const userName = e.target.dataset.user;
-      const newStore = e.target.value;
-      const profiles = loadDiscProfiles();
-      if (!profiles[userName]) {
-        profiles[userName] = { userName, d: 25, i: 25, s: 25, c: 25, perfilPredominante: "Equilibrado", dataAtualizacao: new Date().toISOString().split("T")[0] };
-      }
-      profiles[userName].store = newStore;
-      saveDiscProfiles(profiles);
-      showToast(`Unidade/Loja de ${userName} atualizada!`, "sucesso");
-      renderRhModulo();
-    });
-  });
-
-  // Event Listeners para botões de ajuste manual
-  document.querySelectorAll(".btn-edit-disc").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const u = btn.dataset.user;
-      abrirModalEditDisc(u);
-    });
-  });
-
-  // Event Listeners para abrir o perfil individual (radar + aptidão comercial)
-  document.querySelectorAll(".btn-ver-perfil-disc").forEach(btn => {
-    btn.addEventListener("click", () => abrirPerfilIndividualRh(btn.dataset.user));
-  });
-
-  // Event Listeners para remoção do Módulo RH
-  document.querySelectorAll(".btn-remove-rh-disc").forEach(btn => {
-    btn.addEventListener("click", async () => {
-      const userName = btn.dataset.user;
-      const confirmRemove = await showConfirm(
-        `Tem certeza que deseja desconsiderar ${userName} do Módulo RH? Isso removerá o perfil apenas dos relatórios de RH, sem afetar o cadastro geral ou registros de caixa do sistema.`,
-        { title: "Remover Perfil do RH", icon: "⚠️", confirmBtnText: "Sim, remover", confirmBtnClass: "btn-danger" }
-      );
-      if (!confirmRemove) return;
-
-      const profiles = loadDiscProfiles();
-      if (!profiles[userName]) profiles[userName] = {};
-      profiles[userName].excludedFromRh = true;
-      saveDiscProfiles(profiles);
-
-      showToast(`${userName} desconsiderado(a) do Módulo RH.`, "sucesso");
-      renderRhModulo();
-    });
-  });
-}
-
-const RH_STORE_TITULOS = {
-  "all": "Geral (Todas as Unidades)",
-  "9175": "Loja 9175 — 🟣 Marambaia",
-  "9201": "Loja 9201 — 🟢 Mário Covas",
-  "4304": "Loja 4304 — 🔵 Icoaraci",
-  "fa-parque": "FaçaAmigos — 🔴 Parque Circuito",
-  "fa-playground": "FaçaAmigos — 🟡 Playground",
-  "fa-grao-para": "FaçaAmigos — 🟤 Grão-Pará"
-};
-
-// Funil único de leitura dos dados pro Dashboard/Insights/Mapa de Talentos —
-// aplica o mesmo filtro de loja e exclusão que a tabela usa, então tudo que
-// consome essa lista fica automaticamente sincronizado quando um perfil é
-// adicionado/editado/removido (todo caminho de escrita chama renderRhModulo()
-// no final, que rechama renderRhDashboard()/renderRhInsights()).
-function obterPessoasFiltradasRh() {
-  const profiles = loadDiscProfiles();
-  const filterStore = document.getElementById("rh-store-filter")?.value || "all";
-  const colabs = obterListaColaboradores();
-  const letraPorPerfil = { "Dominante": "d", "Influenciador": "i", "Estável": "s", "Conforme": "c" };
-
-  return colabs.reduce((acc, c) => {
-    const prof = profiles[c.nome];
-    if (prof && prof.excludedFromRh) return acc;
-
-    const store = getStoreForColab(c.nome);
-    if (filterStore !== "all" && store !== "all" && store !== filterStore) return acc;
-
-    const d = prof ? (prof.d || 0) : 25;
-    const i = prof ? (prof.i || 0) : 25;
-    const s = prof ? (prof.s || 0) : 25;
-    const cVal = prof ? (prof.c || 0) : 25;
-    const perfilPredominante = prof ? prof.perfilPredominante : "Equilibrado";
-
-    acc.push({
-      nome: c.nome,
-      d, i, s, c: cVal,
-      perfilPredominante,
-      dominante: letraPorPerfil[perfilPredominante] || null,
-      store,
-      temLaudo: !!prof && prof.dataAtualizacao !== undefined
-    });
-    return acc;
-  }, []);
-}
-
-function renderRhDashboard() {
-  const pessoas = obterPessoasFiltradasRh();
-  const total = pessoas.length;
-
-  const somaD = pessoas.reduce((s, p) => s + p.d, 0);
-  const somaI = pessoas.reduce((s, p) => s + p.i, 0);
-  const somaS = pessoas.reduce((s, p) => s + p.s, 0);
-  const somaC = pessoas.reduce((s, p) => s + p.c, 0);
-  const avgD = total ? Math.round(somaD / total) : 0;
-  const avgI = total ? Math.round(somaI / total) : 0;
-  const avgS = total ? Math.round(somaS / total) : 0;
-  const avgC = total ? Math.round(somaC / total) : 0;
-
-  const elD = document.getElementById("stat-disc-d");
-  const elI = document.getElementById("stat-disc-i");
-  const elS = document.getElementById("stat-disc-s");
-  const elC = document.getElementById("stat-disc-c");
-  if (elD) elD.textContent = `${avgD}%`;
-  if (elI) elI.textContent = `${avgI}%`;
-  if (elS) elS.textContent = `${avgS}%`;
-  if (elC) elC.textContent = `${avgC}%`;
-
-  // Gráfico Azimutal — perfil médio da seleção atual
-  const radarContainer = document.getElementById("rh-radar-container");
-  if (radarContainer) {
-    radarContainer.innerHTML = total
-      ? gerarSvgRadarDisc({ d: avgD, i: avgI, s: avgS, c: avgC })
-      : `<div class="rh-empty-state"><svg class="ico-svg" aria-hidden="true"><use href="#ico-inbox"></use></svg><br>Sem perfis cadastrados ainda.</div>`;
-  }
-
-  // Distribuição de perfis predominantes
-  const distContainer = document.getElementById("rh-distribuicao-container");
-  if (distContainer) {
-    const counts = { d: 0, i: 0, s: 0, c: 0 };
-    pessoas.forEach(p => { if (p.dominante) counts[p.dominante]++; });
-    distContainer.innerHTML = gerarSvgDistribuicaoDisc(counts);
-  }
-
-  // Mapa de Talentos
-  const talentosContainer = document.getElementById("rh-talentos-container");
-  if (talentosContainer) {
-    talentosContainer.innerHTML = gerarSvgMapaTalentos(pessoas);
-    talentosContainer.querySelectorAll(".rh-talent-dot").forEach(dot => {
-      dot.addEventListener("click", () => abrirPerfilIndividualRh(dot.dataset.nome));
-    });
-  }
-
-  // Ranking de Aptidão Comercial
-  const rankingContainer = document.getElementById("rh-ranking-vendas-container");
-  if (rankingContainer) {
-    if (!total) {
-      rankingContainer.innerHTML = `<div class="rh-empty-state"><svg class="ico-svg" aria-hidden="true"><use href="#ico-inbox"></use></svg><br>Sem perfis cadastrados ainda.</div>`;
-    } else {
-      const ranking = pessoas
-        .map(p => ({ ...p, aptidao: calcularAptidaoVendas(p) }))
-        .sort((a, b) => b.aptidao.score - a.aptidao.score);
-
-      rankingContainer.innerHTML = ranking.map((p, idx) => `
-        <div class="rh-ranking-row" style="display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;background:var(--surface-2);cursor:pointer;" data-nome="${p.nome.replace(/"/g, '&quot;')}">
-          <span style="width:20px;text-align:center;font-size:11px;font-weight:800;color:var(--ink-muted);">${idx + 1}º</span>
-          <span style="width:28px;height:28px;border-radius:50%;background:var(--surface-3);border:1.5px solid ${DISC_COLORS[p.dominante] || 'var(--edge-strong)'};display:flex;align-items:center;justify-content:center;color:${DISC_INK[p.dominante] || 'var(--ink)'};font-weight:800;font-size:11px;flex-shrink:0;">${(p.dominante || '?').toUpperCase()}</span>
-          <span style="flex:1;min-width:0;font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.nome}</span>
-          <div style="flex:2;min-width:60px;">
-            <div style="width:100%;background:var(--surface-4);border-radius:999px;height:8px;overflow:hidden;">
-              <div style="width:${p.aptidao.score}%;height:100%;background:${p.aptidao.nivel === 'alto' ? '#047857' : p.aptidao.nivel === 'moderado' ? '#B45309' : '#78869E'};border-radius:999px;"></div>
-            </div>
-          </div>
-          <span class="rh-sales-badge rh-sales-badge-${p.aptidao.nivel}">${p.aptidao.score}%</span>
-        </div>
-      `).join("");
-
-      rankingContainer.querySelectorAll(".rh-ranking-row").forEach(row => {
-        row.addEventListener("click", () => abrirPerfilIndividualRh(row.dataset.nome));
-      });
-    }
-  }
-}
-
-// Gera texto de insight variando com os números reais da seleção atual —
-// nada aqui é hardcoded, tudo recalcula a cada chamada (loja filtrada, novo
-// perfil importado, edição manual etc.), porque renderRhModulo() sempre
-// rechama esta função depois de qualquer escrita nos dados.
-function renderRhInsights() {
-  const container = document.getElementById("rh-insights-container");
-  if (!container) return;
-
-  const filterStore = document.getElementById("rh-store-filter")?.value || "all";
-  const storeTitle = RH_STORE_TITULOS[filterStore] || "Seleção Atual";
-  const pessoas = obterPessoasFiltradasRh();
-  const total = pessoas.length;
-
-  if (!total) {
-    container.innerHTML = `
-      <div class="glass-card p-6 rounded-2xl border border-subtle bg-surface-2 md:col-span-3 text-center">
-        <svg class="ico-svg text-2xl text-info mb-2" aria-hidden="true"><use href="#ico-user-plus"></use></svg>
-        <p class="text-xs text-ink-muted">Nenhum colaborador com perfil DISC nesta seleção ainda. Importe um laudo em PDF ou envie o convite por WhatsApp na aba "Perfis &amp; Upload" para começar a ver os insights aqui.</p>
-      </div>
-    `;
-    return;
-  }
-
-  const somaD = pessoas.reduce((s, p) => s + p.d, 0);
-  const somaI = pessoas.reduce((s, p) => s + p.i, 0);
-  const somaS = pessoas.reduce((s, p) => s + p.s, 0);
-  const somaC = pessoas.reduce((s, p) => s + p.c, 0);
-  const medias = { d: somaD / total, i: somaI / total, s: somaS / total, c: somaC / total };
-
-  const counts = { d: 0, i: 0, s: 0, c: 0 };
-  pessoas.forEach(p => { if (p.dominante) counts[p.dominante]++; });
-
-  const letraMaisComum = Object.keys(counts).reduce((a, b) => counts[b] > counts[a] ? b : a, "d");
-  const letraMenosComum = Object.keys(medias).reduce((a, b) => medias[b] < medias[a] ? b : a, "d");
-
-  const ranking = pessoas.map(p => ({ ...p, aptidao: calcularAptidaoVendas(p) })).sort((a, b) => b.aptidao.score - a.aptidao.score);
-  const mediaAptidao = Math.round(ranking.reduce((s, p) => s + p.aptidao.score, 0) / total);
-  const topVendas = ranking[0];
-  const precisaCoaching = ranking.filter(p => p.aptidao.nivel === "baixo");
-
-  // --- Card 1: Diagnóstico de Composição ---
-  const cardDiagnostico = `
-    <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 space-y-3">
-      <div class="flex items-center gap-2 font-bold text-sm" style="color:${DISC_INK[letraMaisComum]}">
-        <svg class="ico-svg text-base" aria-hidden="true"><use href="#ico-bullseye"></use></svg> Diagnóstico de Composição
-      </div>
-      <div class="text-xs text-ink font-bold">${storeTitle} · ${total} pessoa${total > 1 ? "s" : ""}</div>
-      <p class="text-xs text-ink-muted leading-relaxed">
-        O traço predominante da equipe é <strong style="color:${DISC_INK[letraMaisComum]}">${DISC_LABELS[letraMaisComum]} (${letraMaisComum.toUpperCase()})</strong>,
-        presente em ${counts[letraMaisComum]} de ${total} pessoa${total > 1 ? "s" : ""}. A média geral é
-        D ${Math.round(medias.d)}% · I ${Math.round(medias.i)}% · S ${Math.round(medias.s)}% · C ${Math.round(medias.c)}%.
-      </p>
-      <div class="p-2.5 rounded-lg bg-success-soft border border-success text-success text-[11px]">
-        <svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-check"></use></svg> <strong>Ponto forte:</strong> equipe com perfil predominante bem definido facilita treinamentos direcionados em vez de genéricos.
-      </div>
-    </div>
-  `;
-
-  // --- Card 2: Lacuna / oportunidade de contratação ---
-  const cardLacuna = `
-    <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 space-y-3">
-      <div class="flex items-center gap-2 font-bold text-sm" style="color:${DISC_INK[letraMenosComum]}">
-        <svg class="ico-svg text-base" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg> Lacuna de Perfil
-      </div>
-      <div class="text-xs text-ink font-bold">Traço menos presente: ${DISC_LABELS[letraMenosComum]} (${letraMenosComum.toUpperCase()})</div>
-      <p class="text-xs text-ink-muted leading-relaxed">
-        A média de <strong style="color:${DISC_INK[letraMenosComum]}">${DISC_LABELS[letraMenosComum]}</strong> é a mais baixa do grupo (${Math.round(medias[letraMenosComum])}%).
-        ${letraMenosComum === "d" ? "Times com pouco D tendem a demorar mais pra tomar decisão em horário de pico ou vitrine promocional." : ""}
-        ${letraMenosComum === "i" ? "Times com pouco I abordam menos o cliente de forma proativa, perdendo venda de adicionais." : ""}
-        ${letraMenosComum === "s" ? "Times com pouco S tendem a ter mais variação de humor/ritmo no atendimento ao longo do dia." : ""}
-        ${letraMenosComum === "c" ? "Times com pouco C tendem a ter mais divergência de caixa/inventário por falta de rigor em processo." : ""}
-      </p>
-      <div class="p-2.5 rounded-lg bg-warning-soft border border-warning text-warning text-[11px]">
-        <svg class="ico-svg" aria-hidden="true"><use href="#ico-lightbulb"></use></svg> <strong>Sugestão:</strong> priorize esse traço na próxima contratação, ou reforce com treinamento situacional quem já está na equipe.
-      </div>
-    </div>
-  `;
-
-  // --- Card 3: Prontidão comercial ---
-  const cardVendas = `
-    <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 space-y-3">
-      <div class="flex items-center gap-2 text-success font-bold text-sm">
-        <svg class="ico-svg text-base" aria-hidden="true"><use href="#ico-chart-line"></use></svg> Prontidão Comercial
-      </div>
-      <div class="text-xs text-ink font-bold">Aptidão comercial média: ${mediaAptidao}%</div>
-      <p class="text-xs text-ink-muted leading-relaxed">
-        ${topVendas ? `<strong style="color:${DISC_INK[topVendas.dominante] || 'var(--ink)'}">${topVendas.nome}</strong> lidera o ranking de aptidão comercial (${topVendas.aptidao.score}%) — considere pra referência de mentoria de venda de adicionais.` : ""}
-        ${precisaCoaching.length > 0 ? ` ${precisaCoaching.length} pessoa${precisaCoaching.length > 1 ? "s" : ""} com perfil mais voltado a suporte/backoffice do que abordagem comercial direta — pode ser melhor aproveitada em conferência, estoque ou apoio de caixa.` : " Toda a equipe atual tem algum grau de aptidão comercial pelo perfil DISC."}
-      </p>
-      <div class="p-2.5 rounded-lg bg-info-soft border border-info text-info text-[11px]">
-        <svg class="ico-svg" aria-hidden="true"><use href="#ico-award"></use></svg> <strong>Fit ideal p/ próxima vaga de vendas:</strong> priorize candidatas com <strong>I</strong> alto e <strong>D</strong> moderado — combinação associada a mais iniciativa comercial nesta heurística.
-      </div>
-    </div>
-  `;
-
-  const cards = [cardDiagnostico, cardLacuna, cardVendas];
-
-  // --- Card 4 (só aparece com "Todas as Lojas"): comparativo entre unidades ---
-  if (filterStore === "all") {
-    const porLoja = {};
-    pessoas.forEach(p => {
-      if (p.store === "all") return; // pessoas sem loja fixa (ex.: Owner) não entram no comparativo
-      if (!porLoja[p.store]) porLoja[p.store] = [];
-      porLoja[p.store].push(p);
-    });
-    const lojasComGente = Object.keys(porLoja).filter(k => porLoja[k].length > 0);
-
-    if (lojasComGente.length >= 2) {
-      const comparativo = lojasComGente.map(lojaKey => {
-        const grupo = porLoja[lojaKey];
-        const aptidoes = grupo.map(p => calcularAptidaoVendas(p).score);
-        const media = Math.round(aptidoes.reduce((a, b) => a + b, 0) / grupo.length);
-        return { lojaKey, media, qtd: grupo.length };
-      }).sort((a, b) => b.media - a.media);
-
-      const melhor = comparativo[0];
-      const pior = comparativo[comparativo.length - 1];
-
-      cards.push(`
-        <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 space-y-3 md:col-span-3">
-          <div class="flex items-center gap-2 text-info font-bold text-sm">
-            <svg class="ico-svg text-base" aria-hidden="true"><use href="#ico-store"></use></svg> Comparativo entre Unidades — Prontidão Comercial
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            ${comparativo.map(c => `
-              <div class="p-3 rounded-xl bg-surface-1 border border-subtle text-center">
-                <div class="text-[10px] text-ink-muted uppercase font-bold tracking-wide">${(RH_STORE_TITULOS[c.lojaKey] || c.lojaKey).replace(/^Loja \d+ — /, "").replace(/^FaçaAmigos — /, "FA · ")}</div>
-                <div class="text-xl font-black mt-1" style="color:${c.lojaKey === melhor.lojaKey ? '#0B5138' : c.lojaKey === pior.lojaKey ? '#7C2D12' : 'var(--ink)'}">${c.media}%</div>
-                <div class="text-[10px] text-accent">${c.qtd} pessoa${c.qtd > 1 ? "s" : ""}</div>
-              </div>
-            `).join("")}
-          </div>
-          <p class="text-xs text-ink-muted leading-relaxed">
-            <strong style="color:#0B5138">${RH_STORE_TITULOS[melhor.lojaKey] || melhor.lojaKey}</strong> tem a composição mais orientada a vendas (${melhor.media}%).
-            <strong style="color:#7C2D12">${RH_STORE_TITULOS[pior.lojaKey] || pior.lojaKey}</strong> é a que mais se beneficiaria de reforço em Influência/Dominância na equipe (${pior.media}%).
-          </p>
-        </div>
-      `);
-    }
-  }
-
-  container.innerHTML = cards.join("");
-}
-
-// Modal com o perfil individual completo (radar + aptidão comercial) —
-// aberto a partir de um clique no Mapa de Talentos ou no Ranking Comercial.
-function abrirPerfilIndividualRh(nome) {
-  const profiles = loadDiscProfiles();
-  const prof = profiles[nome] || { d: 25, i: 25, s: 25, c: 25, perfilPredominante: "Equilibrado" };
-  const aptidao = calcularAptidaoVendas(prof);
-  const letraPorPerfil = { "Dominante": "d", "Influenciador": "i", "Estável": "s", "Conforme": "c" };
-  const letra = letraPorPerfil[prof.perfilPredominante];
-  const cor = DISC_COLORS[letra] || "#4A5568";
-
-  const existente = document.getElementById("rh-perfil-modal-overlay");
-  if (existente) existente.remove();
-
-  const overlay = document.createElement("div");
-  overlay.id = "rh-perfil-modal-overlay";
-  overlay.className = "rh-perfil-modal-overlay";
-  overlay.innerHTML = `
-    <div class="rh-perfil-modal">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">
-        <div>
-          <h3 style="font-size:1rem;font-weight:800;color:var(--ink-strong);display:flex;align-items:center;gap:8px;">
-            <span style="width:34px;height:34px;border-radius:50%;background:${cor};display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex-shrink:0;">${(letra || "?").toUpperCase()}</span>
-            ${nome}
-          </h3>
-          <span class="disc-badge disc-badge-${letra || 'c'}" style="margin-top:6px;">${prof.perfilPredominante}</span>
-        </div>
-        <button id="rh-perfil-modal-fechar" style="background:var(--surface-3);border:none;color:var(--ink-muted);width:28px;height:28px;border-radius:50%;cursor:pointer;flex-shrink:0;">✕</button>
-      </div>
-      <div id="rh-perfil-modal-radar"></div>
-      <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--surface-2);display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:11px;color:var(--ink-muted);font-weight:700;">Aptidão Comercial (heurística DISC)</span>
-        <span class="rh-sales-badge rh-sales-badge-${aptidao.nivel}">${aptidao.label} · ${aptidao.score}%</span>
-      </div>
-      <p style="font-size:10.5px;color:var(--ink-muted);margin-top:10px;line-height:1.5;">
-        Estimativa com base no perfil DISC (peso maior pra Influência e Dominância, típico de vendas consultivas de varejo). Não substitui avaliação de desempenho real — use como apoio de leitura rápida.
-      </p>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-  document.getElementById("rh-perfil-modal-radar").innerHTML = gerarSvgRadarDisc({ d: prof.d, i: prof.i, s: prof.s, c: prof.c }, 220);
-
-  const fechar = () => overlay.remove();
-  document.getElementById("rh-perfil-modal-fechar").addEventListener("click", fechar);
-  overlay.addEventListener("click", (e) => { if (e.target === overlay) fechar(); });
-}
-
-// Modal de edição manual de DISC
-async function abrirModalEditDisc(userName) {
-  const profiles = loadDiscProfiles();
-  const prof = profiles[userName] || { d: 25, i: 25, s: 25, c: 25, perfilPredominante: "Dominante" };
-
-  const promptD = prompt(`Dominância (D) para ${userName} (%):`, prof.d);
-  if (promptD === null) return;
-  const promptI = prompt(`Influência (I) para ${userName} (%):`, prof.i);
-  if (promptI === null) return;
-  const promptS = prompt(`Estabilidade (S) para ${userName} (%):`, prof.s);
-  if (promptS === null) return;
-  const promptC = prompt(`Conformidade (C) para ${userName} (%):`, prof.c);
-  if (promptC === null) return;
-
-  const d = parseInt(promptD) || 0;
-  const i = parseInt(promptI) || 0;
-  const s = parseInt(promptS) || 0;
-  const c = parseInt(promptC) || 0;
-
-  let perfilPredominante = "Dominante";
-  let max = d;
-  if (i > max) { max = i; perfilPredominante = "Influenciador"; }
-  if (s > max) { max = s; perfilPredominante = "Estável"; }
-  if (c > max) { max = c; perfilPredominante = "Conforme"; }
-
-  profiles[userName] = {
-    userName,
-    d, i, s, c,
-    perfilPredominante,
-    dataAtualizacao: new Date().toISOString().split("T")[0]
-  };
-
-  saveDiscProfiles(profiles);
-  showToast(`Perfil DISC de ${userName} atualizado!`, "sucesso");
-  renderRhModulo();
-}
-
-// Processamento em lote ou individual de arquivos PDF DISC
-async function handleDiscPdfs(files, selectedUser) {
-  if (!files || files.length === 0) return;
-
-  if (!window.pdfjsLib) {
-    showToast("Biblioteca de PDF não carregada no navegador.", "erro");
-    return;
-  }
-
-  const containerInfo = document.getElementById("disc-file-info");
-  const progressBar = document.getElementById("disc-progress-bar");
-  const progressLabel = document.getElementById("disc-progress-label");
-
-  if (containerInfo) containerInfo.classList.remove("hidden");
-
-  const colabs = obterListaColaboradores();
-  const profiles = loadDiscProfiles();
-  let processados = 0;
-
-  for (let idx = 0; idx < files.length; idx++) {
-    const file = files[idx];
-    const pct = Math.round(((idx + 1) / files.length) * 100);
-    if (progressBar) progressBar.style.width = `${pct}%`;
-    if (progressLabel) progressLabel.textContent = `Processando arquivo ${idx + 1} de ${files.length}: ${file.name}`;
-
-    try {
-      const arrayBuffer = await file.arrayBuffer();
-      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-
-      let textContent = "";
-      for (let p = 1; p <= pdf.numPages; p++) {
-        const page = await pdf.getPage(p);
-        const content = await page.getTextContent();
-        const pageText = content.items.map(item => item.str).join(" ");
-        textContent += pageText + " ";
-      }
-
-      const textUpper = textContent.toUpperCase();
-      const fileNameUpper = file.name.toUpperCase();
-
-      // Extrair os valores DISC do texto do PDF
-      const { d, i, s, c, perfilPredominante } = extrairValoresDisc(textContent);
-
-
-      // Tentar identificar o colaborador pelo nome no texto do PDF ou no nome do arquivo
-      let targetUser = selectedUser;
-      if (!targetUser || files.length > 1) {
-        const colabEncontrado = colabs.find(c => {
-          const cNome = c.nome.toUpperCase();
-          return textUpper.includes(cNome) || fileNameUpper.includes(cNome);
-        });
-        if (colabEncontrado) targetUser = colabEncontrado.nome;
-      }
-
-      if (!targetUser) {
-        // Tentar extrair o nome do PDF ou do nome do arquivo
-        const nomeExtraido = extrairNomeDoPdf(textContent, file.name);
-        
-        // Chamar modal de cadastro e aguardar preenchimento
-        const dadosCadastro = await obterConfirmacaoCadastroDisc(nomeExtraido, d, i, s, c, perfilPredominante);
-        if (dadosCadastro) {
-          const { nome, unidade, perfil } = dadosCadastro;
-          
-          if (API_ONLINE) {
-            try {
-              const res = await fetch(`${API_BASE}/colaboradores`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ nome, role: perfil })
-              });
-              const data = await res.json();
-              if (data.error) {
-                showToast(`Erro ao cadastrar: ${data.error}`, "erro");
-                continue;
-              }
-              // Salvar PIN padrão 0000
-              await salvarPinAPI(nome, "0000");
-              pins[nome] = '****';
-              localStorage.setItem(PIN_KEY, JSON.stringify(pins));
-            } catch (err) {
-              showToast("Erro de comunicação ao salvar colaborador.", "erro");
-              continue;
-            }
-          } else {
-            const idx = USERS.findIndex(u => u.nome === nome);
-            if (idx >= 0) USERS[idx].role = perfil;
-            else USERS.push({ nome, role: perfil });
-            localStorage.setItem("cacaushow_users_cache", JSON.stringify(USERS));
-            pins[nome] = "0000";
-            localStorage.setItem(PIN_KEY, JSON.stringify(pins));
-          }
-          
-          targetUser = nome;
-          await carregarColaboradores();
-          await oferecerCadastroBiometriaColaborador(nome);
-
-          profiles[targetUser] = {
-            userName: targetUser,
-            d, i, s, c,
-            perfilPredominante,
-            store: unidade,
-            dataAtualizacao: new Date().toISOString().split("T")[0]
-          };
-          processados++;
-        } else {
-          console.warn(`Cadastro cancelado para o arquivo: ${file.name}`);
-          continue;
-        }
-      } else {
-        // Se já existe, mantém a loja existente
-        const lojaExistente = getStoreForColab(targetUser);
-        profiles[targetUser] = {
-          userName: targetUser,
-          d, i, s, c,
-          perfilPredominante,
-          store: lojaExistente,
-          dataAtualizacao: new Date().toISOString().split("T")[0]
-        };
-        processados++;
-      }
-    } catch (err) {
-      console.error(`Erro ao processar PDF ${file.name}:`, err);
-    }
-  }
-
-  saveDiscProfiles(profiles);
-
-  if (progressBar) progressBar.style.width = "100%";
-  if (progressLabel) progressLabel.textContent = "Concluído!";
-
-  setTimeout(() => {
-    if (containerInfo) containerInfo.classList.add("hidden");
-    if (processados > 0) {
-      showToast(`Sucesso! ${processados} laudo(s) DISC em PDF processado(s) e cadastrado(s)/salvo(s).`, "sucesso");
-      renderRhModulo();
-      renderizarColaboradores();
-    } else {
-      showToast("Nenhum laudo DISC foi associado.", "erro");
-    }
-  }, 600);
-}
-
-// Extrai nome do candidato/colaborador a partir do texto ou nome do arquivo
-function extrairNomeDoPdf(textContent, fileName) {
-  const textUpper = textContent.toUpperCase();
-  
-  const patterns = [
-    /NOME\s*DOS?\s*AVALIADOS?[:\s]+([A-ZÀ-Ú\s]{3,40})/i,
-    /NOME\s*[:\s]+([A-ZÀ-Ú\s]{3,40})/i,
-    /NOME\s*DO\s*CLIENTE[:\s]+([A-ZÀ-Ú\s]{3,40})/i,
-    /RELATÓRIO\s*DE[:\s]+([A-ZÀ-Ú\s]{3,40})/i,
-    /CANDIDATO\s*[:\s]+([A-ZÀ-Ú\s]{3,40})/i,
-    /COLABORADOR\s*[:\s]+([A-ZÀ-Ú\s]{3,40})/i,
-    /ANÁLISE\s*EXECUTIVA\s+([A-ZÀ-Ú\s]{3,40})/i,
-    /SUMÁRIO\s+([A-ZÀ-Ú\s]{3,40})/i,
-    /VISÃO\s*GERAL\s+([A-ZÀ-Ú\s]{3,40})/i
-  ];
-  
-  for (const regex of patterns) {
-    const match = textContent.match(regex);
-    if (match && match[1]) {
-      const nomeLimpo = match[1].replace(/\r?\n|\r/g, " ").trim();
-      const partes = nomeLimpo.split(/\s+/).filter(p => p.length > 1);
-      if (partes.length >= 2) {
-        return partes.slice(0, 3).map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(" ");
-      }
-    }
-  }
-
-  let cleanName = fileName.replace(/\.pdf$/i, "");
-  cleanName = cleanName.replace(/disc/gi, "");
-  cleanName = cleanName.replace(/[_\-+]/g, " ").trim();
-  const partesFile = cleanName.split(/\s+/).filter(p => p.length > 1);
-  if (partesFile.length >= 2) {
-    return partesFile.slice(0, 3).map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(" ");
-  }
-
-  return "";
-}
-
-// Extrai valores do perfil DISC (D, I, S, C e Perfil Predominante) a partir do texto do PDF
-function extrairValoresDisc(textContent) {
-  let d = 25, i = 25, s = 25, c = 25;
-  
-  // Tenta extrair a partir do Gráfico Resultante primeiro
-  let targetText = textContent;
-  const idxResultante = textContent.toLowerCase().indexOf("gráfico resultante");
-  if (idxResultante !== -1) {
-    targetText = textContent.substring(idxResultante);
-  } else {
-    // Se não achar Resultante, tenta Estrutural
-    const idxEstrutural = textContent.toLowerCase().indexOf("gráfico estrutural");
-    if (idxEstrutural !== -1) {
-      targetText = textContent.substring(idxEstrutural);
-    }
-  }
-
-  const dMatch = targetText.match(/(\d+)%\s*Dominância/i);
-  const iMatch = targetText.match(/(\d+)%\s*Influência/i);
-  const sMatch = targetText.match(/(\d+)%\s*Estabilidade/i);
-  const cMatch = targetText.match(/(\d+)%\s*Conformidade/i);
-
-  if (dMatch) d = parseInt(dMatch[1]);
-  if (iMatch) i = parseInt(iMatch[1]);
-  if (sMatch) s = parseInt(sMatch[1]);
-  if (cMatch) c = parseInt(cMatch[1]);
-
-  // Se algum não foi encontrado, tenta na string inteira como fallback
-  if (!dMatch && textContent.match(/(\d+)%\s*Dominância/i)) d = parseInt(textContent.match(/(\d+)%\s*Dominância/i)[1]);
-  if (!iMatch && textContent.match(/(\d+)%\s*Influência/i)) i = parseInt(textContent.match(/(\d+)%\s*Influência/i)[1]);
-  if (!sMatch && textContent.match(/(\d+)%\s*Estabilidade/i)) s = parseInt(textContent.match(/(\d+)%\s*Estabilidade/i)[1]);
-  if (!cMatch && textContent.match(/(\d+)%\s*Conformidade/i)) c = parseInt(textContent.match(/(\d+)%\s*Conformidade/i)[1]);
-
-  let perfilPredominante = "Dominante";
-  let max = d;
-  if (i > max) { max = i; perfilPredominante = "Influenciador"; }
-  if (s > max) { max = s; perfilPredominante = "Estável"; }
-  if (c > max) { max = c; perfilPredominante = "Conforme"; }
-
-  return { d, i, s, c, perfilPredominante };
-}
-
-
-// Abre o modal de cadastro via DISC e retorna os dados preenchidos ou null
-function obterConfirmacaoCadastroDisc(nomeDetectado, d, i, s, c, perfilPredominante) {
-  return new Promise(resolve => {
-    const modal = document.getElementById("modal-cadastro-disc");
-    if (!modal) {
-      resolve(null);
-      return;
-    }
-
-    document.getElementById("disc-colab-nome").value = nomeDetectado || "";
-    document.getElementById("disc-colab-unidade").value = "";
-    document.getElementById("disc-colab-perfil").value = "";
-    document.getElementById("disc-preview-d").textContent = d;
-    document.getElementById("disc-preview-i").textContent = i;
-    document.getElementById("disc-preview-s").textContent = s;
-    document.getElementById("disc-preview-c").textContent = c;
-    document.getElementById("disc-preview-predominante").textContent = perfilPredominante;
-
-    modal.classList.remove("hidden");
-
-    const btnConfirmar = document.getElementById("disc-cadastro-confirmar");
-    const btnCancelar = document.getElementById("disc-cadastro-cancelar");
-
-    btnConfirmar.onclick = () => {
-      const nome = document.getElementById("disc-colab-nome").value.trim();
-      const unidade = document.getElementById("disc-colab-unidade").value;
-      const perfil = document.getElementById("disc-colab-perfil").value;
-
-      if (!nome) {
-        showToast("Por favor, insira o nome do colaborador.", "erro");
-        return;
-      }
-      if (!unidade) {
-        showToast("Por favor, selecione a unidade/loja.", "erro");
-        return;
-      }
-      if (!perfil) {
-        showToast("Por favor, selecione o perfil de acesso.", "erro");
-        return;
-      }
-
-      modal.classList.add("hidden");
-      resolve({ nome, unidade, perfil });
-    };
-
-    btnCancelar.onclick = () => {
-      modal.classList.add("hidden");
-      resolve(null);
-    };
-  });
-}
-
-function inicializarRhListeners() {
-  // Filtro de Loja
-  const selectStoreFilter = document.getElementById("rh-store-filter");
-  if (selectStoreFilter) {
-    selectStoreFilter.addEventListener("change", () => {
-      renderRhModulo();
-    });
-  }
-
-  // Navegação de Sub-abas RH
-  const btnPerfis = document.getElementById("rh-subtab-btn-perfis");
-  const btnDashboard = document.getElementById("rh-subtab-btn-dashboard");
-  const btnInsights = document.getElementById("rh-subtab-btn-insights");
-
-  const panelPerfis = document.getElementById("rh-subtab-perfis");
-  const panelDashboard = document.getElementById("rh-subtab-dashboard");
-  const panelInsights = document.getElementById("rh-subtab-insights");
-
-  if (btnPerfis && btnDashboard && btnInsights) {
-    btnPerfis.addEventListener("click", () => {
-      btnPerfis.className = "rh-subtab-btn active px-3 py-1.5 rounded-lg text-xs font-bold transition bg-info-soft text-ink shadow";
-      btnDashboard.className = "rh-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-surface-2 text-ink-muted hover:text-ink-strong";
-      btnInsights.className = "rh-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-surface-2 text-ink-muted hover:text-ink-strong";
-
-      panelPerfis.classList.remove("hidden");
-      panelDashboard.classList.add("hidden");
-      panelInsights.classList.add("hidden");
-    });
-
-    btnDashboard.addEventListener("click", () => {
-      btnDashboard.className = "rh-subtab-btn active px-3 py-1.5 rounded-lg text-xs font-bold transition bg-info-soft text-ink shadow";
-      btnPerfis.className = "rh-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-surface-2 text-ink-muted hover:text-ink-strong";
-      btnInsights.className = "rh-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-surface-2 text-ink-muted hover:text-ink-strong";
-
-      panelDashboard.classList.remove("hidden");
-      panelPerfis.classList.add("hidden");
-      panelInsights.classList.add("hidden");
-      renderRhDashboard();
-    });
-
-    btnInsights.addEventListener("click", () => {
-      btnInsights.className = "rh-subtab-btn active px-3 py-1.5 rounded-lg text-xs font-bold transition bg-info-soft text-ink shadow";
-      btnPerfis.className = "rh-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-surface-2 text-ink-muted hover:text-ink-strong";
-      btnDashboard.className = "rh-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-surface-2 text-ink-muted hover:text-ink-strong";
-
-      panelInsights.classList.remove("hidden");
-      panelPerfis.classList.add("hidden");
-      panelDashboard.classList.add("hidden");
-      renderRhInsights();
-    });
-  }
-
-  // Upload PDF DISC Listener (Múltiplos ou Único)
-  const discFileInput = document.getElementById("disc-pdf-file");
-  const userSelect = document.getElementById("disc-upload-user-select");
-
-  if (discFileInput) {
-    discFileInput.addEventListener("change", (e) => {
-      const files = Array.from(e.target.files);
-      const userName = userSelect ? userSelect.value : "";
-      if (!files || files.length === 0) return;
-      handleDiscPdfs(files, userName);
-      discFileInput.value = "";
-    });
-  }
-}
 
 // ==========================================================================
 // MÓDULO DE CONTROLE DE PONTO PWA - CLT-COMPLIANT
@@ -12117,7 +10987,6 @@ function inicializarPontoDb() {
 function unidadeCadastroParaOperacaoPonto(codigo) {
   const mapa = {
     "9175": "Marambaia",
-    "9201": "Mário Covas",
     "4304": "Icoaraci"
   };
   return mapa[codigo] || null;
@@ -14749,7 +13618,6 @@ async function carregarRelatorioPontoOperacao(operacao) {
 // Só lojas Cacau Show: o Espelho de Ponto é exclusivo desse módulo.
 const UNIDADE_LABEL_TEXTO = {
   "9175": "9175 - Marambaia",
-  "9201": "9201 - Mário Covas",
   "4304": "4304 - Icoaraci",
   "all": "Todas as Lojas"
 };

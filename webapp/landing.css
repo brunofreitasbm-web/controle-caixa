@@ -546,86 +546,10 @@ nav a:hover {
   color: #fcd34d;
 }
 
-/* DISC Section Layout */
-.disc-layout {
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 4rem;
-  align-items: center;
-}
-
-.disc-interactive-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 24px;
-  padding: 2.5rem;
-  box-shadow: 0 15px 35px rgba(0,0,0,0.3);
-}
-
-.disc-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-top: 1.5rem;
-}
-
-.disc-box {
-  padding: 1.5rem;
-  border-radius: 16px;
-  border: 1px solid rgba(255,255,255,0.05);
-  cursor: pointer;
-  transition: var(--transition);
-}
-
-.disc-box:hover {
-  transform: scale(1.02);
-}
-
-.disc-d { background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.2); }
-.disc-i { background: rgba(59, 130, 246, 0.08); border-color: rgba(59, 130, 246, 0.2); }
-.disc-s { background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.2); }
-.disc-c { background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.2); }
-
-.disc-d.active { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.6); }
-.disc-i.active { background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.6); }
-.disc-s.active { background: rgba(34, 197, 94, 0.2); border-color: rgba(34, 197, 94, 0.6); }
-.disc-c.active { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.6); }
-
-.disc-title-letter {
-  font-size: 1.8rem;
-  font-weight: 800;
-  margin-bottom: 0.25rem;
-}
-
-.disc-d .disc-title-letter { color: #f87171; }
-.disc-i .disc-title-letter { color: #60a5fa; }
-.disc-s .disc-title-letter { color: #4ade80; }
-.disc-c .disc-title-letter { color: #fbbf24; }
-
-.disc-box-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  margin-bottom: 0.5rem;
-}
-
-.disc-box-desc {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.disc-result-panel {
-  margin-top: 1.5rem;
-  padding: 1.2rem;
-  background: rgba(0,0,0,0.2);
-  border-radius: 12px;
-  font-size: 0.9rem;
-  border-left: 3px solid var(--primary);
-}
-
 /* Testimonials */
 .testimonials-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 2rem;
 }
 
@@ -1041,7 +965,7 @@ footer {
 
 /* Responsive Media Queries */
 @media (max-width: 1024px) {
-  .hero-grid, .comparison-grid, .disc-layout, .sim-grid {
+  .hero-grid, .comparison-grid, .sim-grid {
     grid-template-columns: 1fr;
     gap: 3rem;
   }

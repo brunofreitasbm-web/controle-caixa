@@ -106,7 +106,7 @@ test('GET /colaboradores: CPF e telefone só para owner; salvar sem eles não ap
   assert.equal('cpf' in (await api('GET', '/colaboradores', undefined, tokOutro)).body.find((c) => c.nome === 'UFCons'), false);
   assert.equal((await api('GET', '/colaboradores', undefined, tokOwner)).body.find((c) => c.nome === 'UFCons').cpf, '123.456.789-00');
 
-  // Importação de DISC manda só { nome, role }: não pode zerar os dados da pessoa.
+  // Atualização parcial manda só { nome, role }: não pode zerar os dados da pessoa.
   assert.equal((await api('POST', '/colaboradores', { nome: 'UFCons', role: 'consultora' }, tokOwner)).status, 200);
   const c = await get("SELECT cpf, telefone, unidade FROM colaboradores WHERE nome = 'UFCons'");
   assert.deepEqual([c.cpf, c.telefone, c.unidade], ['123.456.789-00', '91999990000', '9175']);
