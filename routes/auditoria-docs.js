@@ -13,7 +13,6 @@ const router = express.Router();
 const { dbGetAsync, dbAllAsync, dbRunAsync, normalizeRow } = require('../config/database');
 const { registrarLog } = require('../config/logger');
 const requireOwner = require('./middleware/requireOwner');
-const { sugerirVencimento } = require('../services/ia-doc-vencimento');
 const { publish } = require('../config/realtime');
 const { validarDataUrl } = require('../config/data-url');
 
@@ -153,17 +152,6 @@ router.post('/', async (req, res) => {
 
     let dataVencimento = r.dataVencimento || null;
     let vencimentoSugeridoIA = 0;
-
-    if (!dataVencimento) {
-      const decodificado = decodificarDataUrl(r.conteudo);
-      if (decodificado && decodificado.mimeType === 'application/pdf') {
-        const sugestao = await sugerirVencimento(decodificado.buffer);
-        if (sugestao) {
-          dataVencimento = sugestao;
-          vencimentoSugeridoIA = 1;
-        }
-      }
-    }
 
     const agora = new Date().toISOString();
     await dbRunAsync(

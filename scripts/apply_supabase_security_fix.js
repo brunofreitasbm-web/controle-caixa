@@ -31,7 +31,6 @@ async function applyMigration() {
     console.log('\n--- Verificando status do RLS nas 8 tabelas ---');
     const tables = [
       'solicitacoes_retirada',
-      'pos_visita_indicadores',
       'fluxo_caixa_mensal',
       'fluxo_caixa_campanha',
       'fluxo_caixa_referencia_loja',

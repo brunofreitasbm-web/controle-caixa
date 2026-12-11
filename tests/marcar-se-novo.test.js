@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 process.env.DATABASE_URL = '';
 
 const { initDb, db } = require('../config/database');
-const { marcarSeNovo } = require('../services/ia');
+const { marcarSeNovo } = require('../services/disparo-unico');
 
 before(() => new Promise((resolve) => initDb(() => setTimeout(resolve, 300))));
 

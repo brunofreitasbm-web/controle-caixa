@@ -2629,78 +2629,6 @@
         </div>
 
       </div>
-    <!-- ===================== ABA: ANIVERSÁRIOS (FaçaAmigos) ===================== -->
-    <section id="tab-aniversarios" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-aniversarios">
-      <div class="section-header mb-6">
-        <div>
-          <h2 class="font-display text-xl font-bold text-ink-strong flex items-center gap-2">
-            <svg class="ico-svg" style="color: #C2410C;" aria-hidden="true"><use href="#ico-cake-candles"></use></svg> ANIVERSÁRIOS
-          </h2>
-          <p class="text-xs text-ink-muted mt-1">Importe o cadastro de crianças (PDF) e dispare parabéns no WhatsApp para quem faz aniversário hoje.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="an-btn-atualizar" class="btn-secondary" data-tip="Recarrega a lista de aniversariantes de hoje">
-            <svg class="ico-svg" aria-hidden="true"><use href="#ico-rotate"></use></svg> Atualizar
-          </button>
-        </div>
-      </div>
-
-      <!-- Quadro de importação do PDF (drag & drop) -->
-      <div class="glass-card p-5 rounded-2xl border border-brand-900 bg-brand-950/40 shadow-lg mb-6">
-        <h3 class="text-sm font-extrabold text-brand-200 uppercase tracking-wider mb-3 flex items-center gap-2">
-          <svg class="ico-svg" aria-hidden="true"><use href="#ico-file-pdf"></use></svg> Importar Cadastro de Crianças (PDF)
-        </h3>
-        <div id="an-dropzone" class="rounded-2xl border-2 border-dashed border-brand-700 p-8 text-center cursor-pointer transition hover:border-brand-500" data-tip="Arraste um ou vários PDFs aqui ou clique para escolher — atualiza os registros existentes e adiciona os novos">
-          <svg class="ico-svg text-2xl text-brand-400 mb-2 block" aria-hidden="true"><use href="#ico-cloud-arrow-up"></use></svg>
-          <p class="text-xs text-brand-300">Arraste um ou vários PDFs aqui ou clique para escolher</p>
-          <input type="file" id="an-input-arquivo" accept=".pdf,application/pdf" multiple class="hidden">
-        </div>
-        <p id="an-import-msg" class="form-msg mt-2" role="status"></p>
-      </div>
-
-      <!-- Resumo do cadastro: total importado + conferência dos dados lidos
-           do PDF, pro operador validar se o parser leu tudo corretamente. -->
-      <div class="glass-card p-5 rounded-2xl border border-brand-900 bg-brand-950/40 shadow-lg mb-6" data-tip="Total de crianças já cadastradas no sistema — use para conferir se o PDF foi importado por completo">
-        <div class="flex items-center justify-between gap-4 flex-wrap">
-          <div class="flex items-center gap-6">
-            <div>
-              <div class="text-2xl font-extrabold text-white" id="an-total-cadastrados">0</div>
-              <div class="text-[11px] text-brand-400">crianças cadastradas</div>
-            </div>
-            <div>
-              <div class="text-2xl font-extrabold text-amber-400" id="an-total-hoje">0</div>
-              <div class="text-[11px] text-brand-400">aniversariantes hoje</div>
-            </div>
-          </div>
-          <button type="button" id="an-btn-conferir" class="px-4 py-2 bg-brand-800 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2" data-tip="Mostra a lista completa do que foi lido do PDF (nome, data de nascimento e telefone) para conferência">
-            <svg class="ico-svg" aria-hidden="true"><use href="#ico-list-check"></use></svg> Conferir cadastros
-          </button>
-        </div>
-        <div id="an-conferencia" class="hidden mt-4 pt-4 border-t border-brand-800/60">
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead>
-                <tr class="text-left text-brand-400">
-                  <th class="py-1 pr-3">Criança</th>
-                  <th class="py-1 pr-3">Nascimento</th>
-                  <th class="py-1 pr-3">Responsável</th>
-                  <th class="py-1">Telefone</th>
-                </tr>
-              </thead>
-              <tbody id="an-conferencia-corpo"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div id="an-vazio" class="hidden glass-card p-6 rounded-2xl border border-brand-900 bg-brand-950/40 text-center">
-        <svg class="ico-svg text-emerald-500 text-2xl mb-2 block" aria-hidden="true"><use href="#ico-circle-check"></use></svg>
-        <p class="text-sm font-bold text-brand-200">Nenhum aniversariante hoje. 🎂</p>
-      </div>
-
-      <div id="an-lista" class="pv-grid"></div>
-    </section>
-
     <!-- ===================== ABA: CONFERÊNCIA NFE (EXCLUSIVO OWNER) ===================== -->
     <section id="tab-nfe-owner" class="tab-panel hidden space-y-6" role="tabpanel" aria-labelledby="tab-btn-nfe-owner">
       <div class="section-header flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -3439,7 +3367,6 @@
 <!-- FAB — Floating Action Button (mobile) -->
 <button id="fab-novo-registro" class="fab hidden" aria-label="Novo registro"><svg class="ico-svg" aria-hidden="true"><use href="#ico-plus"></use></svg></button>
 
-<script src="mensagens-aniversario.js?v=3"></script>
 <script src="camera-universal.js?v=2"></script>
 <script src="upload-utils.js?v=1"></script>
 <!-- realtime.js precisa vir antes do app.js: expõe window.RT, que o app usa

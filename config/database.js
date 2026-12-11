@@ -37,23 +37,6 @@ const camelCaseMap = {
   ultimatentativaem: 'ultimaTentativaEm',
   datanascimento: 'dataNascimento',
   dataadmissao: 'dataAdmissao',
-  datasessao: 'dataSessao',
-  numerocliente: 'numeroCliente',
-  tempototalminutos: 'tempoTotalMinutos',
-  mensagemenviada: 'mensagemEnviada',
-  mensagemenviadaem: 'mensagemEnviadaEm',
-  jacontactadoantes: 'jaContactadoAntes',
-  amigo1nome: 'amigo1Nome',
-  amigo1em: 'amigo1Em',
-  amigo2nome: 'amigo2Nome',
-  amigo2em: 'amigo2Em',
-  voucherenviadoem: 'voucherEnviadoEm',
-  voucherentregue: 'voucherEntregue',
-  voucherentregueem: 'voucherEntregueEm',
-  brindeescolhido: 'brindeEscolhido',
-  nomecrianca: 'nomeCrianca',
-  nomeresponsavel: 'nomeResponsavel',
-  mensagemenviadaano: 'mensagemEnviadaAno',
   categoriaoutro: 'categoriaOutro',
   nomearquivo: 'nomeArquivo',
   mimetype: 'mimeType',
@@ -514,67 +497,8 @@ function runInitDdl(onSuccess) {
           criadoEm TEXT,
           UNIQUE(loja, codProduto)
         )`,
-        // Pós-visita 1h/2h (FaçaAmigos): fila de disparo de WhatsApp para
-        // responsáveis cuja criança ficou mais de 1h no playground, importada
-        // diariamente via Make.com a partir do relatório de vendas por e-mail.
-        `CREATE TABLE IF NOT EXISTS pos_visita_registros (
-          id TEXT PRIMARY KEY,
-          dataSessao TEXT NOT NULL,
-          cliente TEXT NOT NULL,
-          numeroCliente TEXT NOT NULL,
-          crianca TEXT NOT NULL,
-          tempoTotalMinutos INTEGER NOT NULL,
-          mensagemEnviada INTEGER DEFAULT 0,
-          mensagemEnviadaEm TEXT,
-          criadoEm TEXT,
-          UNIQUE(dataSessao, numeroCliente, crianca)
-        )`,
-        // Ação 2 — Pós-Venda Multiplicador (ver acao_2_pos_venda.md): controle
-        // das indicações prometidas na mensagem de pós-visita.
-        //
-        // A chave é o TELEFONE, sozinho. Quem chega ao balcão diz o nome e o
-        // WhatsApp de quem indicou — é só isso que a recepção tem em mãos, e o
-        // WhatsApp é o único dado que identifica a família sem ambiguidade
-        // (dois "Enzo" existem; dois números iguais, não). Por isso `crianca`
-        // é opcional: o nome do filho quase nunca vem nessa hora.
-        `CREATE TABLE IF NOT EXISTS pos_visita_indicadores (
-          id TEXT PRIMARY KEY,
-          responsavel TEXT NOT NULL,
-          telefone TEXT NOT NULL UNIQUE,
-          crianca TEXT,
-          amigo1Nome TEXT,
-          amigo1Em TEXT,
-          amigo2Nome TEXT,
-          amigo2Em TEXT,
-          voucherEnviadoEm TEXT,
-          voucherEntregue INTEGER DEFAULT 0,
-          voucherEntregueEm TEXT,
-          brindeEscolhido TEXT,
-          observacoes TEXT,
-          criadoEm TEXT,
-          atualizadoEm TEXT
-        )`,
-        // Aniversários (FaçaAmigos): cadastro de crianças importado de PDF,
-        // usado para disparar parabéns no WhatsApp no dia do aniversário.
-        // Chave (nomeCrianca, nomeResponsavel) permite reimportar o mesmo
-        // relatório todo dia sem duplicar — só atualiza os dados.
-        `CREATE TABLE IF NOT EXISTS aniversarios_registros (
-          id TEXT PRIMARY KEY,
-          nomeCrianca TEXT NOT NULL,
-          dataNascimento TEXT NOT NULL,
-          documento TEXT,
-          nomeResponsavel TEXT NOT NULL,
-          telefone TEXT NOT NULL,
-          mensagemEnviadaAno INTEGER,
-          mensagemEnviadaEm TEXT,
-          criadoEm TEXT,
-          atualizadoEm TEXT,
-          UNIQUE(nomeCrianca, nomeResponsavel)
-        )`,
-        // Cache das respostas de IA (services/ia.js). Briefing do dia, coach
-        // da competência e auditoria de boletos custam cota e mudam pouco
-        // dentro da janela — gerar uma vez e reusar mantém o uso dentro da
-        // camada gratuita. expiraEm é epoch em ms (BIGINT: um timestamp em ms
+        // Chaves de dedup de disparos agendados (services/disparo-unico.js).
+        // Nome histórico: já foi o cache da camada de IA. expiraEm é epoch em ms (BIGINT: um timestamp em ms
         // não cabe no INTEGER de 4 bytes do Postgres).
         `CREATE TABLE IF NOT EXISTS ia_cache (
           chave TEXT PRIMARY KEY,
@@ -754,36 +678,6 @@ function runInitDdl(onSuccess) {
               }
             });
           });
-        });
-      });
-
-      // Indicações da Ação 2: a primeira versão da tabela era chaveada por
-      // (telefone, criança) e exigia cadastrar o indicador antes das
-      // indicações chegarem. Na prática quem chega ao balcão só sabe o nome e
-      // o WhatsApp de quem indicou, então a chave virou o telefone sozinho —
-      // o que exigiu uma tabela nova (SQLite não remove constraint). Copiamos
-      // o que existia e derrubamos a antiga. Sem transação de propósito: cada
-      // passo é idempotente e o erro de "tabela não existe" é esperado em
-      // instalações novas.
-      promise = promise.then(() => {
-        return new Promise(resolve => {
-          db.run(
-            `INSERT INTO pos_visita_indicadores
-               (id, responsavel, telefone, crianca, amigo1Nome, amigo1Em, amigo2Nome, amigo2Em,
-                voucherEnviadoEm, voucherEntregue, voucherEntregueEm, brindeEscolhido, observacoes, criadoEm, atualizadoEm)
-             SELECT telefone, responsavel, telefone, crianca, amigo1Nome, amigo1Em, amigo2Nome, amigo2Em,
-                    voucherEnviadoEm, voucherEntregue, voucherEntregueEm, brindeEscolhido, observacoes, criadoEm, atualizadoEm
-             FROM pos_visita_indicacoes
-             ON CONFLICT DO NOTHING`,
-            [],
-            () => resolve()
-          );
-        });
-      });
-
-      promise = promise.then(() => {
-        return new Promise(resolve => {
-          db.run('DROP TABLE IF EXISTS pos_visita_indicacoes', [], () => resolve());
         });
       });
 
@@ -1092,9 +986,6 @@ function runInitDdl(onSuccess) {
         `CREATE INDEX IF NOT EXISTS idx_metas_ano_loja ON metas(ano, loja)`,
         // Pós-visita: a fila de pendentes filtra por mensagemEnviada e roda
         // uma subquery correlacionada por (numeroCliente, crianca) por linha.
-        `CREATE INDEX IF NOT EXISTS idx_pos_visita_pendentes ON pos_visita_registros(mensagemEnviada)`,
-        `CREATE INDEX IF NOT EXISTS idx_pos_visita_cliente_crianca ON pos_visita_registros(numeroCliente, crianca, mensagemEnviada)`,
-        `CREATE INDEX IF NOT EXISTS idx_pos_visita_indicadores_atualizado ON pos_visita_indicadores(atualizadoEm DESC)`,
         // Pasta de Auditoria: negocio está presente em toda consulta da tela.
         `CREATE INDEX IF NOT EXISTS idx_documentos_auditoria_negocio_criado ON documentos_auditoria(negocio, criadoEm DESC)`,
         `CREATE INDEX IF NOT EXISTS idx_documentos_auditoria_vencimento ON documentos_auditoria(dataVencimento)`,
