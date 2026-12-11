@@ -176,7 +176,7 @@ function obterEmailsDestinatarios(notificationType, callback) {
 
     const typeRules = regrasDoTipoNotificacao(rulesBrutas, notificationType);
     const enabledRoles = [];
-    if (typeRules.colab) enabledRoles.push('consultora', 'consultora_fa');
+    if (typeRules.colab) enabledRoles.push('consultora');
     if (typeRules.lider) enabledRoles.push('consultora_dashboard');
     if (typeRules.owner) enabledRoles.push('owner');
 
@@ -287,9 +287,6 @@ function normalizarNomeLoja(loja) {
   const s = loja.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (s.includes('marambaia') || s.includes('marumbaia') || s === '9175') return 'Marambaia';
   if (s.includes('icoaraci') || s.includes('coraci') || s === '4304') return 'Icoaraci';
-  if (s.includes('grao para')) return 'Grão Pará';
-  if (s.includes('parqueshopping') || s.includes('parque shopping')) return 'ParqueShopping';
-  if (s.includes('parque circuito') || s.includes('parquecircuito')) return 'Parque Circuito';
   return loja.trim();
 }
 
@@ -458,13 +455,8 @@ function enviarEmailGenerico(targetEmails, subject, bodyText, bodyHtml, attachme
 // ==========================================================================
 const OPERACOES_CONFIG_META = {
   'Marambaia': { abertura: '09:00', fechamento: '22:00' },
-  'Icoaraci': { abertura: '09:00', fechamento: '22:00' },
-  'Grão Pará': { abertura: '10:00', fechamento: '22:00' },
-  'ParqueShopping': { abertura: '10:00', fechamento: '22:00' },
-  'Parque Circuito': { abertura: '10:00', fechamento: '22:00' }
+  'Icoaraci': { abertura: '09:00', fechamento: '22:00' }
 };
-// Unidades do Faça Amigos não usam Meta Hora a Hora.
-const UNIDADES_FA_META = ['Grão Pará', 'ParqueShopping', 'Parque Circuito'];
 const META_JANELA_FECHAMENTO_DEPOIS_MIN = 20;
 const META_LEMBRETE_MIN_ANTES = 10;
 
@@ -580,58 +572,6 @@ async function buscarAtingimentoMetaDoDia(loja, data) {
   }
 }
 
-// Unidades do FaçaAmigos que usam a metodologia de conversão (bônus Ouro/
-// Diamante) — mesma lista de webapp/app.js. O Parque Circuito (carrinhos)
-// usa locações, não conversão, e fica de fora da notificação de fechamento.
-const UNIDADES_FA_CONVERSAO = ['ParqueShopping', 'Grão Pará'];
-
-const REGRA_FA_BONIFICACAO_PADRAO = { ouroPercentMin: 0.5, diamantePercentMin: 0.6 };
-
-function buscarRegraFaBonificacao(competencia) {
-  const SELECT = `SELECT ouropercentmin AS "ouroPercentMin", diamantepercentmin AS "diamantePercentMin" FROM fa_bonificacao_regras`;
-  return new Promise((resolve) => {
-    db.get(`${SELECT} WHERE competencia = ?`, [competencia], (err, row) => {
-      if (!err && row) return resolve(row);
-      db.get(`${SELECT} WHERE competencia < ? ORDER BY competencia DESC LIMIT 1`, [competencia], (err2, row2) => {
-        resolve((!err2 && row2) || REGRA_FA_BONIFICACAO_PADRAO);
-      });
-    });
-  });
-}
-
-// Busca a conversão do dia (% (1h+2h)/total de atendimentos) pra anexar na
-// notificação de fechamento do FaçaAmigos, com o nível Ouro/Diamante batido —
-// mesma fórmula de webapp/app.js (linhaVendasConversaoFA/statusMetaConversaoDia).
-async function buscarConversaoFaDoDia(consultor, loja, data) {
-  if (!consultor || !loja || !UNIDADES_FA_CONVERSAO.includes(loja)) return null;
-  try {
-    const lancamento = await new Promise((resolve, reject) => {
-      db.get(
-        'SELECT vendas30, vendas1h, vendas2h FROM fa_bonificacao_diaria WHERE usuario = ? AND unidade = ? AND data = ?',
-        [consultor, loja, data],
-        (err, row) => err ? reject(err) : resolve(row)
-      );
-    });
-    if (!lancamento) return null;
-    const v30 = Number(lancamento.vendas30 || 0);
-    const v1h = Number(lancamento.vendas1h || 0);
-    const v2h = Number(lancamento.vendas2h || 0);
-    const total = v30 + v1h + v2h;
-    if (total <= 0) return null;
-
-    const pct = ((v1h + v2h) / total) * 100;
-    const regra = await buscarRegraFaBonificacao(data.slice(0, 7));
-    const fracao = pct / 100;
-    const nivel = fracao >= Number(regra.diamantePercentMin ?? 0.6) ? '💎 Diamante'
-      : fracao >= Number(regra.ouroPercentMin ?? 0.5) ? '🟠 Ouro'
-      : '🔴 Baixo';
-    return { pct, nivel };
-  } catch (e) {
-    console.warn(`Não foi possível calcular a conversão do dia (FA, loja ${loja}) para a notificação de fechamento:`, e.message);
-    return null;
-  }
-}
-
 function enviarNotificacaoPush(title, body, targetUsers = null, notificationType = null, url = null, semTelegram = false) {
   notificacoesEventosAtivas((ativas) => {
     if (!ativas) {
@@ -687,7 +627,7 @@ function enviarNotificacaoPushInterno(title, body, targetUsers = null, notificat
         // meta. Respeitar o canal escolhido para elas evita transformar em push
         // tudo que a tela de Configurações marca como e-mail.
         if (typeRules.colab && (typeRules.colab_ch || 'email') === 'push') {
-          enabledRoles.push('consultora', 'consultora_fa');
+          enabledRoles.push('consultora');
         }
         if (typeRules.lider) enabledRoles.push('consultora_dashboard');
         if (typeRules.owner) enabledRoles.push('owner');
@@ -855,13 +795,6 @@ function enviarNotificacaoFechamento(lojaRaw, consultor, valorFaturado, metaLoja
         metaCampo = ['Meta do dia', `${meta.pct}% (R$ ${meta.vendido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} de R$ ${meta.meta.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`];
         metaHtml = `<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:6px 12px 6px 0; color:#6b7280;">Meta do Dia:</td><td style="padding:6px 0; font-weight:600; color:#111827;">${meta.pct}% (R$ ${meta.vendido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} de R$ ${meta.meta.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})</td></tr>`;
       }
-    } else {
-      const conversao = await buscarConversaoFaDoDia(consultor, loja, agoraBrasilMeta().data);
-      if (conversao) {
-        metaText = ` | Conversão do dia: ${conversao.pct.toFixed(1)}% (${conversao.nivel})`;
-        metaCampo = ['Conversão do dia', `${conversao.pct.toFixed(1)}% (${conversao.nivel})`];
-        metaHtml = `<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:6px 12px 6px 0; color:#6b7280;">Conversão do Dia:</td><td style="padding:6px 0; font-weight:600; color:#111827;">${conversao.pct.toFixed(1)}% (${conversao.nivel})</td></tr>`;
-      }
     }
 
     const title = `🔒 Fechamento de Caixa - ${loja}`;
@@ -1012,25 +945,10 @@ function enviarNotificacaoVisao19h() {
       `SELECT loja, SUM(valorFaturado) as totalFat FROM registros WHERE dataOperacao = ? AND deletadoEm IS NULL GROUP BY loja`,
       [hoje],
       (err1, rows1) => {
-        db.all(
-          `SELECT loja, SUM(valorFaturado) as totalFat FROM registros_fa WHERE dataOperacao = ? AND deletadoEm IS NULL GROUP BY loja`,
-          [hoje],
-          (err2, rows2) => {
-            db.all(
-              `SELECT unidade as loja, (SUM(vendas30) + SUM(vendas1h) + SUM(vendas2h) + SUM(locacoes)) as totalSessoes FROM fa_bonificacao_diaria WHERE data = ? GROUP BY unidade`,
-              [hoje],
-              (err3, rows3) => {
                 const faturamentoPorLoja = {};
-                const sessoesPorLoja = {};
 
                 (rows1 || []).forEach(r => {
                   faturamentoPorLoja[r.loja] = (faturamentoPorLoja[r.loja] || 0) + Number(r.totalFat || 0);
-                });
-                (rows2 || []).forEach(r => {
-                  faturamentoPorLoja[r.loja] = (faturamentoPorLoja[r.loja] || 0) + Number(r.totalFat || 0);
-                });
-                (rows3 || []).forEach(r => {
-                  sessoesPorLoja[r.loja] = Number(r.totalSessoes || 0);
                 });
 
                 const lojas = Object.keys(faturamentoPorLoja);
@@ -1043,8 +961,7 @@ function enviarNotificacaoVisao19h() {
                   lojas.forEach(loja => {
                     const fat = faturamentoPorLoja[loja];
                     totalGeral += fat;
-                    const sess = sessoesPorLoja[loja] ? ` (${sessoesPorLoja[loja]} sessões/locações)` : '';
-                    textoResumo.push(`${loja}: R$ ${fat.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}${sess}`);
+                    textoResumo.push(`${loja}: R$ ${fat.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`);
                   });
                 }
 
@@ -1052,10 +969,6 @@ function enviarNotificacaoVisao19h() {
                 const body = `Total acumulado às 19h: R$ ${totalGeral.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\n` + textoResumo.join(' | ');
                 
                 enviarNotificacaoPushInterno(title, body, null, 'visao_19h');
-              }
-            );
-          }
-        );
       }
     );
   });
@@ -1078,7 +991,6 @@ module.exports = {
   enviarNotificacaoNfeConferida,
   enviarNotificacaoVisao19h,
   OPERACOES_CONFIG_META,
-  UNIDADES_FA_META,
   META_JANELA_FECHAMENTO_DEPOIS_MIN,
   META_LEMBRETE_MIN_ANTES,
   agoraBrasilMeta,

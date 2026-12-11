@@ -9,7 +9,7 @@ const requireOwner = require('./middleware/requireOwner');
 const BCRYPT_ROUNDS = 10;
 
 function tabelaDoTipo(tipo) {
-  return tipo === 'fa' ? 'registros_fa' : 'registros';
+  return 'registros';
 }
 
 function normalizarSolicitacao(row) {

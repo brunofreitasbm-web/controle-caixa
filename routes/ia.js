@@ -11,7 +11,6 @@ const router = express.Router();
 
 const { iaHabilitada, PROVEDOR } = require('../services/ia');
 const { gerarBriefing } = require('../services/ia-briefing');
-const { mensagemAniversario, mensagemPosVisita } = require('../services/ia-mensagens');
 const { gerarAvisoCopiloto } = require('../services/ia-copiloto');
 
 // Diagnóstico: permite conferir se a chave está configurada no ambiente sem
@@ -42,24 +41,6 @@ router.get('/ia/briefing', async (req, res) => {
     console.error('[IA Briefing] Erro:', err);
     res.status(500).json({ error: err.message });
   }
-});
-
-// --------------------------------------------------------------------------
-// ITEM 5 — Mensagem personalizada (aniversário e pós-visita)
-// POST /api/ia/mensagem
-//   { tipo: "aniversario", nomeResponsavel, nomeCrianca, idade }
-//   { tipo: "pos-visita",  nomeResponsavel, nomeCrianca, tempoTotalMinutos, jaContactadoAntes }
-//
-// Devolve { mensagem: null, fonte: "fallback" } sempre que a IA não puder
-// atender — é o sinal para o frontend usar gerarMensagemAniversario() /
-// gerarMensagemPosVisita(), o sorteio de template que já existe. O envio em
-// si continua sendo feito pelo usuário, pelo WhatsApp.
-//
-// O telefone NÃO é aceito neste endpoint de propósito: ele não é necessário
-// para escrever a mensagem e não deve trafegar até o provedor de IA.
-// --------------------------------------------------------------------------
-router.post('/ia/mensagem', async (req, res) => {
-  return res.json({ mensagem: null, fonte: "descontinuado" });
 });
 
 // --------------------------------------------------------------------------

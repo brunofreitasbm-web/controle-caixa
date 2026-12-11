@@ -12,7 +12,6 @@ const cron = require('node-cron');
 const { initDb, dbAllAsync, dbGetAsync, dbRunAsync } = require('./config/database');
 const {
   OPERACOES_CONFIG_META,
-  UNIDADES_FA_META,
   META_JANELA_FECHAMENTO_DEPOIS_MIN,
   META_LEMBRETE_MIN_ANTES,
   agoraBrasilMeta,
@@ -261,7 +260,6 @@ if (require.main === module) {
     try {
       const agora = agoraBrasilMeta();
       Object.keys(OPERACOES_CONFIG_META).forEach(loja => {
-        if (UNIDADES_FA_META.includes(loja)) return;
         checkpointsDoDiaMeta(loja).forEach(slotMin => {
           if (agora.minutosDoDia === slotMin - META_LEMBRETE_MIN_ANTES) {
             dispararCopilotoDoSlot(loja, agora.data, minutosParaHoraStrMeta(slotMin))
@@ -288,8 +286,6 @@ async function dispararResumoAtraso() {
   const resumoPorLoja = {};
 
   for (const loja of Object.keys(OPERACOES_CONFIG_META)) {
-    if (UNIDADES_FA_META.includes(loja)) continue;
-
     const metaHoje = await dbGetAsync(
       'SELECT * FROM metas_diarias_lojas WHERE loja = ? AND data = ?',
       [loja, agora.data]
@@ -448,7 +444,6 @@ app.get('/api/cron/ia-tick', async (req, res) => {
     // um pouco depois do horário do intervalo — atrasado ainda é útil.
     const TOLERANCIA_PING_MIN = 15;
     for (const loja of Object.keys(OPERACOES_CONFIG_META)) {
-      if (UNIDADES_FA_META.includes(loja)) continue;
       for (const slotMin of checkpointsDoDiaMeta(loja)) {
         const inicioJanela = slotMin - META_LEMBRETE_MIN_ANTES - TOLERANCIA_PING_MIN;
         const fimJanela = slotMin + 5;
