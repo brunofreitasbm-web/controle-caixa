@@ -25,12 +25,12 @@ test('escapa HTML e trunca em 4096; não lança em erro de rede', async () => {
 
 test('formatarEvento: categoria, hashtags, itens numerados e horário', () => {
   const m = tg.formatarEvento({
-    tipo: 'fechamento_unidade', loja: 'Mário Covas', sistema: 'Cacau Show',
+    tipo: 'fechamento_unidade', loja: 'Icoaraci', sistema: 'Cacau Show',
     campos: [['Responsável', 'Débora'], ['Faturado', 'R$ 10,00'], ['Obs', null], ['Envelope', 'R$ 0,00']]
   });
   assert.ok(m.startsWith('🔒 <b>FECHAMENTO DE CAIXA</b>'));
-  assert.ok(m.includes('#Caixa #Fechamento #MarioCovas'));
-  assert.ok(m.includes('📍 <b>Mário Covas</b> · Cacau Show'));
+  assert.ok(m.includes('#Caixa #Fechamento #Icoaraci'));
+  assert.ok(m.includes('📍 <b>Icoaraci</b> · Cacau Show'));
   assert.ok(m.includes('1️⃣') && m.includes('2️⃣') && m.includes('3️⃣') && !m.includes('4️⃣'));
   assert.ok(/🕐 \d{2}\/\d{2} · \d{2}:\d{2}/.test(m));
 });

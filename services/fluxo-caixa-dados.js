@@ -11,11 +11,11 @@
 
 const { dbAllAsync, normalizeRow } = require('../config/database');
 
-const LOJAS_CACAU = ['Marambaia', 'Icoaraci', 'Mário Covas'];
+const LOJAS_CACAU = ['Marambaia', 'Icoaraci'];
 
-// 9175/4304/9201 são os códigos usados na tabela `boletos`; `registros` e as
+// 9175/4304 são os códigos usados na tabela `boletos`; `registros` e as
 // demais tabelas do Cacau Show identificam a loja pelo nome.
-const CODIGO_PARA_LOJA = { '9175': 'Marambaia', '4304': 'Icoaraci', '9201': 'Mário Covas' };
+const CODIGO_PARA_LOJA = { '9175': 'Marambaia', '4304': 'Icoaraci' };
 const LOJA_PARA_CODIGO = Object.fromEntries(
   Object.entries(CODIGO_PARA_LOJA).map(([codigo, loja]) => [loja, codigo])
 );
@@ -85,8 +85,8 @@ async function vendaDiariaPorLoja(mesRef) {
   const porDia = {};
   linhas.forEach(r => {
     // "Venda Direta" também aparece em `registros` (ver LOJAS em app.js), mas
-    // não é uma das 3 lojas físicas que este módulo acompanha — de fora,
-    // ficaria inconsistente com o Painel, que só soma as 3.
+    // não é uma das 2 lojas físicas que este módulo acompanha — de fora,
+    // ficaria inconsistente com o Painel, que só soma as 2.
     if (!LOJAS_CACAU.includes(r.loja)) return;
     const data = dataBrasil(r.dataOperacao);
     if (!data || !data.startsWith(mesRef)) return;

@@ -82,7 +82,6 @@ async function renderizarColaboradores() {
 
   const unidadeLabels = {
     "9175": "🟣 9175 - Marambaia",
-    "9201": "🟢 9201 - Mário Covas",
     "4304": "🔵 4304 - Icoaraci",
     "all": "Todas as Lojas"
   };

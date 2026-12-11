@@ -32,10 +32,6 @@ test('Normalização de Nomes das Lojas', () => {
   assert.equal(normalizarNomeLoja('Coraci'), 'Icoaraci');
   assert.equal(normalizarNomeLoja('Icoaraci'), 'Icoaraci');
   assert.equal(normalizarNomeLoja('4304'), 'Icoaraci');
-
-  assert.equal(normalizarNomeLoja('Mario Covas'), 'Mário Covas');
-  assert.equal(normalizarNomeLoja('Mário Covas'), 'Mário Covas');
-  assert.equal(normalizarNomeLoja('9201'), 'Mário Covas');
 });
 
 test('Persistência de e-mails na tabela email_queue', async () => {

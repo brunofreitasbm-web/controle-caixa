@@ -287,7 +287,6 @@ function normalizarNomeLoja(loja) {
   const s = loja.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (s.includes('marambaia') || s.includes('marumbaia') || s === '9175') return 'Marambaia';
   if (s.includes('icoaraci') || s.includes('coraci') || s === '4304') return 'Icoaraci';
-  if (s.includes('mario covas') || s === '9201') return 'Mário Covas';
   if (s.includes('grao para')) return 'Grão Pará';
   if (s.includes('parqueshopping') || s.includes('parque shopping')) return 'ParqueShopping';
   if (s.includes('parque circuito') || s.includes('parquecircuito')) return 'Parque Circuito';
@@ -460,7 +459,6 @@ function enviarEmailGenerico(targetEmails, subject, bodyText, bodyHtml, attachme
 const OPERACOES_CONFIG_META = {
   'Marambaia': { abertura: '09:00', fechamento: '22:00' },
   'Icoaraci': { abertura: '09:00', fechamento: '22:00' },
-  'Mário Covas': { abertura: '09:00', fechamento: '22:00' },
   'Grão Pará': { abertura: '10:00', fechamento: '22:00' },
   'ParqueShopping': { abertura: '10:00', fechamento: '22:00' },
   'Parque Circuito': { abertura: '10:00', fechamento: '22:00' }
