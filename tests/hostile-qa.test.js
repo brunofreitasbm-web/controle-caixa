@@ -485,3 +485,26 @@ test('Upload #10 - compressImage/prepareUpload devolvem intactos GIF, SVG e arqu
   assert.equal(r2.compressed, false);
   assert.equal(r2.blob, svg);
 });
+
+
+test('GET /registros?desde= limita ao período, mas nunca esconde envelope aguardando retirada', async () => {
+  const ins = (id, data, status) => new Promise((res, rej) => db.run(
+    `INSERT INTO registros (id, consultor, loja, tipoOperacao, dataOperacao, fundoCaixa, valorEnvelope, status)
+     VALUES (?, 'Teste', 'Marambaia', 'Fechamento', ?, 100, 50, ?)`,
+    [id, data, status], (e) => (e ? rej(e) : res())));
+  await ins('janela-antigo-retirado', '2020-01-10T10:00:00.000Z', 'retirado');
+  await ins('janela-antigo-pendente', '2020-01-11T10:00:00.000Z', 'aguardando_retirada');
+  await ins('janela-recente', '2099-01-10T10:00:00.000Z', 'retirado');
+
+  const todos = await (await fetch(`${baseUrl}/registros`)).json();
+  const ids = (l) => l.map(r => r.id);
+  assert.ok(ids(todos).includes('janela-antigo-retirado'), 'sem ?desde devolve tudo (retrocompatível)');
+
+  const janela = await (await fetch(`${baseUrl}/registros?desde=2024-01-01`)).json();
+  assert.ok(!ids(janela).includes('janela-antigo-retirado'), 'registro antigo já retirado fica fora da janela');
+  assert.ok(ids(janela).includes('janela-antigo-pendente'), 'envelope antigo aguardando retirada SEMPRE entra');
+  assert.ok(ids(janela).includes('janela-recente'));
+
+  const invalido = await (await fetch(`${baseUrl}/registros?desde=x'; DROP TABLE registros;--`)).json();
+  assert.ok(ids(invalido).includes('janela-antigo-retirado'), '?desde inválido é ignorado (sem injeção)');
+});

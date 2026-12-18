@@ -42,9 +42,22 @@ const COLUNAS_PERMITIDAS = new Set([
 ]);
 
 
-// 3. Obter todos os registros
+// Janela de leitura: com ?desde=AAAA-MM-DD devolve só os registros desde essa
+// data. Envelopes ainda "aguardando_retirada" entram SEMPRE, por mais antigos
+// que sejam (regra de negócio: não podem sumir da fila de retirada). Sem
+// ?desde o comportamento é o de sempre (tabela inteira). Existe para o
+// carregamento inicial do app não puxar o histórico completo do banco a cada
+// abertura (egress do Supabase).
+function janelaRegistros(req) {
+  const desde = String(req.query.desde || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) return { sql: '', params: [] };
+  return { sql: " AND (dataOperacao >= ? OR status = 'aguardando_retirada')", params: [desde] };
+}
+
+// 3. Obter todos os registros (ou a janela ?desde=)
 router.get('/registros', (req, res) => {
-  db.all(`SELECT ${COLUNAS_REGISTRO_SEM_FOTO} FROM registros WHERE deletadoEm IS NULL ORDER BY dataOperacao DESC`, [], (err, rows) => {
+  const janela = janelaRegistros(req);
+  db.all(`SELECT ${COLUNAS_REGISTRO_SEM_FOTO} FROM registros WHERE deletadoEm IS NULL${janela.sql} ORDER BY dataOperacao DESC`, janela.params, (err, rows) => {
     if (err) return res.status(500).json({ error: err.message });
     const normalized = (rows || []).map(normalizeRow);
     const result = normalized.map(r => ({
@@ -278,7 +291,8 @@ router.delete('/registros/:id', (req, res) => {
 
 // Obter todos os registros FA
 router.get('/registros-fa', (req, res) => {
-  db.all(`SELECT ${COLUNAS_REGISTRO_SEM_FOTO} FROM registros_fa WHERE deletadoEm IS NULL ORDER BY dataOperacao DESC`, [], (err, rows) => {
+  const janela = janelaRegistros(req);
+  db.all(`SELECT ${COLUNAS_REGISTRO_SEM_FOTO} FROM registros_fa WHERE deletadoEm IS NULL${janela.sql} ORDER BY dataOperacao DESC`, janela.params, (err, rows) => {
     if (err) return res.status(500).json({ error: err.message });
     const normalized = (rows || []).map(normalizeRow);
     const result = normalized.map(r => ({
