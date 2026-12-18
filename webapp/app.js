@@ -665,6 +665,46 @@ const PERFIS_ENTRADA_DIRETA = ["owner", "consultora_dashboard"];
 let API_ONLINE = false;
 let registros = [];
 let registrosFA = []; // Registros FaçaAmigos (isolados)
+
+/* Janela de carregamento (egress): na abertura o app baixa só os últimos
+   JANELA_REGISTROS_DIAS dias (+ envelopes ainda aguardando retirada, que o
+   servidor sempre inclui). Telas que precisam de histórico antigo (mensal,
+   histórico com busca/arquivados, exportação CSV) chamam
+   garantirHistoricoCompleto(), que baixa a lista inteira uma única vez. */
+const JANELA_REGISTROS_DIAS = 120;
+let historicoCompleto = false;
+let _historicoCompletoPromise = null;
+
+function desdeJanelaRegistros() {
+  const d = new Date();
+  d.setDate(d.getDate() - JANELA_REGISTROS_DIAS);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Mês "YYYY-MM" cai antes da janela já carregada?
+function mesForaDaJanela(mesYYYYMM) {
+  if (historicoCompleto || !mesYYYYMM) return false;
+  return `${mesYYYYMM}-31` < desdeJanelaRegistros();
+}
+
+function garantirHistoricoCompleto() {
+  if (historicoCompleto) return Promise.resolve(false);
+  if (!API_ONLINE) return Promise.resolve(false);
+  if (_historicoCompletoPromise) return _historicoCompletoPromise;
+  _historicoCompletoPromise = Promise.all([
+    fetch(`${API_BASE}/registros`).then(r => r.json()),
+    fetch(`${API_BASE}/registros-fa`).then(r => r.json())
+  ]).then(([reg, regFA]) => {
+    if (Array.isArray(reg)) { registros = reg; salvarCacheLocal(STORAGE_KEY, registros); }
+    if (Array.isArray(regFA)) registrosFA = regFA;
+    historicoCompleto = true;
+    return true;
+  }).catch(e => {
+    console.error("Falha ao carregar histórico completo:", e);
+    return false;
+  }).finally(() => { _historicoCompletoPromise = null; });
+  return _historicoCompletoPromise;
+}
 let pins = {};
 let config = { linkGrupo: "" };
 let currentUser = carregarJSON(USER_KEY, null);
@@ -847,8 +887,8 @@ async function inicializarDados() {
   if (API_ONLINE) {
     try {
       const [resReg, resRegFA, resPins, resConfig] = await Promise.all([
-        fetch(`${API_BASE}/registros`),
-        fetch(`${API_BASE}/registros-fa`),
+        fetch(`${API_BASE}/registros?desde=${desdeJanelaRegistros()}`),
+        fetch(`${API_BASE}/registros-fa?desde=${desdeJanelaRegistros()}`),
         fetch(`${API_BASE}/pins`),
         fetch(`${API_BASE}/config`)
       ]);
@@ -3750,6 +3790,10 @@ function renderFaHistorico() {
   const filtroStatus = document.getElementById("fa-filtro-status-hist").value;
   const busca = document.getElementById("fa-busca-hist").value.trim().toLowerCase();
 
+  if (!historicoCompleto && (busca || (filtroStatus && filtroStatus !== "ativas" && filtroStatus !== "aguardando_retirada"))) {
+    garantirHistoricoCompleto().then(ok => { if (ok) renderFaHistorico(); });
+  }
+
   let lista = [...registrosFA].sort((a, b) => new Date(b.dataOperacao) - new Date(a.dataOperacao));
   if (filtroLoja) lista = lista.filter(r => r.loja === filtroLoja);
   if (filtroStatus === "ativas") {
@@ -3867,7 +3911,8 @@ document.getElementById("fa-busca-hist").addEventListener("input", () => {
 });
 
 // FA: Exportar CSV
-document.getElementById("fa-btn-exportar").addEventListener("click", () => {
+document.getElementById("fa-btn-exportar").addEventListener("click", async () => {
+  await garantirHistoricoCompleto(); // exporta o histórico inteiro, não só a janela inicial
   const header = ["Data", "Loja", "Consultora", "Operacao", "Fundo Caixa", "Valor Envelope", "Valor Faturado", "Status", "Data Retirada", "Retirado Por", "Confirmado Por", "Mensagem Gerada", "Observacoes"];
   const linhas = registrosFA.map(r => [
     formatDataHora(r.dataOperacao),
@@ -3897,6 +3942,9 @@ document.getElementById("fa-btn-exportar").addEventListener("click", () => {
 function renderFaMensal() {
   const fechamentos = registrosFA.filter(r => r.tipoOperacao === "Fechamento");
   const mesSelecionado = document.getElementById("fa-mensal-mes-filtro").value;
+  if (mesForaDaJanela(mesSelecionado)) {
+    garantirHistoricoCompleto().then(ok => { if (ok) renderFaMensal(); });
+  }
 
   const cardsWrap = document.getElementById("fa-cards-lojas-mensal");
   cardsWrap.innerHTML = "";
@@ -5651,6 +5699,10 @@ function renderHistorico() {
   const filtroStatus = document.getElementById("filtro-status-hist").value;
   const busca = document.getElementById("busca-hist").value.trim().toLowerCase();
 
+  if (!historicoCompleto && (busca || (filtroStatus && filtroStatus !== "ativas" && filtroStatus !== "aguardando_retirada"))) {
+    garantirHistoricoCompleto().then(ok => { if (ok) renderHistorico(); });
+  }
+
   let lista = [...registros].sort((a, b) => new Date(b.dataOperacao) - new Date(a.dataOperacao));
   if (filtroLoja) lista = lista.filter(r => r.loja === filtroLoja);
 
@@ -5803,6 +5855,9 @@ mensalMesInput.addEventListener("change", renderMensal);
 function renderMensal() {
   const fechamentos = registros.filter(r => r.tipoOperacao === "Fechamento");
   const mesSelecionado = mensalMesInput.value;
+  if (mesForaDaJanela(mesSelecionado)) {
+    garantirHistoricoCompleto().then(ok => { if (ok) renderMensal(); });
+  }
 
   const cardsWrap = document.getElementById("cards-lojas-mensal");
   cardsWrap.innerHTML = "";
@@ -5866,7 +5921,8 @@ function renderMensal() {
 }
 
 // --- Exportar CSV ---
-document.getElementById("btn-exportar").addEventListener("click", () => {
+document.getElementById("btn-exportar").addEventListener("click", async () => {
+  await garantirHistoricoCompleto(); // exporta o histórico inteiro, não só a janela inicial
   const header = ["Data", "Loja", "Consultor", "Operacao", "Fundo Caixa", "Valor Envelope", "Valor Faturado", "Status", "Data Retirada", "Retirado Por", "Confirmado Por", "Autorizado Por", "Mensagem Gerada", "Observacoes"];
   const linhas = registros.map(r => [
     formatDataHora(r.dataOperacao),
