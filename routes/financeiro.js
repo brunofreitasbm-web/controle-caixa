@@ -25,6 +25,19 @@ function acharLinhaNf(numero, loja, cb) {
   });
 }
 
+/**
+ * Data em que a nota "deu entrada" (todos os itens conferidos, sem faltas), mesmo
+ * sem o botão "Concluir". A tela arquiva a nota 3 dias depois dessa data.
+ * `gravado` é o info que já está no banco: o cliente não zera nem adianta a data.
+ */
+function marcarEntrada(info, produtos, gravado) {
+  const entradaOk = Array.isArray(produtos) && produtos.length > 0 && produtos.every(p =>
+    p.countedQty !== '' && p.countedQty !== undefined && p.countedQty !== null && Number(p.countedQty) >= Number(p.nfQty));
+  if (entradaOk) info.entradaOkEm = (gravado && gravado.entradaOkEm) || new Date().toISOString();
+  else delete info.entradaOkEm;
+  return info;
+}
+
 // --- NF-e Endpoints ---
 // LIMIT de segurança: a tela de NF-es carrega a lista inteira de uma vez pra
 // busca/filtro no cliente (não é paginada). Hoje a tabela tem poucas dezenas
@@ -34,13 +47,15 @@ router.get('/nfs', (req, res) => {
   db.all('SELECT * FROM nfs ORDER BY criadoEm DESC LIMIT 2000', [], (err, rows) => {
     if (err) return res.status(500).json({ error: err.message });
     try {
-      const result = (rows || []).map(r => ({
-        id: r.id,
-        numero: r.numero,
-        info: JSON.parse(r.info || '{}'),
-        products: JSON.parse(r.products || '[]'),
-        criadoEm: r.criadoEm
-      }));
+      const result = (rows || []).map(r => {
+        let info = JSON.parse(r.info || '{}');
+        const products = JSON.parse(r.products || '[]');
+        // Notas que já estavam com entrada OK antes desta regra: os 3 dias contam a partir de agora.
+        if (!info.entradaOkEm && marcarEntrada(info, products).entradaOkEm) {
+          db.run('UPDATE nfs SET info = ? WHERE id = ?', [JSON.stringify(info), r.id]);
+        }
+        return { id: r.id, numero: r.numero, info, products, criadoEm: r.criadoEm };
+      });
       res.json(result);
     } catch (parseErr) {
       res.status(500).json({ error: 'Erro ao processar dados de Notas Fiscais.' });
@@ -159,9 +174,14 @@ router.put('/nfs/:numero', (req, res) => {
     const fields = [];
     const values = [];
 
-    if (info) {
+    let gravado = {};
+    let produtosGravados = [];
+    try { gravado = JSON.parse(targetRow.info || '{}'); } catch (e) {}
+    try { produtosGravados = JSON.parse(targetRow.products || '[]'); } catch (e) {}
+    if (info || products) {
+      const novoInfo = marcarEntrada(Object.assign({}, info || gravado), products || produtosGravados, gravado);
       fields.push('info = ?');
-      values.push(JSON.stringify(info));
+      values.push(JSON.stringify(novoInfo));
     }
     if (products) {
       fields.push('products = ?');
@@ -231,6 +251,7 @@ router.patch('/nfs/:numero/item/:code', (req, res) => {
     let info = {};
     try { info = JSON.parse(linha.info || '{}'); } catch (e) {}
     info.concluidaEm = null;
+    marcarEntrada(info, produtos, info);
 
     db.run('UPDATE nfs SET products = ?, info = ? WHERE id = ?', [JSON.stringify(produtos), JSON.stringify(info), linha.id], (err2) => {
       if (err2) return res.status(500).json({ error: err2.message });

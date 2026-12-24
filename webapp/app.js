@@ -6468,14 +6468,18 @@ function backToNfGallery() {
   renderNfCardsGallery();
 }
 
-// Notas concluídas ficam visíveis na galeria por alguns dias (para revisão rápida
+// Data que conta para arquivar: conclusão pelo botão ou, sem ele, a entrada OK.
+function dataEntradaNf(nf) {
+  return (nf && nf.info && (nf.info.concluidaEm || nf.info.entradaOkEm)) || null;
+}
+
+// Notas com entrada dada ficam visíveis na galeria por alguns dias (para revisão rápida
 // pela loja) e depois somem do menu principal para não poluir a tela com o tempo —
 // mas continuam salvas e consultáveis na tela de "Notas Arquivadas".
 const NF_DIAS_ATE_ARQUIVAR = 3;
 
 function isNfArquivada(nf) {
-  if (!nf || !nf.info || !nf.info.concluidaEm) return false;
-  const concluidaEm = new Date(nf.info.concluidaEm).getTime();
+  const concluidaEm = new Date(dataEntradaNf(nf) || NaN).getTime();
   if (isNaN(concluidaEm)) return false;
   const limiteMs = NF_DIAS_ATE_ARQUIVAR * 24 * 60 * 60 * 1000;
   return (Date.now() - concluidaEm) >= limiteMs;
@@ -6662,7 +6666,7 @@ function renderNfArquivadasList(filtro) {
       const lojaNome = getLojaNomePorCodigo(lojaCodigo).toLowerCase();
       return numero.includes(termo) || lojaNome.includes(termo);
     })
-    .sort((a, b) => new Date(b.nf.info.concluidaEm) - new Date(a.nf.info.concluidaEm));
+    .sort((a, b) => new Date(dataEntradaNf(b.nf)) - new Date(dataEntradaNf(a.nf)));
 
   if (arquivadas.length === 0) {
     lista.innerHTML = `
@@ -6678,7 +6682,7 @@ function renderNfArquivadasList(filtro) {
     const numero = (nf.info && nf.info.numero) ? nf.info.numero : numNF;
     const lojaCodigo = (nf.info && nf.info.targetStore) ? nf.info.targetStore : '';
     const lojaNome = getLojaNomePorCodigo(lojaCodigo);
-    const dataConclusao = new Date(nf.info.concluidaEm).toLocaleDateString('pt-BR');
+    const dataConclusao = new Date(dataEntradaNf(nf)).toLocaleDateString('pt-BR');
     return `
       <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-surface-2 border border-subtle text-xs">
         <span class="text-ink-muted font-mono">${dataConclusao}</span>
