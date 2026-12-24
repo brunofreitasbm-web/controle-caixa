@@ -1768,7 +1768,7 @@ function verificarInventarioMensalNotificacao() {
       body: JSON.stringify({
         destinatarios: getDestinatariosNotificacao('inventario_inicio'),
         assunto: `📋 AVISO: Início do Inventário Mensal Obrigatório (${dataInicioStr})`,
-        mensagem: `Atenção Alexandra, o Inventário Mensal Obrigatório das lojas foi iniciado hoje (${dataInicioStr}). O prazo para conclusão pelas colaboradoras é de 2 dias úteis, finalizando em ${dataTerminoStr}.`,
+        mensagem: `Atenção Alexandra, o Inventário Mensal Obrigatório das operações foi iniciado hoje (${dataInicioStr}). O prazo para conclusão pelas colaboradoras é de 2 dias úteis, finalizando em ${dataTerminoStr}.`,
         operador: currentUser.nome
       })
     }).catch(err => console.error('Erro notificação Alexandra:', err));
@@ -1928,13 +1928,9 @@ function ativarTab(tabName, skipHistory = false) {
     inicializarPainelConfiguracoes();
   }
 
-  // Sync bottom nav + grade de atalhos (#7). Cada superfície (mobile/desktop)
-  // é resolvida separadamente.
-  document.querySelectorAll(".bottom-nav-btn, .quick-action-item").forEach(b => b.classList.remove("active"));
-  [".bottom-nav-btn", ".quick-action-item"].forEach(seletor => {
-    const ativo = document.querySelector(`${seletor}[data-tab="${tabName}"]`);
-    if (ativo) ativo.classList.add("active");
-  });
+  // Sync bottom nav (#7).
+  document.querySelectorAll(".bottom-nav-btn").forEach(b => b.classList.remove("active"));
+  document.querySelector(`.bottom-nav-btn[data-tab="${tabName}"]`)?.classList.add("active");
 
   if (tabName === "dashboard") renderDashboard();
   if (tabName === "historico") renderHistorico();
@@ -2001,7 +1997,7 @@ document.addEventListener("pointerdown", e => {
   if (!document.documentElement.classList.contains("idiom-android")) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const alvo = e.target.closest("button, .quick-action-item, .bottom-nav-btn, .tab-btn, .seg-btn");
+  const alvo = e.target.closest("button, .bottom-nav-btn, .tab-btn, .seg-btn");
   // .notifications-wrapper é excluído de propósito: o ripple exige
   // overflow:hidden no alvo, e isso recortaria o dropdown de notificações.
   if (!alvo || alvo.closest(".notifications-wrapper") || alvo.disabled) return;
@@ -2356,8 +2352,8 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
   });
 });
 
-// --- Menu rápido (grade desktop + barra mobile), curado por perfil ---
-// Substitui a grade de atalhos fixa e a filtragem da barra mobile por
+// --- Menu rápido (barra mobile), curado por perfil ---
+// Substitui a filtragem da barra mobile por
 // tabsPermitidas: cada perfil tem sua própria lista (QUICK_MENU_POR_ROLE),
 // então os botões apontam direto pro alvo certo, sem precisar "adivinhar".
 function renderMenuRapido() {
@@ -2382,19 +2378,8 @@ function renderMenuRapido() {
     return btn;
   };
 
-  const grade = document.getElementById("quick-actions-grid");
-  if (grade) {
-    grade.innerHTML = "";
-    itens.forEach(item => {
-      const btn = criarBotao(item, "quick-action-item");
-      btn.setAttribute("aria-label", item.label);
-      btn.innerHTML = `${svgIcon(item.icon)}<span>${item.label}</span>`;
-      grade.appendChild(btn);
-    });
-  }
-
-  // A barra inferior recebe no máximo 5 destinos + "Mais"; a grade da barra
-  // lateral continua com a lista inteira. O perfil consultora_dashboard tem 9
+  // A barra inferior recebe no máximo 5 destinos + "Mais"; o menu lateral
+  // tem a lista inteira. O perfil consultora_dashboard tem 9
   // atalhos, e nove destinos numa barra de 390px dão ~43px cada — abaixo do
   // mínimo de toque das duas plataformas (44pt na HIG, 48dp no Material) e
   // muito além do limite de destinos que ambas recomendam. "Mais" abre a
@@ -2774,7 +2759,7 @@ document.getElementById("form-registro").addEventListener("submit", async e => {
   setLoading(btnSubmit, false);
   showToast("Registro salvo com sucesso!", "sucesso");
   localStorage.removeItem("rascunho_registro_caixa");
-  await showModal(`Seu registro de ${tipoOperacaoSelecionado} para a loja ${loja} foi realizado com sucesso!`, { icon: "✅", title: "Registro Salvo" });
+  await showModal(`Seu registro de ${tipoOperacaoSelecionado} para a operação ${loja} foi realizado com sucesso!`, { icon: "✅", title: "Registro Salvo" });
 
   // === RECONCILIAÇÃO ABERTURA ↔ FECHAMENTO (#8) ===
   if (tipoOperacaoSelecionado === "Abertura") {
@@ -2824,7 +2809,7 @@ function mensagemAviso(r) {
   if (r.tipoOperacao === "Abertura") {
     return (
       `🔔 Abertura de Caixa - Cacau Show\n` +
-      `Loja: ${r.loja}\n` +
+      `Operação: ${r.loja}\n` +
       `Consultor: ${r.consultor}\n` +
       `Data: ${formatDataHora(r.dataOperacao)}\n` +
       `Fundo de Caixa: ${formatBRL(r.fundoCaixa)}`
@@ -2839,7 +2824,7 @@ function mensagemAviso(r) {
   }
   return (
     `🔔 Fechamento de Caixa - Cacau Show\n` +
-    `Loja: ${r.loja}\n` +
+    `Operação: ${r.loja}\n` +
     `Consultor: ${r.consultor}\n` +
     `Data: ${formatDataHora(r.dataOperacao)}\n` +
     `Fundo de Caixa: ${formatBRL(r.fundoCaixa)}\n` +
@@ -3096,12 +3081,10 @@ function renderDashboard() {
   const cardsWrap = document.getElementById("cards-lojas");
   cardsWrap.innerHTML = "";
   let totalGeral = 0;
-  const totaisPorLoja = {};
 
   LOJAS.forEach(loja => {
     const doLoja = pendentes.filter(r => r.loja === loja);
     const total = doLoja.reduce((s, r) => s + (Number(r.valorEnvelope) || 0), 0);
-    totaisPorLoja[loja] = total;
     totalGeral += total;
     const maisAntigo = doLoja.reduce((max, r) => {
       const dias = diffDias(r.dataOperacao);
@@ -3126,21 +3109,6 @@ function renderDashboard() {
 
   document.getElementById("dash-total-geral").textContent = formatBRL(totalGeral) + " em trânsito";
 
-  const barChart = document.getElementById("bar-chart");
-  barChart.innerHTML = "";
-  const maiorValor = Math.max(...Object.values(totaisPorLoja), 1);
-  LOJAS.forEach(loja => {
-    const total = totaisPorLoja[loja];
-    const pct = Math.round((total / maiorValor) * 100);
-    const row = document.createElement("div");
-    row.className = "bar-row";
-    row.innerHTML = `
-      <span>${opLabel(loja)}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-      <span class="bar-value">${formatBRL(total)}</span>
-    `;
-    barChart.appendChild(row);
-  });
 
   function atualizarBatchBarPendentes(filtrados) {
     const bar = document.getElementById("batch-actions-pendentes");
@@ -3535,7 +3503,7 @@ function mostrarProximaSolicitacaoRetirada() {
   const qtdTexto = qtd > 1 ? `${qtd} envelopes` : "1 envelope";
   const dataFmt = s.dataRetirada ? new Date(s.dataRetirada).toLocaleString("pt-BR") : "-";
   document.getElementById("autorizar-retirada-info").textContent =
-    `${s.solicitadoPor} pediu retirada de ${qtdTexto} — ${formatBRL(s.valorTotal || 0)} — Loja ${s.loja || "-"}. Responsável: ${s.responsavel || "-"}. Data proposta: ${dataFmt}.`;
+    `${s.solicitadoPor} pediu retirada de ${qtdTexto} — ${formatBRL(s.valorTotal || 0)} — Operação ${s.loja || "-"}. Responsável: ${s.responsavel || "-"}. Data proposta: ${dataFmt}.`;
 
   autorizarRetiradaPinInput.value = "";
   autorizarRetiradaErro.classList.add("hidden");
@@ -3734,7 +3702,7 @@ function renderHistorico() {
     btn.addEventListener("click", async () => {
       const id = btn.dataset.id;
       const reg = registros.find(r => r.id === id);
-      const info = reg ? `do colaborador "${reg.consultor}" no valor de R$ ${reg.valorEnvelope || reg.fundoCaixa || 0} da loja "${reg.loja}"` : "este registro";
+      const info = reg ? `do colaborador "${reg.consultor}" no valor de R$ ${reg.valorEnvelope || reg.fundoCaixa || 0} da operação "${reg.loja}"` : "este registro";
       const confirmado = await showConfirm(
         `Deseja realmente apagar permanentemente o registro ${info}? Esta ação não pode ser desfeita.`,
         { icon: "🗑️", title: "Excluir registro", confirmText: "Excluir", cancelText: "Cancelar", confirmClass: "btn-danger" }
@@ -3852,7 +3820,7 @@ function renderMensal() {
 // --- Exportar CSV ---
 document.getElementById("btn-exportar").addEventListener("click", async () => {
   await garantirHistoricoCompleto(); // exporta o histórico inteiro, não só a janela inicial
-  const header = ["Data", "Loja", "Consultor", "Operacao", "Fundo Caixa", "Valor Envelope", "Valor Faturado", "Status", "Data Retirada", "Retirado Por", "Confirmado Por", "Autorizado Por", "Mensagem Gerada", "Observacoes"];
+  const header = ["Data", "Operação", "Consultor", "Movimento", "Fundo Caixa", "Valor Envelope", "Valor Faturado", "Status", "Data Retirada", "Retirado Por", "Confirmado Por", "Autorizado Por", "Mensagem Gerada", "Observacoes"];
   const linhas = registros.map(r => [
     formatDataHora(r.dataOperacao),
     r.loja,
@@ -4041,10 +4009,10 @@ function mostrarResumoMatinal() {
   }
 
   if (semFechamentoOntem.length > 0 && semFechamentoOntem.length < LOJAS.length) {
-    msg += `\n⚠ Lojas sem fechamento ontem: ${semFechamentoOntem.join(", ")}\n`;
+    msg += `\n⚠ Operações sem fechamento ontem: ${semFechamentoOntem.join(", ")}\n`;
   }
 
-  msg += `\n📍 Detalhamento por loja:`;
+  msg += `\n📍 Detalhamento por operação:`;
   LOJAS.forEach(loja => {
     const info = envelopesPorLoja[loja];
     if (info.qtd > 0) {
@@ -4053,7 +4021,7 @@ function mostrarResumoMatinal() {
   });
 
   if (pendentes.length === 0) {
-    msg += `\n\n✅ Todas as lojas em dia! Nenhum envelope pendente.`;
+    msg += `\n\n✅ Todas as operações em dia! Nenhum envelope pendente.`;
   }
 
   showModal(msg, {
@@ -4369,7 +4337,7 @@ class CacauShowControlBoxBridge {
       this.channel.onmessage = (event) => {
         if (event.data && event.data.type === 'INVENTORY_UPDATE') {
           const { storeId, payload } = event.data;
-          console.log(`📦 [Inventário & Validade -> Caixa] Atualização recebida para a Loja ${storeId}:`, payload);
+          console.log(`📦 [Inventário & Validade -> Caixa] Atualização recebida para a Operação ${storeId}:`, payload);
           if (typeof showToast === 'function') {
             showToast(`📦 Estoque Atualizado: ${payload.description} (${payload.countedQty || 0} UN)`, "info");
           }
@@ -4561,7 +4529,7 @@ class CacauShowControlBoxBridge {
 
     if (tudoOk) {
       localStorage.setItem(FLAG, '1');
-      console.log(`[Inventário] Migração concluída: ${lojas.length} loja(s) enviadas ao servidor.`);
+      console.log(`[Inventário] Migração concluída: ${lojas.length} operação(s) enviadas ao servidor.`);
     }
   }
 }
@@ -4906,7 +4874,7 @@ function renderNotifRoleCell(notifType, role, isOwner) {
   const fade = (!isOwner || soOperadora) ? "opacity: 0.5;" : "";
   const disPush = (!isOwner || isPushDisabledForType || soOperadora) ? "disabled" : "";
   const fadePush = (!isOwner || isPushDisabledForType || soOperadora) ? "opacity: 0.4;" : "";
-  const tituloCelula = soOperadora ? ' title="Exclusivo da operadora da loja — Líder e Owner acompanham pelo resumo de atraso"' : "";
+  const tituloCelula = soOperadora ? ' title="Exclusivo da consultora da operação — Líder e Owner acompanham pelo resumo de atraso"' : "";
 
   return `
     <div class="flex flex-col gap-1.5"${tituloCelula}>
@@ -4943,7 +4911,7 @@ function renderNotificationTable() {
     "nfe": { title: "Conferência de NF-e", desc: "Início e fim do recebimento/conferência de notas" },
     "divergencia": { title: "Divergência de Fundo de Caixa", desc: "Aviso de diferença no fechamento/abertura (Push desativado temporariamente)" },
     "meta-lembrete": { title: "Lembrete de Meta Hora a Hora", desc: "Aviso minutos antes do horário de cada intervalo" },
-    "meta-atraso": { title: "Atraso na Meta Hora a Hora", desc: "Resumo de fim de dia com os intervalos perdidos, por loja" },
+    "meta-atraso": { title: "Atraso na Meta Hora a Hora", desc: "Resumo de fim de dia com os intervalos perdidos, por operação" },
     "fechamento": { title: "Fechamento de Caixa", desc: "Aviso a cada fechamento de caixa registrado" },
     "abertura": { title: "Abertura de Unidade", desc: "Alerta em tempo real a cada abertura de caixa realizada" },
     "visao-19h": { title: "Visão Geral das 19h", desc: "Resumo diário automático às 19:00 com meta, faturamento e sessões/locações" },
@@ -5243,7 +5211,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof renderNfCardsGallery === 'function') renderNfCardsGallery();
         // Busca no servidor o que as outras pessoas já contaram nesta loja
         if (typeof sincronizarInventarioDaLoja === 'function') sincronizarInventarioDaLoja(currentStore);
-        showToast(`Loja ativa alterada para Loja ${currentStore}`, 'info');
+        showToast(`Operação ativa alterada para Operação ${currentStore}`, 'info');
       });
     });
   }
@@ -6243,7 +6211,7 @@ function parseXmlNfe(file, callback) {
     };
 
     if (!storeDetectada) {
-      showToast(`NF-e Nº ${nNF}: loja de destino não identificada pelo destinatário/CNPJ. Alocada à Loja Ativa (${getLojaNomePorCodigo(currentStore)}) — confira antes de conferir.`, 'erro');
+      showToast(`NF-e Nº ${nNF}: operação de destino não identificada pelo destinatário/CNPJ. Alocada à Operação Ativa (${getLojaNomePorCodigo(currentStore)}) — confira antes de conferir.`, 'erro');
     }
 
     const detElements = xmlDoc.querySelectorAll('det');
@@ -6545,7 +6513,7 @@ function renderNfCardsGallery() {
   });
 
   if (nfKeysDaLoja.length === 0) {
-    const msgLoja = nfGalleryStoreFilter === 'todas' ? 'qualquer loja' : getLojaNomePorCodigo(nfGalleryStoreFilter);
+    const msgLoja = nfGalleryStoreFilter === 'todas' ? 'qualquer operação' : getLojaNomePorCodigo(nfGalleryStoreFilter);
     grid.innerHTML = `
       <div class="col-span-full py-12 text-center text-ink-muted text-sm glass-card rounded-2xl border border-subtle">
         <svg class="ico-svg text-4xl mb-3 block text-ink-strong" aria-hidden="true"><use href="#ico-boxes-packing"></use></svg>
@@ -6590,7 +6558,7 @@ function renderNfCardsGallery() {
 
     const lojaAlertaHtml = lojaAutoDetectada ? '' : `
       <div class="mb-4">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-warning-soft text-warning border border-warning animate-pulse" title="Loja não identificada na NF-e — confira antes de conferir">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-warning-soft text-warning border border-warning animate-pulse" title="Operação não identificada na NF-e — confira antes de conferir">
           <svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg> ${lojaNome} (${lojaCodigo}) — não confirmada
         </span>
       </div>
@@ -6723,7 +6691,7 @@ function toggleNfSelection(numNF) {
     // em lote misturando lojas não corresponde a nenhuma carga real.
     const lojaSelecao = selectedNfNumbers.length > 0 ? lojaDaNf(selectedNfNumbers[0]) : null;
     if (lojaSelecao && lojaDaNf(numNF) !== lojaSelecao) {
-      showToast(`Só é possível conferir em lote notas da mesma loja (${nomeLoja(lojaSelecao)}).`, "erro");
+      showToast(`Só é possível conferir em lote notas da mesma operação (${nomeLoja(lojaSelecao)}).`, "erro");
       return;
     }
     selectedNfNumbers.push(numNF);
@@ -6836,12 +6804,12 @@ function notificarGestaoConferencia(tipo, numNF) {
   let mensagem = '';
 
   if (tipo === 'inicio') {
-    assunto = `🚀 Início de Conferência de NF-e - Loja ${lojaNome}`;
-    mensagem = `A colaboradora ${operador} iniciou a conferência física da NF Nº ${nfData.info.numero} (${nfData.info.fornecedor}) na Loja ${lojaNome}. Total de itens: ${totalItens}.`;
+    assunto = `🚀 Início de Conferência de NF-e - Operação ${lojaNome}`;
+    mensagem = `A colaboradora ${operador} iniciou a conferência física da NF Nº ${nfData.info.numero} (${nfData.info.fornecedor}) na Operação ${lojaNome}. Total de itens: ${totalItens}.`;
   } else if (tipo === 'conclusao') {
     const status = (conferidosCount === totalItens && totalItens > 0 && faltasCount === 0) ? '100% OK' : `Pendência (${faltasCount} faltas)`;
-    assunto = `📋 Conferência de NF-e Finalizada (${status}) - Loja ${lojaNome}`;
-    mensagem = `A conferência da NF Nº ${nfData.info.numero} na Loja ${lojaNome} foi concluída por ${operador}.\nStatus: ${status}.\nItens Conferidos: ${conferidosCount}/${totalItens}.`;
+    assunto = `📋 Conferência de NF-e Finalizada (${status}) - Operação ${lojaNome}`;
+    mensagem = `A conferência da NF Nº ${nfData.info.numero} na Operação ${lojaNome} foi concluída por ${operador}.\nStatus: ${status}.\nItens Conferidos: ${conferidosCount}/${totalItens}.`;
   }
 
   const destinatarios = getDestinatariosNotificacao('conferencia_nfe');
@@ -6866,11 +6834,11 @@ function notificarWhatsappGestao() {
   const linkGrupo = WHATSAPP_GRUPOS[storeName];
 
   if (!linkGrupo) {
-    showToast(`Nenhum grupo de WhatsApp configurado para a Loja ${storeName}.`, 'erro');
+    showToast(`Nenhum grupo de WhatsApp configurado para a Operação ${storeName}.`, 'erro');
     return;
   }
 
-  let textoMsg = `*Aviso de Conferência de NF-e - Loja ${storeName}*\n`;
+  let textoMsg = `*Aviso de Conferência de NF-e - Operação ${storeName}*\n`;
   if (activeNfNumbers.length > 0) {
     textoMsg += `Notas Fiscais: ${activeNfNumbers.map(n => n.split('_')[0]).join(', ')}\n`;
     textoMsg += `Operador: ${currentUser ? currentUser.nome : 'Colaboradora'}\n\n`;
@@ -6918,7 +6886,7 @@ function notificarWhatsappGestao() {
       }
     }
   } else {
-    textoMsg += `Conferências em andamento na loja.\n`;
+    textoMsg += `Conferências em andamento na operação.\n`;
   }
 
   const urlWhatsapp = `${linkGrupo}?text=${encodeURIComponent(textoMsg)}`;
@@ -7344,7 +7312,7 @@ function abrirPopupConclusaoNfeMulti(numNFs) {
 
   statusTexto.textContent = temDivergencia ? 'Conferência concluída com divergências' : 'Conferência concluída';
 
-  let textoMsg = `*Aviso de Conferência de NF-e - Loja ${storeName}*\n`;
+  let textoMsg = `*Aviso de Conferência de NF-e - Operação ${storeName}*\n`;
   textoMsg += `Operador: ${currentUser ? currentUser.nome : 'Colaboradora'}\n`;
   textoMsg += `Notas Fiscais: ${numNFs.map(n => n.split('_')[0]).join(', ')}\n\n`;
 
@@ -7866,8 +7834,8 @@ function triggerInventoryStartedNotification() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         destinatarios: ['Bruno', 'Isabella', 'Alexandra'],
-        assunto: `📋 Inventário Iniciado - Loja ${getLojaNomePorCodigo(currentStore)}`,
-        mensagem: `A colaboradora ${currentUser.nome} iniciou a contagem física do Inventário de Estoque na Loja ${getLojaNomePorCodigo(currentStore)}.`,
+        assunto: `📋 Inventário Iniciado - Operação ${getLojaNomePorCodigo(currentStore)}`,
+        mensagem: `A colaboradora ${currentUser.nome} iniciou a contagem física do Inventário de Estoque na Operação ${getLojaNomePorCodigo(currentStore)}.`,
         operador: currentUser.nome
       })
     }).catch(err => console.error('Erro na notificação de início de inventário:', err));
@@ -8144,7 +8112,7 @@ function marcarBaixaNasNfs(loja, code) {
 async function darBaixaVencido(p) {
   if (!API_ONLINE) { showToast("Sem conexão: não é possível dar baixa agora.", "warning"); return; }
   const loja = currentStore;
-  const ok = await showConfirm(`Dar baixa em "${p.description}"? O registro é apagado do inventário desta loja e não dá para desfazer.`,
+  const ok = await showConfirm(`Dar baixa em "${p.description}"? O registro é apagado do inventário desta operação e não dá para desfazer.`,
     { title: "Dar baixa", confirmText: "Dar baixa" });
   if (!ok) return;
   clearTimeout(dbBridge.enviosPendentes.get(`${loja}_${p.code}`)); // um envio atrasado recriaria o item
@@ -8226,7 +8194,7 @@ function exportExcel() {
     return localStorage.getItem(`inv_completed_${ano}_${mes}_${lj}`) !== null;
   });
 
-  showToast(`Inventário da Loja ${currentStore} concluído e exportado com sucesso!`, 'success');
+  showToast(`Inventário da Operação ${currentStore} concluído e exportado com sucesso!`, 'success');
 
   // Notificar conclusão da loja individual (apenas uma vez por loja/mês, mesmo que o
   // arquivo seja reexportado várias vezes — evita o disparo de dezenas de e-mails duplicados)
@@ -8236,8 +8204,8 @@ function exportExcel() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         destinatarios: ['Bruno', 'Isabella', 'Alexandra'],
-        assunto: `🎉 Inventário Finalizado - Loja ${getLojaNomePorCodigo(currentStore)}`,
-        mensagem: `O Inventário de Estoque da Loja ${getLojaNomePorCodigo(currentStore)} foi concluído e exportado por ${currentUser.nome}. Total de itens inventariados: ${products.length}.`,
+        assunto: `🎉 Inventário Finalizado - Operação ${getLojaNomePorCodigo(currentStore)}`,
+        mensagem: `O Inventário de Estoque da Operação ${getLojaNomePorCodigo(currentStore)} foi concluído e exportado por ${currentUser.nome}. Total de itens inventariados: ${products.length}.`,
         operador: currentUser.nome
       })
     }).catch(err => console.error('Erro na notificação de conclusão individual:', err));
@@ -8255,14 +8223,14 @@ function exportExcel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           destinatarios: ['Bruno', 'Isabella', 'Alexandra'],
-          assunto: `🎉 INVENTÁRIO MENSAL CONCLUÍDO - TODAS AS LOJAS (${mesNome.toUpperCase()}/${ano})`,
-          mensagem: `Todas as 2 lojas (Marambaia - 9175 e Icoaraci - 4304) concluíram o Inventário Mensal Obrigatório! Os arquivos de exportação no padrão COD_PROD / QTDE_INV foram gerados com sucesso.`,
+          assunto: `🎉 INVENTÁRIO MENSAL CONCLUÍDO - TODAS AS OPERAÇÕES (${mesNome.toUpperCase()}/${ano})`,
+          mensagem: `Todas as 2 operações (Marambaia - 9175 e Icoaraci - 4304) concluíram o Inventário Mensal Obrigatório! Os arquivos de exportação no padrão COD_PROD / QTDE_INV foram gerados com sucesso.`,
           operador: currentUser.nome
         })
       }).catch(err => console.error('Erro na notificação de conclusão total:', err));
 
       showModal(
-        `🎉 PARABÉNS!\n\nTodas as lojas (Marambaia e Icoaraci) concluíram o Inventário Mensal Obrigatório!\n\nNotificação enviada com sucesso para Bruno, Isabella e Alexandra.`,
+        `🎉 PARABÉNS!\n\nTodas as operações (Marambaia e Icoaraci) concluíram o Inventário Mensal Obrigatório!\n\nNotificação enviada com sucesso para Bruno, Isabella e Alexandra.`,
         {
           icon: "🚀",
           title: "Inventário Mensal Finalizado",
@@ -9388,7 +9356,7 @@ function ativarGPSPonto() {
       const storeLoc = LOJAS_GEOLOC[storeName] || LOJAS_GEOLOC["Marambaia"];
       const dist = calcularDistanciaHaversine(pos.coords.latitude, pos.coords.longitude, storeLoc.lat, storeLoc.lng);
 
-      gpsDist.textContent = `Distância da Loja: ${dist.toFixed(1)}m`;
+      gpsDist.textContent = `Distância da Operação: ${dist.toFixed(1)}m`;
 
       // Verificação de GPS/geofencing desativada: status é apenas informativo,
       // não bloqueia a marcação de ponto.
@@ -10532,7 +10500,7 @@ function atualizarPendenciasHoje(loja) {
     { tab: "conferencia-nfe", icon: "fa-file-lines", bg: "var(--tone-info-soft)", fg: "var(--tone-info-ink)",
       titulo: "Conferência de NF-e", sub: "Confira os produtos recebidos contra a nota" },
     { tab: "inventario-estoque", icon: "fa-barcode", bg: "var(--tone-success-soft)", fg: "var(--tone-success-ink)",
-      titulo: "Inventário", sub: "Contagem de estoque desta loja" }
+      titulo: "Inventário", sub: "Contagem de estoque desta operação" }
   ].filter(Boolean);
 
   box.innerHTML = itens.map(item => `
@@ -10794,7 +10762,7 @@ async function carregarRelatorioPontoOperacao(operacao) {
 const UNIDADE_LABEL_TEXTO = {
   "9175": "9175 - Marambaia",
   "4304": "4304 - Icoaraci",
-  "all": "Todas as Lojas"
+  "all": "Todas as Operações"
 };
 
 // Monta o PDF do Espelho de Ponto e devolve o `doc` do jsPDF (sem salvar) —
@@ -11283,7 +11251,7 @@ function _rtRegistroCriado(lista, chaveStorage, rota, reg, quem, render) {
   lista.unshift(reg);
   localStorage.setItem(chaveStorage, JSON.stringify(lista));
   render();
-  showToast(`${quem || reg.consultor || "Outro usuário"} registrou ${reg.tipoOperacao || "uma operação"} na loja ${reg.loja || ""}.`, "info");
+  showToast(`${quem || reg.consultor || "Outro usuário"} registrou ${reg.tipoOperacao || "um movimento"} na operação ${reg.loja || ""}.`, "info");
   _rtBuscarFoto(rota, reg);
 }
 

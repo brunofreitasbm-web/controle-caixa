@@ -101,7 +101,7 @@ router.post('/solicitacoes-retirada', (req, res) => {
     function (err) {
       if (err) return res.status(500).json({ error: err.message });
 
-      registrarLog(id, 'RETIRADA_SOLICITADA', `Solicitação de retirada criada (${registroIds.length} envelope(s), loja ${loja}).`, actorUsuario);
+      registrarLog(id, 'RETIRADA_SOLICITADA', `Solicitação de retirada criada (${registroIds.length} envelope(s), operação ${loja}).`, actorUsuario);
 
       const payload = { id, tipo, registroIds, loja, valorTotal: Number(valorTotal) || 0, responsavel, dataRetirada, solicitadoPor: actorUsuario, criadoEm };
       publish('retirada.solicitada', payload, { usuario: actorUsuario });

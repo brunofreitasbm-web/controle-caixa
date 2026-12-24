@@ -3349,53 +3349,6 @@ button:disabled:not(._) {
   cursor: not-allowed;
 }
 
-/* Sidebar Quick Actions Grid (2x2) */
-.quick-actions-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1px;
-  background-color: var(--sidebar-border);
-  border-bottom: 1px solid var(--sidebar-border);
-  margin-bottom: 10px;
-}
-
-.quick-action-item {
-  background-color: var(--surface-1);
-  border: none;
-  color: var(--ink-muted);
-  padding: 16px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 12px;
-  font-weight: 500;
-  width: 100%;
-  text-align: center;
-  line-height: 1.25;
-}
-
-.quick-action-item i,
-.quick-action-item .ico-svg {
-  font-size: 16px;
-  color: var(--ink-muted);
-  transition: transform 0.2s ease, color 0.2s ease;
-}
-
-.quick-action-item:hover {
-  background-color: var(--sidebar-hover-bg);
-  color: var(--ink-strong);
-}
-
-.quick-action-item:hover i,
-.quick-action-item:hover .ico-svg {
-  color: var(--edge-accent);
-  transform: translateY(-2px);
-}
-
 /* Sidebar Menu Tweaks */
 .sidebar-nav {
   padding-top: 8px;
@@ -3772,8 +3725,7 @@ button:disabled:not(._) {
 /* Resposta ao toque por opacidade — a HIG não tem ripple. */
 .idiom-ios button:active,
 .idiom-ios .tab-btn:active,
-.idiom-ios .bottom-nav-btn:active,
-.idiom-ios .quick-action-item:active {
+.idiom-ios .bottom-nav-btn:active {
   opacity: 0.55;
   transition: opacity 0s;
 }
@@ -3905,9 +3857,7 @@ button:disabled:not(._) {
    "gruda" depois do toque e o elemento fica preso no estado ativo. */
 @media (hover: hover) and (pointer: fine) {
   .kpi-item:hover,
-  .logo-dot:hover,
-  .quick-action-item:hover i,
-  .quick-action-item:hover .ico-svg {
+  .logo-dot:hover {
     transform: translateY(-2px);
   }
 }
@@ -5095,13 +5045,6 @@ button:disabled:not(._) {
   label:has(> input[type="radio"]) {
     min-height: 44px;
   }
-}
-
-/* Desktop: a barra lateral é persistente e já lista todos os destinos nos
-   módulos; a grade de atalhos repetia os mesmos itens (Lei de Hick). Ela
-   continua na gaveta do celular. */
-html:not(.density-compact) .quick-actions-grid {
-  display: none;
 }
 
 /* "Loja ativa" + "Mês" do inventário quebram linha em vez de cortar.

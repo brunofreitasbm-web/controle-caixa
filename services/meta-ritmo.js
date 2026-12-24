@@ -16,7 +16,7 @@ const nomeDiaSemana = d => DIAS_SEMANA[new Date(`${String(d).slice(0, 10)}T12:00
 // --------------------------------------------------------------------------
 async function apurarRitmo({ loja, data, horaSlot }) {
   const cfg = OPERACOES_CONFIG_META[loja];
-  if (!cfg) throw new Error(`Loja "${loja}" não tem configuração de Meta Hora a Hora.`);
+  if (!cfg) throw new Error(`Operação "${loja}" não tem configuração de Meta Hora a Hora.`);
 
   const slotMin = minutosDoHoraSlot(horaSlot);
   const [fh, fm] = cfg.fechamento.split(':').map(Number);

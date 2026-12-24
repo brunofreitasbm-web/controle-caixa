@@ -186,7 +186,7 @@ router.put('/nfs/:numero', (req, res) => {
     }
 
     if (!targetRow) {
-      return res.status(404).json({ error: 'Nota Fiscal correspondente a esta loja não encontrada.' });
+      return res.status(404).json({ error: 'Nota Fiscal correspondente a esta operação não encontrada.' });
     }
 
     const fields = [];
@@ -250,7 +250,7 @@ router.patch('/nfs/:numero/item/:code', (req, res) => {
 
   acharLinhaNf(numero, loja, (err, linha) => {
     if (err) return res.status(500).json({ error: err.message });
-    if (!linha) return res.status(404).json({ error: 'Nota Fiscal não encontrada para esta loja.' });
+    if (!linha) return res.status(404).json({ error: 'Nota Fiscal não encontrada para esta operação.' });
 
     let produtos;
     try {
@@ -305,7 +305,7 @@ router.post('/nfs/:numero/concluir', (req, res) => {
 
   acharLinhaNf(numero, loja, (err, linha) => {
     if (err) return res.status(500).json({ error: err.message });
-    if (!linha) return res.status(404).json({ error: 'Nota Fiscal não encontrada para esta loja.' });
+    if (!linha) return res.status(404).json({ error: 'Nota Fiscal não encontrada para esta operação.' });
 
     let info = {};
     try { info = JSON.parse(linha.info || '{}'); } catch (e) {}

@@ -38,7 +38,7 @@ router.post('/', (req, res) => {
   const { loja, numeroNfe, chaveAcesso, dataEmissao, valor, observacoes } = req.body;
 
   if (!loja || !valor) {
-    return res.status(400).json({ error: 'Loja e valor são obrigatórios.' });
+    return res.status(400).json({ error: 'Operação e valor são obrigatórios.' });
   }
 
   const id = `nfe-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;

@@ -159,7 +159,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=5">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=5">
 <link rel="manifest" href="manifest.json?v=4">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 <!-- Tailwind CSS estático compilado localmente -->
 <link rel="stylesheet" href="tailwind-compiled.css">
 <!-- Leaflet (mapa OpenStreetMap, sem chave de API) — usado no picker de localização das operações -->
@@ -342,12 +342,6 @@
       </div>
       <button id="btn-close-sidebar" class="sidebar-close-btn" aria-label="Fechar menu"><svg class="ico-svg" aria-hidden="true"><use href="#ico-x"></use></svg></button>
     </div>
-
-    <!-- Menu rápido: gerado por renderMenuRapido() a partir de QUICK_MENU_POR_ROLE,
-         curado por perfil (Owner vê itens de consolidação; Colaborador/Líder
-         veem as rotinas operacionais). -->
-    <div class="quick-actions-grid" id="quick-actions-grid"></div>
-
     <nav class="sidebar-nav" role="tablist" aria-label="Navegação principal">
 
       <!-- ===================== NÍVEL 1: ITENS DIRETOS =====================
@@ -357,7 +351,7 @@
            jeito que a de qualquer outro tab-btn: por tabsPermitidas,
            calculado a partir de TABS_POR_ROLE. -->
       <div class="sidebar-group-content" style="margin-bottom: 8px;">
-        <button class="tab-btn hidden" id="tab-btn-hoje" data-tab="hoje" role="tab" aria-selected="false" aria-controls="tab-hoje" data-tip="Meta do dia, check-in da hora e pendências — resumo rápido pra quem opera uma loja só">
+        <button class="tab-btn hidden" id="tab-btn-hoje" data-tab="hoje" role="tab" aria-selected="false" aria-controls="tab-hoje" data-tip="Meta do dia, check-in da hora e pendências — resumo rápido pra quem opera uma operação só">
           <span class="tab-icon"><svg class="ico-svg" aria-hidden="true"><use href="#ico-bullseye"></use></svg></span>
           <span class="tab-text">Hoje</span>
         </button>
@@ -401,7 +395,7 @@
             <span class="tab-icon"><svg class="ico-svg" aria-hidden="true"><use href="#ico-bullseye"></use></svg></span>
             <span class="tab-text">Meta Hora a Hora</span>
           </button>
-          <button class="tab-btn hidden" data-tab="importar-meta" role="tab" aria-selected="false" data-tip="Importa e confere as metas diárias de cada loja">
+          <button class="tab-btn hidden" data-tab="importar-meta" role="tab" aria-selected="false" data-tip="Importa e confere as metas diárias de cada operação">
             <span class="tab-icon"><svg class="ico-svg" aria-hidden="true"><use href="#ico-bullseye"></use></svg></span>
             <span class="tab-text">Metas do Dia</span>
           </button>
@@ -420,7 +414,7 @@
             <span class="tab-icon"><svg class="ico-svg" aria-hidden="true"><use href="#ico-truck"></use></svg></span>
             <span class="tab-text">Conferência de Notas</span>
           </button>
-          <button class="tab-btn" id="tab-btn-inventario-estoque" data-tab="inventario-estoque" role="tab" aria-selected="false" aria-controls="tab-inventario-estoque" data-tip="Contagem de estoque por loja, compartilhada entre as consultoras">
+          <button class="tab-btn" id="tab-btn-inventario-estoque" data-tab="inventario-estoque" role="tab" aria-selected="false" aria-controls="tab-inventario-estoque" data-tip="Contagem de estoque por operação, compartilhada entre as consultoras">
             <span class="tab-icon"><svg class="ico-svg" aria-hidden="true"><use href="#ico-clipboard-list"></use></svg></span>
             <span class="tab-text">Inventários</span>
           </button>
@@ -556,25 +550,25 @@
           </div>
 
           <div class="field">
-            <label for="loja">Loja *</label>
+            <label for="loja">Operação *</label>
             <select id="loja" required>
               <option value="" disabled selected>Selecione</option>
               <option value="Marambaia">🟣 Marambaia</option>
               <option value="Icoaraci">🔵 Icoaraci</option>
               <option value="Venda Direta">🟠 Venda Direta</option>
             </select>
-            <div id="loja-error" class="input-error-msg hidden">Selecione a loja</div>
+            <div id="loja-error" class="input-error-msg hidden">Selecione a operação</div>
           </div>
         </div>
 
         <div class="grid-2">
           <div class="field">
-            <label>Tipo de Operação *</label>
+            <label>Tipo de Movimento *</label>
             <div class="segmented" id="tipo-operacao" role="group" aria-label="Tipo de operação">
               <button type="button" class="seg-btn" data-value="Abertura">Abertura</button>
               <button type="button" class="seg-btn" data-value="Fechamento">Fechamento</button>
             </div>
-            <div id="tipo-operacao-error" class="input-error-msg hidden">Selecione o tipo de operação</div>
+            <div id="tipo-operacao-error" class="input-error-msg hidden">Selecione o tipo de movimento</div>
           </div>
 
           <div class="field">
@@ -666,7 +660,7 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-bullseye"></use></svg> Hoje
           </h2>
-          <p class="text-xs text-ink-strong mt-1"><span id="hoje-loja-nome">sua loja</span></p>
+          <p class="text-xs text-ink-strong mt-1"><span id="hoje-loja-nome">sua operação</span></p>
         </div>
       </div>
 
@@ -735,7 +729,7 @@
       <div class="section-header mb-6">
         <div>
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
-            <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-chart-line"></use></svg> Envelopes por Loja
+            <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-chart-line"></use></svg> Envelopes por Operação
           </h2>
         </div>
         <div class="flex items-center gap-3">
@@ -744,18 +738,12 @@
       </div>
 
       <div id="cards-lojas" class="cards-lojas"></div>
-
-      <div class="card">
-        <h3>Comparativo entre lojas (envelope pendente)</h3>
-        <div id="bar-chart" class="bar-chart" role="img" aria-label="Gráfico de barras comparativo entre lojas"></div>
-      </div>
-
       <div class="card" id="envelopes-pendentes-secao">
         <div class="table-header">
           <h3>Envelopes Aguardando Retirada</h3>
           <div class="filters">
-            <select id="filtro-loja-pendentes" aria-label="Filtrar por loja">
-              <option value="">Todas as lojas</option>
+            <select id="filtro-loja-pendentes" aria-label="Filtrar por operação">
+              <option value="">Todas as operações</option>
               <option value="Marambaia">🟣 Marambaia</option>
               <option value="Icoaraci">🔵 Icoaraci</option>
               <option value="Venda Direta">🟠 Venda Direta</option>
@@ -777,7 +765,7 @@
             <thead>
               <tr>
                 <th style="width: 40px; text-align: center;"><input type="checkbox" id="select-all-pendentes" title="Selecionar todos os envelopes"></th>
-                <th>Loja</th>
+                <th>Operação</th>
                 <th>Consultor</th>
                 <th>Data Fechamento</th>
                 <th>Valor Envelope</th>
@@ -809,9 +797,9 @@
       <div class="card">
         <div class="table-header">
           <div class="filters">
-            <input type="text" id="busca-hist" placeholder="Buscar loja, consultor..." aria-label="Buscar no histórico">
-            <select id="filtro-loja-hist" aria-label="Filtrar por loja">
-              <option value="">Todas as lojas</option>
+            <input type="text" id="busca-hist" placeholder="Buscar operação, consultor..." aria-label="Buscar no histórico">
+            <select id="filtro-loja-hist" aria-label="Filtrar por operação">
+              <option value="">Todas as operações</option>
               <option value="Marambaia">🟣 Marambaia</option>
               <option value="Icoaraci">🔵 Icoaraci</option>
               <option value="Venda Direta">🟠 Venda Direta</option>
@@ -819,7 +807,7 @@
             </select>
             <select id="filtro-status-hist" aria-label="Filtrar por status">
               <option value="" selected>Todos os registros (com arquivados)</option>
-              <option value="ativas">Operações Ativas (Atuais)</option>
+              <option value="ativas">Registros Ativos (Atuais)</option>
               <option value="aberto">Aberto</option>
               <option value="aguardando_retirada">Aguardando retirada</option>
               <option value="retirado">Retirado</option>
@@ -833,7 +821,7 @@
             <thead>
               <tr>
                 <th>Data</th>
-                <th>Loja</th>
+                <th>Operação</th>
                 <th>Consultor</th>
                 <th>Fundo Caixa</th>
                 <th>Valor Envelope</th>
@@ -857,7 +845,7 @@
       <div class="section-header mb-6">
         <div>
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
-            <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-calendar-days"></use></svg> Dashboard Mensal por Loja
+            <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-calendar-days"></use></svg> Dashboard Mensal por Operação
           </h2>
         </div>
         <div class="flex items-center gap-3">
@@ -870,20 +858,20 @@
       <div id="cards-lojas-mensal" class="cards-lojas"></div>
 
       <div class="card">
-        <h3>Comparativo entre lojas (mês selecionado)</h3>
+        <h3>Comparativo entre operações (mês selecionado)</h3>
         <div id="bar-chart-mensal" class="bar-chart" role="img" aria-label="Gráfico comparativo mensal"></div>
       </div>
 
       <div class="card hidden">
         <div class="table-header">
-          <h3>Somatória Mensal por Loja (histórico completo)</h3>
+          <h3>Somatória Mensal por Operação (histórico completo)</h3>
         </div>
         <div class="table-wrap">
-          <table id="tabela-mensal" aria-label="Somatória mensal por loja">
+          <table id="tabela-mensal" aria-label="Somatória mensal por operação">
             <thead>
               <tr>
                 <th>Mês</th>
-                <th>Loja</th>
+                <th>Operação</th>
                 <th>Total Envelope</th>
                 <th>Qtd. Fechamentos</th>
               </tr>
@@ -980,14 +968,14 @@
               </select>
             </div>
             <div class="field">
-              <label for="colab-unidade">Unidade / Loja</label>
+              <label for="colab-unidade">Unidade / Operação</label>
               <select id="colab-unidade">
                 <option value="">Não definida</option>
                 <optgroup label="Cacau Show">
                   <option value="9175">9175 - Marambaia</option>
                   <option value="4304">4304 - Icoaraci</option>
                 </optgroup>
-                <option value="all">Todas as Lojas (Geral)</option>
+                <option value="all">Todas as Operações (Geral)</option>
               </select>
             </div>
             <div class="field">
@@ -1013,7 +1001,7 @@
                 <th>Nome</th>
                 <th>Perfil / Função</th>
                 <th>Status do PIN</th>
-                <th>Unidade / Loja</th>
+                <th>Unidade / Operação</th>
                 <th style="text-align: right;">Ações</th>
               </tr>
             </thead>
@@ -1095,8 +1083,8 @@
             <div class="p-3 bg-surface-1 border border-subtle hover:border-accent rounded-xl flex flex-col items-center justify-between transition-all duration-200 group">
               <div class="flex flex-col items-center w-full">
                 <span class="w-7 h-7 rounded-full bg-surface-3 text-ink flex items-center justify-center font-bold mb-2 group-hover:bg-accent-soft transition">3</span>
-                <strong class="text-ink text-sm">Loja &amp; Período</strong>
-                <p class="text-xs text-ink-muted mt-1 leading-relaxed">Selecione a loja correspondente e filtre pelo período desejado.</p>
+                <strong class="text-ink text-sm">Operação &amp; Período</strong>
+                <p class="text-xs text-ink-muted mt-1 leading-relaxed">Selecione a operação correspondente e filtre pelo período desejado.</p>
               </div>
               <div class="mt-2 text-accent hidden lg:block"><svg class="ico-svg" aria-hidden="true"><use href="#ico-angles-right"></use></svg></div>
             </div>
@@ -1134,11 +1122,11 @@
             </div>
             <div class="inline-flex items-center gap-2 bg-surface-2 px-3 py-2 rounded-xl border border-subtle">
               <span class="text-xs font-extrabold text-ink-muted flex items-center gap-1.5">
-                <svg class="ico-svg" aria-hidden="true"><use href="#ico-store"></use></svg> Loja:
+                <svg class="ico-svg" aria-hidden="true"><use href="#ico-store"></use></svg> Operação:
               </span>
               <select id="metas-loja-selector" class="bg-surface-1 text-ink-strong border border-subtle rounded-lg px-3 py-1 text-xs font-bold focus:outline-none focus:border-accent cursor-pointer">
-                <option value="9175">🟣 Loja 9175 - Marambaia</option>
-                <option value="4304">🔵 Loja 4304 - Icoaraci</option>
+                <option value="9175">🟣 Operação 9175 - Marambaia</option>
+                <option value="4304">🔵 Operação 4304 - Icoaraci</option>
               </select>
             </div>
             <label class="btn-upload-highlight mx-auto">
@@ -1171,9 +1159,9 @@
         <!-- Galeria de Cards NF-e Importadas -->
         <div id="nf-cards-gallery-section" class="space-y-6">
           <!-- Abas por Loja: cada loja é fisicamente separada, com equipes diferentes -->
-          <div class="flex flex-wrap gap-2" id="nf-store-tabs" role="tablist" aria-label="Filtrar Notas Fiscais por loja">
+          <div class="flex flex-wrap gap-2" id="nf-store-tabs" role="tablist" aria-label="Filtrar Notas Fiscais por operação">
             <button type="button" class="nf-store-tab px-4 py-2 rounded-xl text-xs font-bold transition border" data-store="todas">
-              <svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-boxes-stacked"></use></svg> Todas as Lojas <span class="nf-store-tab-count opacity-70">(0)</span>
+              <svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-boxes-stacked"></use></svg> Todas as Operações <span class="nf-store-tab-count opacity-70">(0)</span>
             </button>
             <button type="button" class="nf-store-tab px-4 py-2 rounded-xl text-xs font-bold transition border" data-store="9175">
               <svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-store"></use></svg> Marambaia <span class="nf-store-tab-count opacity-70">(0)</span>
@@ -1216,11 +1204,11 @@
             <div class="flex items-center gap-3">
               <div class="inline-flex items-center gap-2 bg-surface-1 px-3 py-1 rounded-xl border border-subtle">
                 <span class="text-xs font-extrabold text-ink-muted flex items-center gap-1.5">
-                  <svg class="ico-svg" aria-hidden="true"><use href="#ico-store"></use></svg> Loja:
+                  <svg class="ico-svg" aria-hidden="true"><use href="#ico-store"></use></svg> Operação:
                 </span>
                 <select class="store-selector bg-surface-2 text-ink-strong border border-subtle rounded-lg px-2.5 py-1 text-xs font-bold focus:outline-none focus:border-accent cursor-pointer">
-                  <option value="9175" selected>🟣 Loja 9175 - Marambaia</option>
-                  <option value="4304">🔵 Loja 4304 - Icoaraci</option>
+                  <option value="9175" selected>🟣 Operação 9175 - Marambaia</option>
+                  <option value="4304">🔵 Operação 4304 - Icoaraci</option>
                 </select>
               </div>
               <span class="text-xs font-mono font-bold text-ink-muted">NF Nº <span id="nf-numero">-</span></span>
@@ -1420,11 +1408,11 @@
           <div class="flex items-center gap-3 shrink-0">
             <div class="inline-flex items-center gap-2 bg-surface-2 px-3 py-1.5 rounded-xl border border-subtle shadow-md">
               <span class="text-xs font-extrabold text-ink-muted flex items-center gap-1.5 whitespace-nowrap">
-                <svg class="ico-svg" aria-hidden="true"><use href="#ico-store"></use></svg> Loja Ativa:
+                <svg class="ico-svg" aria-hidden="true"><use href="#ico-store"></use></svg> Operação Ativa:
               </span>
               <select class="store-selector bg-surface-1 text-ink-strong border border-subtle rounded-lg px-2.5 py-1 text-xs font-bold focus:outline-none focus:border-accent cursor-pointer">
-                <option value="9175" selected>🟣 Loja 9175 - Marambaia</option>
-                <option value="4304">🔵 Loja 4304 - Icoaraci</option>
+                <option value="9175" selected>🟣 Operação 9175 - Marambaia</option>
+                <option value="4304">🔵 Operação 4304 - Icoaraci</option>
               </select>
             </div>
             <div class="text-right text-xs font-mono font-bold text-ink-muted bg-surface-2 px-3 py-2 rounded-xl border border-subtle shrink-0">
@@ -1687,7 +1675,7 @@
               <div class="text-xs text-ink font-mono space-y-1">
                 <p id="ponto-gps-coords">Coordenadas: --</p>
                 <p id="ponto-gps-accuracy">Precisão: --</p>
-                <p id="ponto-gps-distance">Distância da Loja: --</p>
+                <p id="ponto-gps-distance">Distância da Operação: --</p>
               </div>
             </div>
           </div>
@@ -1992,9 +1980,9 @@
       <div class="card p-4 rounded-xl border border-border bg-paper space-y-4">
         <div class="flex flex-wrap items-center gap-3">
           <div class="w-full sm:w-48">
-            <label class="text-xs font-bold text-muted block mb-1">Filtrar Loja</label>
+            <label class="text-xs font-bold text-muted block mb-1">Filtrar Operação</label>
             <select id="nfe-filtro-loja" class="w-full bg-paper border border-border rounded-lg p-2 text-ink text-xs focus:outline-none focus:border-gold">
-              <option value="">Todas as lojas</option>
+              <option value="">Todas as operações</option>
               <option value="Marambaia">Marambaia</option>
               <option value="Icoaraci">Icoaraci</option>
             </select>
@@ -2020,7 +2008,7 @@
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="border-b border-border font-bold text-muted">
-                <th class="py-3 px-3">Loja</th>
+                <th class="py-3 px-3">Operação</th>
                 <th class="py-3 px-3">Nº NFE</th>
                 <th class="py-3 px-3">Data Emissão</th>
                 <th class="py-3 px-3">Valor (R$)</th>
@@ -2098,7 +2086,7 @@
                 <svg class="ico-svg text-brand-500 text-xs" aria-hidden="true"><use href="#ico-location-crosshairs"></use></svg>
                 <label for="config-geofence-raio" class="text-xs font-bold whitespace-nowrap">Raio da cerca do ponto</label>
                 <input type="number" id="config-geofence-raio" min="10" max="500" step="5" value="50" class="w-24 bg-paper border border-border rounded-lg p-2 text-ink text-xs focus:outline-none focus:border-gold transition">
-                <span class="text-xs text-muted">metros — muito baixo bloqueia quem está dentro da loja; muito alto anula a cerca.</span>
+                <span class="text-xs text-muted">metros — muito baixo bloqueia quem está dentro da operação; muito alto anula a cerca.</span>
               </div>
               <button type="button" id="config-btn-save-operacoes" class="btn-primary py-2 px-6 rounded-xl text-xs font-bold transition shadow-md flex items-center justify-center gap-2 whitespace-nowrap">
                 <svg class="ico-svg" aria-hidden="true"><use href="#ico-floppy-disk"></use></svg> Salvar Operações
@@ -2111,7 +2099,7 @@
           <div id="config-card-whatsapp" class="card p-6 rounded-2xl border border-border md:col-span-2 hidden" data-config-busca="whatsapp grupos links lojas avisos relatorios">
             <button type="button" class="config-toggle w-full flex items-center justify-between gap-3 text-left" aria-expanded="false" aria-controls="config-corpo-whatsapp">
               <h3 class="text-base font-bold flex items-center gap-2">
-                <svg class="ico-svg text-success" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> Links dos Grupos de WhatsApp das Lojas
+                <svg class="ico-svg text-success" aria-hidden="true"><use href="#ico-whatsapp"></use></svg> Links dos Grupos de WhatsApp das Operações
               </h3>
               <svg class="ico-svg config-toggle-icon text-muted text-xs transition" aria-hidden="true"><use href="#ico-chevron-down"></use></svg>
             </button>
@@ -2387,7 +2375,7 @@
 <div id="modal-nf-conclusao" class="modal-overlay hidden" role="dialog" aria-labelledby="nf-conclusao-title" aria-modal="true">
   <div class="modal" style="max-width: 480px;">
     <h3 id="nf-conclusao-title"><svg class="ico-svg" aria-hidden="true"><use href="#ico-clipboard-check"></use></svg> <span id="nf-conclusao-status-texto">Conferência concluída</span></h3>
-    <p class="modal-sub">Envie no grupo da loja antes de seguir.</p>
+    <p class="modal-sub">Envie no grupo da operação antes de seguir.</p>
     <div class="field">
       <textarea id="nf-conclusao-texto" class="aviso-textarea" readonly rows="6"></textarea>
     </div>
@@ -2408,7 +2396,7 @@
   <div class="modal" style="max-width: 520px;">
     <h3 id="nf-arquivadas-title"><svg class="ico-svg" aria-hidden="true"><use href="#ico-box-archive"></use></svg> Notas Fiscais Arquivadas</h3>
     <div class="field">
-      <input type="text" id="nf-arquivadas-busca" placeholder="Buscar por número da nota ou loja..." class="bg-surface-1 border border-subtle text-ink text-xs rounded-lg px-3 py-2 w-full focus:outline-none">
+      <input type="text" id="nf-arquivadas-busca" placeholder="Buscar por número da nota ou operação..." class="bg-surface-1 border border-subtle text-ink text-xs rounded-lg px-3 py-2 w-full focus:outline-none">
     </div>
     <div id="nf-arquivadas-lista" class="space-y-2" style="max-height: 360px; overflow-y: auto; margin-top: 12px;"></div>
     <div class="modal-actions modal-actions-center" style="margin-top: 18px;">
@@ -2421,7 +2409,7 @@
 <div id="modal-mapa-localizacao" class="modal-overlay hidden" role="dialog" aria-labelledby="mapa-localizacao-title" aria-modal="true">
   <div class="modal" style="max-width: 600px;">
     <h3 id="mapa-localizacao-title"><svg class="ico-svg" aria-hidden="true"><use href="#ico-map-location-dot"></use></svg> Escolher localização — <span id="mapa-localizacao-operacao"></span></h3>
-    <p class="modal-sub">Toque no mapa ou use o GPS na loja.</p>
+    <p class="modal-sub">Toque no mapa ou use o GPS na operação.</p>
     <div class="modal-actions modal-actions-center" style="margin-bottom: 8px;">
       <button type="button" id="btn-mapa-localizacao-gps" class="btn-secondary">
         <svg class="ico-svg" aria-hidden="true"><use href="#ico-location-crosshairs"></use></svg> Usar minha localização atual (GPS)
@@ -2618,9 +2606,9 @@
     </div>
     <form id="form-nfe" class="space-y-3">
       <div>
-        <label class="text-xs font-bold text-muted block mb-1">Loja *</label>
+        <label class="text-xs font-bold text-muted block mb-1">Operação *</label>
         <select id="nfe-form-loja" required class="w-full bg-paper border border-border rounded-lg p-2 text-ink text-xs focus:outline-none focus:border-gold">
-          <option value="">Selecione a loja</option>
+          <option value="">Selecione a operação</option>
           <option value="Marambaia">Marambaia</option>
           <option value="Icoaraci">Icoaraci</option>
         </select>
@@ -2671,6 +2659,6 @@
 <script src="modules/meta-hora-hora.js?v=1"></script>
 <script src="modules/colaboradores.js?v=3"></script>
 <script src="back-handler.js?v=1"></script>
-<script src="app.js?v=68"></script>
+<script src="app.js?v=69"></script>
 </body>
 </html>

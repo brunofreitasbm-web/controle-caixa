@@ -171,7 +171,7 @@ router.post('/inventario/bulk', (req, res) => {
 
   function finalizar(gravados, erros) {
     if (origem === 'migracao') {
-      registrarLog(null, 'INVENTARIO_MIGRACAO', `Importou ${itens.length} item(ns) do aparelho para a loja ${loja}.`, usuario);
+      registrarLog(null, 'INVENTARIO_MIGRACAO', `Importou ${itens.length} item(ns) do aparelho para a operação ${loja}.`, usuario);
     }
 
     // Lote grande vira só um aviso: os outros clientes recarregam a loja
@@ -206,7 +206,7 @@ router.delete('/inventario/:loja/:cod', (req, res) => {
 
   db.run('DELETE FROM inventario_itens WHERE loja = ? AND codProduto = ?', [String(loja), String(cod)], (err) => {
     if (err) return res.status(500).json({ error: err.message });
-    registrarLog(null, 'INVENTARIO_EXCLUSAO', `Removeu o produto ${cod} do inventário da loja ${loja}.`, usuario);
+    registrarLog(null, 'INVENTARIO_EXCLUSAO', `Removeu o produto ${cod} do inventário da operação ${loja}.`, usuario);
     publish('inventario.excluido', { loja: String(loja), code: String(cod) }, { origem: clientId, usuario });
     res.json({ success: true });
   });
