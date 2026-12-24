@@ -6314,6 +6314,7 @@ function adicionarProdutoAoInventarioPorScan(cleanCode) {
     qtdEntradaCaixas: 0
   };
 
+  invAguardandoContagem.add(novoProduto.code);
   products.push(novoProduto);
   dbBridge.saveInventoryItem(currentStore, novoProduto);
   triggerInventoryStartedNotification();
@@ -8407,7 +8408,7 @@ function renderTable() {
       </td>
       <td class="py-3 px-4 text-center text-xs font-bold">${p.daysRemaining !== null ? `${p.daysRemaining} dias` : 'N/A'} ${urgentSignal}${status === 'vencido' ? '<button type="button" class="btn-baixa inv-baixa">Dar baixa</button>' : ''}</td>
       <td class="py-3 px-4 text-center">
-        <input type="number" value="${p.countedQty}" data-code="${p.code}" placeholder="0" class="qty-input w-20 text-center bg-surface-2 border border-subtle rounded py-1 text-ink font-bold text-sm focus:border-accent focus:ring-2 focus:ring-accent transition-all" />
+        <input type="number" value="${p.countedQty}" data-code="${p.code}" placeholder="—" class="qty-input w-20 text-center bg-surface-2 border border-subtle rounded py-1 text-ink font-bold text-sm focus:border-accent focus:ring-2 focus:ring-accent transition-all" />
       </td>
     `;
 
@@ -8496,7 +8497,7 @@ function renderInventoryCards(filteredProducts) {
       <div class="inv-produto-card-meta">Validade: ${validadeFmt}${diasTexto}${p.qtdEntradaCaixas ? ` · Entrada: ${p.qtdEntradaCaixas} CX` : ''}</div>
       <div class="inv-produto-card-qtd">
         <label>QTD Inventariada</label>
-        <input type="number" value="${p.countedQty}" data-code="${p.code}" placeholder="0" class="qty-input inv-produto-card-input" />
+        <input type="number" value="${p.countedQty}" data-code="${p.code}" placeholder="—" class="qty-input inv-produto-card-input" />
       </div>
       ${statusClass === 'vencido' ? `
       <div class="inv-produto-card-qtd">
@@ -10962,10 +10963,14 @@ function isVencido(p) {
   return dias !== null && dias < 0;
 }
 
-// Contagem 0 sai da tela (o item continua guardado e vai na planilha). Vazio = ainda não contado.
+// Sem estoque (0 ou sem contagem) sai da tela; o item continua guardado e vai na planilha.
+// Exceção: produto recém-adicionado por bipe, que ainda vai receber a quantidade.
+const invAguardandoContagem = new Set();
+
 function isZerado(p) {
   const q = p && p.countedQty;
-  return q !== "" && q !== null && q !== undefined && Number(q) === 0;
+  if (q === "" || q === null || q === undefined) return !invAguardandoContagem.has(p && p.code);
+  return Number(q) === 0;
 }
 
 // Só ao terminar de digitar, para "05" não perder o campo; devolve o foco ao campo seguinte.
@@ -10975,7 +10980,7 @@ function ocultarSeZerado(p) {
     const code = document.activeElement?.classList.contains("qty-input") ? document.activeElement.dataset.code : null;
     renderTable();
     if (code) [...document.querySelectorAll(".qty-input")].find(i => i.dataset.code === code && i.offsetParent)?.focus();
-    showToast("Produto zerado saiu da lista.", "info");
+    showToast("Produto sem estoque saiu da lista.", "info");
   }, 0);
 }
 
