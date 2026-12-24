@@ -5249,8 +5249,23 @@ function inicializarInsercaoManualInventario() {
   // "Adicionar" manual — que continua disponível pra digitação sem leitor.
   let leitorFisicoAtivo = false;
 
+  // Em aparelho de toque não há leitor USB: o mesmo botão abre a câmera,
+  // reaproveitando o fluxo de "Ler código de barras" do topo da aba.
+  const usaCamera = () => document.documentElement.dataset.pointer === "coarse";
+
   if (btnLeitorFisico) {
+    if (usaCamera()) {
+      btnLeitorFisico.innerHTML = '<svg class="ico-svg" aria-hidden="true"><use href="#ico-camera"></use></svg> Ler com a câmera';
+    }
     btnLeitorFisico.addEventListener("click", () => {
+      if (usaCamera()) {
+        const container = document.getElementById("scanner-container");
+        if (container.classList.contains("hidden")) {
+          document.getElementById("btn-toggle-scanner").click();
+        }
+        container.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       leitorFisicoAtivo = !leitorFisicoAtivo;
       btnLeitorFisico.classList.toggle("ring-2", leitorFisicoAtivo);
       btnLeitorFisico.classList.toggle("ring-success", leitorFisicoAtivo);
