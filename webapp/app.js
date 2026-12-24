@@ -1523,6 +1523,10 @@ function entrarNoApp() {
   // de um número certo desde o primeiro segundo logado, não só depois de
   // visitar uma aba específica.
   atualizarNotificacoes();
+  // O operador precisa do inventário da própria loja para o aviso de validade.
+  if (currentUser && currentUser.role === "consultora") {
+    dbBridge.carregarDoServidor(lojaDoOperador()).then(agendarAtualizacaoAvisos);
+  }
 
   inscreverPushNotificacoes();
 
@@ -1695,6 +1699,7 @@ function iniciarApp() {
 
   renderDashboard();
   renderHistorico();
+  atualizarNotificacoes(); // de novo: a barra de baixo acabou de ser montada
   resetSessionTimer();
   mostrarResumoMatinal();
 }
@@ -1795,7 +1800,8 @@ function renderApp() {
     limparTokenSessao();
   }
   if (loginUsuarioSelecionado && !USERS.some(u => u.nome === loginUsuarioSelecionado)) resetLoginForm();
-  document.getElementById("boot-status").classList.add("hidden");
+  appEl.classList.remove("app-carregando");
+  if (!currentUser || !PERFIS_ENTRADA_DIRETA.includes(currentUser.role)) appEl.classList.add("hidden");
   if (loginUsuarioSelecionado) atualizarModoPin();
   if (currentUser && PERFIS_ENTRADA_DIRETA.includes(currentUser.role)) {
     // Sessão salva de Owner/Líder de Operações: pula o login e cai direto
@@ -1943,6 +1949,7 @@ function ativarTab(tabName, skipHistory = false) {
   // chamado de dentro de carregarMetaHoraHora) — reaproveita o mesmo init.
   if (tabName === "hoje") inicializarMetaHoraHora();
   if (tabName === "avisos") renderAvisos();
+  destacarProdutosAVencer(obterProdutosAVencer());
   // Fecha a sidebar mobile ao selecionar uma aba
   fecharSidebarMobile();
   observarTituloDaSecao(tabName);
@@ -2935,8 +2942,12 @@ function atualizarNotificacoes() {
   // Filtrar apenas as pendências que ainda não foram marcadas como lidas
   const unreadCount = pendentes.filter(p => !lidas.includes(p.id)).length;
 
-  if (unreadCount > 0) {
-    badgeNotif.textContent = unreadCount;
+  const aVencer = obterProdutosAVencer();
+  destacarProdutosAVencer(aVencer);
+  const total = unreadCount + aVencer.length;
+
+  if (total > 0) {
+    badgeNotif.textContent = total;
     badgeNotif.classList.remove("hidden");
   } else {
     badgeNotif.classList.add("hidden");
@@ -3884,7 +3895,9 @@ atualizarCamposPorOperacao();
 function mostrarEntradaImediata() {
   if (window.location.hash.startsWith("#sso=") ||
       (currentUser && PERFIS_ENTRADA_DIRETA.includes(currentUser.role))) {
-    document.getElementById("boot-status").classList.remove("hidden");
+    // Entra direto: mostra a moldura do app já, sem tela de espera.
+    appEl.classList.add("app-carregando");
+    appEl.classList.remove("hidden");
     return;
   }
   loginOverlay.classList.remove("hidden");
@@ -4428,6 +4441,7 @@ class CacauShowControlBoxBridge {
       lastUpdated: item.lastUpdated || new Date().toISOString()
     };
     localStorage.setItem(key, JSON.stringify(payload));
+    agendarAtualizacaoAvisos();
     return payload;
   }
 
@@ -5220,6 +5234,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (filterOrange) filterOrange.addEventListener('click', () => setFilter('orange'));
   const filterGreen = document.getElementById('filter-green');
   if (filterGreen) filterGreen.addEventListener('click', () => setFilter('green'));
+  const filterVencidos = document.getElementById('filter-vencidos');
+  if (filterVencidos) filterVencidos.addEventListener('click', () => setFilter('vencidos'));
 
   const storeSelectors = document.querySelectorAll('.store-selector, #store-selector');
   if (storeSelectors.length > 0) {
@@ -5489,6 +5505,9 @@ function loadInventoryForCurrentStore() {
             if (localData) {
               try { invProd = JSON.parse(localData); } catch (e) {}
             }
+
+            // Já creditado e sem linha = baixa dada (ou ainda não veio do servidor): não recriar.
+            if (!invProd && p.stockCreditApplied) return;
 
             if (!invProd) {
               invProd = {
@@ -7619,6 +7638,13 @@ function autoCreditNfProductToInventory(nfInfo, p) {
   // concluir de novo (ex: depois de editar a contagem) nunca soma o total inteiro outra vez.
   const previamenteCreditado = p.stockCreditedUnits || 0;
   const deltaUnidades = totalUnits - previamenteCreditado;
+  // Uma linha por produto: se a linha é de um lote vencido, ela passa a valer para o
+  // lote novo (senão a entrada ficaria escondida junto com os vencidos).
+  if (!previamenteCreditado && deltaUnidades > 0 && isVencido(invProd)) {
+    invProd.validade = p.validade && !isVencido(p) ? p.validade : null;
+    invProd.daysRemaining = diasParaVencer(invProd.validade);
+    invProd.countedQty = '';
+  }
   if (deltaUnidades !== 0) {
     const estoqueAtual = invProd.countedQty === '' || invProd.countedQty === undefined || invProd.countedQty === null
       ? 0
@@ -7637,6 +7663,7 @@ function autoCreditNfProductToInventory(nfInfo, p) {
     if (existingIndex > -1) {
       products[existingIndex] = {
         ...products[existingIndex],
+        validade: invProd.validade ? new Date(invProd.validade) : null,
         countedQty: invProd.countedQty,
         dataEntrada: invProd.dataEntrada,
         qtdEntradaUnidades: invProd.qtdEntradaUnidades,
@@ -7870,14 +7897,12 @@ function renderTable() {
   const now = new Date();
   const dToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
+  let vencidosCount = 0;
   products.forEach(p => {
-    if (p.validade && !isNaN(new Date(p.validade).getTime())) {
-      const valDate = new Date(p.validade);
-      const dVal = new Date(valDate.getFullYear(), valDate.getMonth(), valDate.getDate());
-      const diffTime = dVal.getTime() - dToday.getTime();
-      p.daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    } else {
-      p.daysRemaining = null;
+    p.daysRemaining = diasParaVencer(p.validade);
+    if (isVencido(p)) {
+      vencidosCount++;
+      return; // vencido sai da lista e dos contadores; fica no filtro "Vencidos"
     }
 
     totalCount++;
@@ -7910,22 +7935,14 @@ function renderTable() {
   const btnOrange = document.getElementById('filter-orange');
   const btnGreen = document.getElementById('filter-green');
 
-  // Botões sempre com fundo vivo/sólido (pedido do usuário — o estilo antigo
-  // com fundo escuro translúcido lia como "off-white" apagado). O estado
-  // selecionado agora se mostra por um anel branco, não por mudar a cor.
-  const anelAtivo = "filtro-ativo";
-  if (btnAll) {
-    btnAll.className = `px-3 py-2 rounded-xl text-xs font-bold transition bg-accent-soft text-ink shadow-md ${currentFilter === 'all' ? anelAtivo : ''}`;
-  }
-  if (btnRed) {
-    btnRed.className = `px-3 py-2 rounded-xl text-xs font-bold transition bg-danger-soft text-ink shadow-md hover:bg-danger-hover ${currentFilter === 'red' ? anelAtivo : ''}`;
-  }
-  if (btnOrange) {
-    btnOrange.className = `px-3 py-2 rounded-xl text-xs font-bold transition bg-warning-soft text-ink shadow-md hover:bg-warning-hover ${currentFilter === 'orange' ? anelAtivo : ''}`;
-  }
-  if (btnGreen) {
-    btnGreen.className = `px-3 py-2 rounded-xl text-xs font-bold transition bg-success-soft text-ink shadow-md hover:bg-success-hover ${currentFilter === 'green' ? anelAtivo : ''}`;
-  }
+  // O estado selecionado aparece pelo anel, sem mudar a cor do botão.
+  [["filter-all", "all", "bg-accent-soft text-ink"], ["filter-red", "red", "inv-critico"], ["filter-orange", "orange", "inv-alerta"],
+    ["filter-green", "green", "inv-ok"], ["filter-vencidos", "vencidos", "inv-vencido"]].forEach(([id, filtro, cor]) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.className = `px-3 py-2 rounded-xl text-xs font-bold transition shadow-md ${cor} ${currentFilter === filtro ? "filtro-ativo" : ""}`;
+  });
+  const btnVencidos = document.getElementById("filter-vencidos");
+  if (btnVencidos) btnVencidos.textContent = `Vencidos (${vencidosCount})`;
 
   products.sort((a, b) => {
     if (a.daysRemaining === null && b.daysRemaining === null) return 0;
@@ -7943,6 +7960,8 @@ function renderTable() {
       
     if (!matchesSearch) return false;
 
+    if (currentFilter === 'vencidos') return isVencido(p);
+    if (isVencido(p)) return false;
     if (currentFilter === 'all') return true;
     if (currentFilter === 'red') {
       return p.daysRemaining !== null && p.daysRemaining <= 20;
@@ -7955,25 +7974,13 @@ function renderTable() {
   });
 
   filteredProducts.forEach(p => {
-    // Mesma família de cor vivo dos botões de filtro (vermelho/laranja/verde),
-    // não mais o tom escuro/translúcido antigo — pedido explícito pra ficar
-    // intuitivo bater o olho na linha e já saber o status.
-    let rowBorder = 'border-l-4 border-l-green-500 bg-success-soft';
-    let urgentSignal = '';
-
-    if (p.daysRemaining !== null) {
-      if (p.daysRemaining <= 20) {
-        rowBorder = 'border-l-4 border-l-red-500 bg-danger-soft';
-        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-danger-soft text-ink animate-pulse">Crítico</span>`;
-      } else if (p.daysRemaining <= 40) {
-        rowBorder = 'border-l-4 border-l-orange-500 bg-warning-soft';
-        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-warning-soft text-ink">Alerta</span>`;
-      } else {
-        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-success-soft text-ink">No Prazo</span>`;
-      }
-    } else {
-      urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-success-soft text-ink-muted">Sem Validade</span>`;
-    }
+    let status = 'ok';
+    let rotulo = 'No Prazo';
+    if (p.daysRemaining === null) { status = 'semval'; rotulo = 'Sem Validade'; }
+    else if (p.daysRemaining < 0) { status = 'vencido'; rotulo = 'Vencido'; }
+    else if (p.daysRemaining <= 20) { status = 'critico'; rotulo = 'Crítico'; }
+    else if (p.daysRemaining <= 40) { status = 'alerta'; rotulo = 'Alerta'; }
+    const urgentSignal = `<span class="inv-tag inv-${status}">${rotulo}</span>`;
 
     // Buscar o COD_PROD de 7 dígitos vindo dos XMLs das NF-e
     let rawCode = p.code || '';
@@ -7993,7 +8000,7 @@ function renderTable() {
     }
 
     const tr = document.createElement('tr');
-    tr.className = `hover:bg-surface-hover transition-all border-b border-subtle ${rowBorder}`;
+    tr.className = `transition-all border-b border-subtle inv-linha inv-linha-${status}`;
     tr.innerHTML = `
       <td class="py-3 px-4">
         <div class="font-mono text-xs text-ink-muted font-extrabold ">${cod7}</div>
@@ -8004,7 +8011,7 @@ function renderTable() {
       <td class="py-3 px-4 text-center">
         <input type="date" value="${dateToInputVal(p.validade)}" class="validade-input bg-surface-2 border border-subtle rounded px-2 py-1 text-ink text-xs" />
       </td>
-      <td class="py-3 px-4 text-center text-xs font-bold">${p.daysRemaining !== null ? `${p.daysRemaining} dias` : 'N/A'} ${urgentSignal}</td>
+      <td class="py-3 px-4 text-center text-xs font-bold">${p.daysRemaining !== null ? `${p.daysRemaining} dias` : 'N/A'} ${urgentSignal}${status === 'vencido' ? '<button type="button" class="btn-baixa inv-baixa">Dar baixa</button>' : ''}</td>
       <td class="py-3 px-4 text-center">
         <input type="number" value="${p.countedQty}" data-code="${p.code}" placeholder="0" class="qty-input w-20 text-center bg-surface-2 border border-subtle rounded py-1 text-ink font-bold text-sm focus:border-accent focus:ring-2 focus:ring-accent transition-all" />
       </td>
@@ -8020,18 +8027,18 @@ function renderTable() {
     const validadeInput = tr.querySelector('.validade-input');
     validadeInput.addEventListener('change', (e) => {
       const d = e.target.value ? new Date(e.target.value + 'T12:00:00') : null;
+      // O campo dispara "change" no meio da digitação do ano (0002, 0020…).
+      if (d && d.getFullYear() < 2000) return;
+      const eraVencido = isVencido(p);
       p.validade = d;
-      if (d) {
-        const diffTime = d.getTime() - dToday.getTime();
-        p.daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      } else {
-        p.daysRemaining = null;
-      }
+      p.daysRemaining = diasParaVencer(d);
       dbBridge.saveInventoryItem(currentStore, p);
+      if (!eraVencido && isVencido(p)) showToast("Produto movido para Vencidos.", "info");
       triggerInventoryStartedNotification();
       renderTable();
     });
 
+    tr.querySelector('.btn-baixa')?.addEventListener('click', () => darBaixaVencido(p));
     tbody.appendChild(tr);
   });
 
@@ -8054,6 +8061,9 @@ function renderInventoryCards(filteredProducts) {
     if (p.daysRemaining === null) {
       statusClass = 'sem-validade';
       statusLabel = 'Sem Validade';
+    } else if (p.daysRemaining < 0) {
+      statusClass = 'vencido';
+      statusLabel = 'Vencido';
     } else if (p.daysRemaining <= 20) {
       statusClass = 'critico';
       statusLabel = 'Crítico';
@@ -8093,6 +8103,12 @@ function renderInventoryCards(filteredProducts) {
         <label>QTD Inventariada</label>
         <input type="number" value="${p.countedQty}" data-code="${p.code}" placeholder="0" class="qty-input inv-produto-card-input" />
       </div>
+      ${statusClass === 'vencido' ? `
+      <div class="inv-produto-card-qtd">
+        <label>Corrigir validade</label>
+        <input type="date" value="${dateToInputVal(p.validade)}" class="validade-cartao inv-produto-card-input" />
+      </div>
+      <button type="button" class="btn-baixa inv-baixa">Dar baixa</button>` : ''}
     `;
 
     const qtyInput = card.querySelector('.qty-input');
@@ -8102,8 +8118,61 @@ function renderInventoryCards(filteredProducts) {
       triggerInventoryStartedNotification();
     });
 
+    card.querySelector('.btn-baixa')?.addEventListener('click', () => darBaixaVencido(p));
+    card.querySelector('.validade-cartao')?.addEventListener('change', (e) => {
+      const d = e.target.value ? new Date(e.target.value + 'T12:00:00') : null;
+      if (!d || d.getFullYear() < 2000) return;
+      p.validade = d;
+      dbBridge.saveInventoryItem(currentStore, p);
+      renderTable();
+    });
+
     box.appendChild(card);
   });
+}
+
+// As NF-es conferidas realimentam o inventário: marca o item para a baixa não voltar.
+function marcarBaixaNasNfs(loja, code) {
+  Object.keys(importedNfs || {}).forEach(numNF => {
+    const nf = importedNfs[numNF];
+    if (!nf || String((nf.info && nf.info.targetStore) || loja) !== String(loja)) return;
+    const itens = (nf.products || []).filter(x => String(x.code) === String(code) && !x.stockCreditApplied);
+    itens.forEach(x => { x.stockCreditApplied = true; });
+    if (itens.length) {
+      fetch(`${API_BASE}/nfs/${encodeURIComponent(numNF)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ info: nf.info, products: nf.products })
+      }).catch(err => console.error("Erro ao registrar a baixa na NF-e:", err));
+    }
+  });
+  localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
+}
+
+// Baixa de um produto vencido: apaga a linha do inventário da loja (sem volta).
+async function darBaixaVencido(p) {
+  if (!API_ONLINE) { showToast("Sem conexão: não é possível dar baixa agora.", "warning"); return; }
+  const loja = currentStore;
+  const ok = await showConfirm(`Dar baixa em "${p.description}"? O registro é apagado do inventário desta loja e não dá para desfazer.`,
+    { title: "Dar baixa", confirmText: "Dar baixa" });
+  if (!ok) return;
+  clearTimeout(dbBridge.enviosPendentes.get(`${loja}_${p.code}`)); // um envio atrasado recriaria o item
+  try {
+    const usuario = encodeURIComponent(currentUser ? currentUser.nome : "");
+    const clientId = encodeURIComponent((window.RT && window.RT.clientId) || "");
+    const res = await fetch(`${API_BASE}/inventario/${encodeURIComponent(loja)}/${encodeURIComponent(p.code)}?usuario=${usuario}&clientId=${clientId}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  } catch (e) {
+    console.error("Erro ao dar baixa:", e);
+    showToast("Não foi possível dar baixa. Tente de novo.", "erro");
+    return;
+  }
+  localStorage.removeItem(`cacaushow_db_inventory_${loja}_${p.code}`);
+  marcarBaixaNasNfs(loja, p.code);
+  const i = products.findIndex(x => String(x.code) === String(p.code));
+  if (i > -1) products.splice(i, 1);
+  renderTable();
+  agendarAtualizacaoAvisos();
 }
 
 function exportExcel() {
@@ -8116,7 +8185,7 @@ function exportExcel() {
   const header = ['COD_PROD', 'QTDE_INV'];
   const rows = [header];
 
-  products.forEach(p => {
+  products.filter(p => !isVencido(p)).forEach(p => {
     // Buscar código de 7 dígitos extraído da NF-e (XML) por EAN/Barras ou Descrição do produto
     let rawCode = p.code || '';
     if (p.barras && localStorage.getItem(`nfe_cprod_${p.barras}`)) {
@@ -8158,7 +8227,7 @@ function exportExcel() {
     concluidoEm: new Date().toISOString(),
     operador: currentUser.nome,
     loja: currentStore,
-    totalItens: products.length
+    totalItens: products.filter(p => !isVencido(p)).length
   }));
 
   const lojasRequeridas = ['9175', '4304'];
@@ -10507,6 +10576,75 @@ function atualizarPendenciasHoje(loja) {
 // antes: é por dispositivo, não por conta, mas é o que já existia e migrar
 // pra um estado no servidor é fora do escopo desta tela.
 // ==========================================================================
+// --- Validade do inventário ---
+// Dias inteiros até a validade (0 = vence hoje, negativo = vencido); null sem data.
+function diasParaVencer(validade) {
+  if (!validade) return null;
+  const v = new Date(validade);
+  if (isNaN(v.getTime())) return null;
+  const hoje = new Date();
+  return Math.round((new Date(v.getFullYear(), v.getMonth(), v.getDate()) - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 86400000);
+}
+
+function isVencido(p) {
+  const dias = diasParaVencer(p && p.validade);
+  return dias !== null && dias < 0;
+}
+
+const DIAS_AVISO_VALIDADE = 40;
+
+function lojaDoOperador() {
+  const unidade = String((currentUser && currentUser.unidade) || "");
+  return /^\d+$/.test(unidade) ? unidade : currentStore;
+}
+
+// Só o operador (consultora) recebe o aviso, com os produtos da própria loja.
+function obterProdutosAVencer() {
+  if (!currentUser || currentUser.role !== "consultora") return [];
+  return dbBridge.getInventarioLoja(lojaDoOperador())
+    .map(i => ({ ...i, dias: diasParaVencer(i.validade) }))
+    .filter(i => i.dias !== null && i.dias >= 0 && i.dias <= DIAS_AVISO_VALIDADE && String(i.countedQty) !== "0")
+    .sort((a, b) => a.dias - b.dias);
+}
+
+// Sino, itens "Avisos" dos menus e faixa do topo.
+function destacarProdutosAVencer(lista) {
+  const n = lista.length;
+  document.querySelectorAll('#btn-notificacoes, .tab-btn[data-tab="avisos"], .bottom-nav-btn[data-tab="avisos"]').forEach(el => {
+    el.classList.toggle("alerta-vencimento", n > 0);
+    el.dataset.vencendo = n;
+  });
+  const faixa = document.getElementById("faixa-vencimento");
+  if (!faixa) return;
+  faixa.classList.toggle("hidden", !(n > 0 && ["hoje", "registro"].includes(currentActiveTab)));
+  if (n > 0) {
+    const d = lista[0].dias;
+    const quando = d === 0 ? "vence hoje" : `vence em ${d} dia${d === 1 ? "" : "s"}`;
+    document.getElementById("faixa-vencimento-texto").textContent =
+      n === 1 ? `1 produto a vencer · ${quando}` : `${n} produtos a vencer · o primeiro ${quando}`;
+  }
+}
+
+// O inventário muda em rajadas (carga da loja inteira): junta tudo numa atualização só.
+let _avisosVencimentoTimer = null;
+function agendarAtualizacaoAvisos() {
+  clearTimeout(_avisosVencimentoTimer);
+  _avisosVencimentoTimer = setTimeout(() => {
+    if (!currentUser) return;
+    if (currentActiveTab === "avisos") renderAvisos(); else atualizarNotificacoes();
+  }, 200);
+}
+
+function abrirInventarioDoOperador() {
+  const loja = lojaDoOperador();
+  const seletor = document.querySelector(".store-selector, #store-selector");
+  if (seletor && currentStore !== loja) {
+    seletor.value = loja;
+    seletor.dispatchEvent(new Event("change"));
+  }
+  ativarTab("inventario-estoque");
+}
+
 function obterAvisosPendentes() {
   if (!currentUser) return [];
 
@@ -10533,7 +10671,8 @@ function renderAvisos() {
   let lidas = [];
   try { lidas = JSON.parse(localStorage.getItem("notificacoes_lidas")) || []; } catch (e) { lidas = []; }
 
-  if (pendentes.length === 0) {
+  const aVencer = obterProdutosAVencer();
+  if (pendentes.length === 0 && aVencer.length === 0) {
     lista.innerHTML = `
       <div class="glass-card rounded-2xl border border-subtle p-8 flex flex-col items-center gap-2 text-center">
         <svg class="ico-svg text-ink-faint text-2xl" aria-hidden="true"><use href="#ico-bell-slash"></use></svg>
@@ -10548,6 +10687,27 @@ function renderAvisos() {
   // transformaria em string — `lidas.includes(id)` pararia de bater e um
   // aviso marcado como lido voltaria a aparecer como novo a cada render.
   lista.innerHTML = "";
+  if (aVencer.length) {
+    const titulo = document.createElement("h3");
+    titulo.className = "font-bold text-sm text-ink-strong";
+    titulo.textContent = `Produtos a vencer (${aVencer.length})`;
+    lista.appendChild(titulo);
+  }
+  aVencer.forEach(i => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = `aviso-validade ${i.dias <= 20 ? "inv-critico" : "inv-alerta"}`;
+    const nome = document.createElement("span");
+    nome.className = "font-bold text-sm";
+    nome.textContent = i.description || i.code;
+    const detalhe = document.createElement("span");
+    detalhe.className = "text-xs";
+    const qtd = i.countedQty === "" || i.countedQty === undefined ? "não contada" : i.countedQty;
+    detalhe.textContent = `Validade ${new Date(i.validade).toLocaleDateString("pt-BR")} · ${i.dias === 0 ? "vence hoje" : `${i.dias} dia${i.dias === 1 ? "" : "s"}`} · Quantidade: ${qtd}`;
+    item.append(nome, detalhe);
+    item.addEventListener("click", abrirInventarioDoOperador);
+    lista.appendChild(item);
+  });
   pendentes.forEach(p => {
     const naoLida = !lidas.includes(p.id);
     let dataFormatada = p.data;
@@ -11173,6 +11333,7 @@ function _rtRegistrarHandlers() {
 
   RT.on("inventario.excluido", (payload) => {
     localStorage.removeItem(`cacaushow_db_inventory_${payload.loja}_${payload.code}`);
+    agendarAtualizacaoAvisos();
     if (String(payload.loja) !== String(currentStore)) return;
     const idx = products.findIndex(p => String(p.code) === String(payload.code));
     if (idx > -1) products.splice(idx, 1);

@@ -159,7 +159,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=5">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=5">
 <link rel="manifest" href="manifest.json?v=4">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 <!-- Tailwind CSS estático compilado localmente -->
 <link rel="stylesheet" href="tailwind-compiled.css">
 <!-- Leaflet (mapa OpenStreetMap, sem chave de API) — usado no picker de localização das operações -->
@@ -202,8 +202,6 @@
 <div id="offline-banner" class="offline-banner" role="status" aria-live="polite">
   ⚠️ Servidor offline. Usando persistência local temporária (dados salvos apenas neste navegador).
 </div>
-
-<div id="boot-status" class="boot-status hidden" role="status">Carregando…</div>
 
 <!-- ===================== LOGIN ===================== -->
 <div id="login-overlay" class="modal-overlay hidden" role="dialog" aria-labelledby="login-title" aria-modal="true">
@@ -527,6 +525,10 @@
     </header>
 
   <main id="main-content">
+    <button type="button" id="faixa-vencimento" class="faixa-vencimento hidden" onclick="ativarTab('avisos')">
+      <svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg>
+      <span id="faixa-vencimento-texto"></span>
+    </button>
 
     <!-- ===================== TAB: NOVO REGISTRO ===================== -->
     <section id="tab-registro" class="tab-panel active" role="tabpanel" aria-labelledby="tablink-registro">
@@ -1545,25 +1547,25 @@
               <div class="text-xs text-ink-strong font-bold">Total Produtos</div>
             </div>
           </div>
-          <div class="glass-card p-4 rounded-xl flex items-center gap-4 bg-danger-soft border-l-4 border-l-red-500 border border-danger shadow-md">
-            <div class="p-3 bg-danger-soft rounded-xl text-danger text-xl"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-exclamation"></use></svg></div>
+          <div class="p-4 rounded-xl flex items-center gap-4 shadow-md inv-stat inv-critico">
+            <div class="p-3 rounded-xl text-xl"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-exclamation"></use></svg></div>
             <div>
-              <div class="text-2xl font-black text-danger" id="stat-red">0</div>
-              <div class="text-xs text-danger font-bold">Crítico (≤ 20 dias)</div>
+              <div class="text-2xl font-black " id="stat-red">0</div>
+              <div class="text-xs font-bold">Crítico (≤ 20 dias)</div>
             </div>
           </div>
-          <div class="glass-card p-4 rounded-xl flex items-center gap-4 bg-warning-soft border-l-4 border-l-orange-500 border border-warning shadow-md">
-            <div class="p-3 bg-warning-soft rounded-xl text-warning text-xl"><svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg></div>
+          <div class="p-4 rounded-xl flex items-center gap-4 shadow-md inv-stat inv-alerta">
+            <div class="p-3 rounded-xl text-xl"><svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg></div>
             <div>
-              <div class="text-2xl font-black text-warning" id="stat-orange">0</div>
-              <div class="text-xs text-warning font-bold">Alerta (21-40 dias)</div>
+              <div class="text-2xl font-black " id="stat-orange">0</div>
+              <div class="text-xs font-bold">Alerta (21-40 dias)</div>
             </div>
           </div>
-          <div class="glass-card p-4 rounded-xl flex items-center gap-4 bg-success-soft border-l-4 border-l-green-500 border border-success shadow-md">
-            <div class="p-3 bg-success-soft rounded-xl text-success text-xl"><svg class="ico-svg" aria-hidden="true"><use href="#ico-check-circle"></use></svg></div>
+          <div class="p-4 rounded-xl flex items-center gap-4 shadow-md inv-stat inv-ok">
+            <div class="p-3 rounded-xl text-xl"><svg class="ico-svg" aria-hidden="true"><use href="#ico-check-circle"></use></svg></div>
             <div>
-              <div class="text-2xl font-black text-success" id="stat-green">0</div>
-              <div class="text-xs text-success font-bold">No Prazo (> 40 dias)</div>
+              <div class="text-2xl font-black " id="stat-green">0</div>
+              <div class="text-xs font-bold">No Prazo (> 40 dias)</div>
             </div>
           </div>
         </div>
@@ -1584,6 +1586,7 @@
             <button id="filter-red" class="px-3 py-2 rounded-xl text-xs font-bold transition bg-danger-soft text-danger border border-danger shadow-md hover:bg-danger-hover">Crítico</button>
             <button id="filter-orange" class="px-3 py-2 rounded-xl text-xs font-bold transition bg-warning-soft text-warning border border-warning shadow-md hover:bg-warning-hover">Alerta</button>
             <button id="filter-green" class="px-3 py-2 rounded-xl text-xs font-bold transition bg-success-soft text-success border border-success shadow-md hover:bg-success-hover">No Prazo</button>
+            <button id="filter-vencidos" class="px-3 py-2 rounded-xl text-xs font-bold transition shadow-md inv-vencido">Vencidos (0)</button>
             <button id="btn-export" class="ml-2 px-4 py-2 bg-success-soft hover:bg-success-hover text-ink rounded-xl text-xs font-bold transition shadow-md flex items-center gap-2">
               <svg class="ico-svg" aria-hidden="true"><use href="#ico-file-export"></use></svg> Concluir e Exportar (.xlsx)
             </button>
@@ -2741,6 +2744,6 @@
 <script src="modules/meta-hora-hora.js?v=1"></script>
 <script src="modules/colaboradores.js?v=3"></script>
 <script src="back-handler.js?v=1"></script>
-<script src="app.js?v=66"></script>
+<script src="app.js?v=67"></script>
 </body>
 </html>
