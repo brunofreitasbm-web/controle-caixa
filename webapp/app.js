@@ -3092,17 +3092,6 @@ function renderDashboard() {
   atualizarNotificacoes();
 
 
-  const hoje = new Date().toISOString();
-  const semFechamento = LOJAS.filter(loja => {
-    return !registros.some(r => r.loja === loja && r.tipoOperacao === "Fechamento" && mesmoDia(r.dataOperacao, hoje));
-  });
-  const alertaCard = document.getElementById("alerta-sem-fechamento");
-  if (semFechamento.length) {
-    document.getElementById("lojas-sem-fechamento").textContent = " " + semFechamento.join(", ");
-    alertaCard.classList.remove("hidden");
-  } else {
-    alertaCard.classList.add("hidden");
-  }
 
   const cardsWrap = document.getElementById("cards-lojas");
   cardsWrap.innerHTML = "";
@@ -6487,9 +6476,9 @@ function backToNfGallery() {
   renderNfCardsGallery();
 }
 
-// Data que conta para arquivar: conclusão pelo botão ou, sem ele, a entrada OK.
+// Data que conta para arquivar: conclusão, entrada OK ou, com falta, a última contagem.
 function dataEntradaNf(nf) {
-  return (nf && nf.info && (nf.info.concluidaEm || nf.info.entradaOkEm)) || null;
+  return (nf && nf.info && (nf.info.concluidaEm || nf.info.entradaOkEm || nf.info.ultimaContagemEm)) || null;
 }
 
 // Notas com entrada dada ficam visíveis na galeria por alguns dias (para revisão rápida
@@ -6702,10 +6691,11 @@ function renderNfArquivadasList(filtro) {
     const lojaCodigo = (nf.info && nf.info.targetStore) ? nf.info.targetStore : '';
     const lojaNome = getLojaNomePorCodigo(lojaCodigo);
     const dataConclusao = new Date(dataEntradaNf(nf)).toLocaleDateString('pt-BR');
+    const faltas = (nf.products || []).reduce((s, p) => s + Math.max(0, (Number(p.nfQty) || 0) - (Number(p.countedQty) || 0)), 0);
     return `
       <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-surface-2 border border-subtle text-xs">
         <span class="text-ink-muted font-mono">${dataConclusao}</span>
-        <span class="text-ink-strong font-mono font-bold flex-1 text-center">NF Nº ${numero}</span>
+        <span class="text-ink-strong font-mono font-bold flex-1 text-center">NF Nº ${numero}${faltas ? ` · ${faltas} falta${faltas === 1 ? '' : 's'}` : ''}</span>
         <span class="text-ink-muted"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-store"></use></svg>${lojaNome}</span>
       </div>
     `;
@@ -7468,6 +7458,7 @@ function saveNfQuantity(code, value, targetNfNumber = null) {
 
     // Reset status flags since it has modified content
     currentNf.info.concluidaEm = null;
+    currentNf.info.ultimaContagemEm = new Date().toISOString(); // contando agora: não arquivar
     currentNf._notificadoConclusao = false;
     currentNf._mensagemEnviada = false;
 
@@ -11213,6 +11204,7 @@ function _rtAplicarItemNf(payload, quem) {
   const nf = importedNfs[chave];
   const produto = (nf.products || []).find(p => String(p.code) === String(payload.code));
   if (!produto) return;
+  if (nf.info) nf.info.ultimaContagemEm = payload.conferidoEm || new Date().toISOString();
 
   produto.countedQty = payload.countedQty;
   produto.conferidoPor = payload.conferidoPor || null;
