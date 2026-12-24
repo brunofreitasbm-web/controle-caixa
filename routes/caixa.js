@@ -5,6 +5,7 @@ const { db, normalizeRow, dbGetAsync } = require('../config/database');
 const { registrarLog } = require('../config/logger');
 const { notificacoesEventosAtivas, obterEmailsDestinatarios, enviarEmailNotificacao, enviarEmailGenerico, enviarNotificacaoPush, enviarNotificacaoAbertura, enviarNotificacaoFechamento, enviarTelegramEvento, normalizarNomeLoja } = require('../config/notifications');
 const { aguardarPendentes: aguardarTelegram } = require('../services/telegram');
+const { exigirLogin, sessaoObrigatoria, autor } = require('./middleware/sessao');
 
 function escapeHtml(str) {
   if (typeof str !== 'string') return String(str || '');
@@ -45,7 +46,7 @@ function janelaRegistros(req) {
 }
 
 // 3. Obter todos os registros (ou a janela ?desde=)
-router.get('/registros', (req, res) => {
+router.get('/registros', exigirLogin(), (req, res) => {
   const janela = janelaRegistros(req);
   db.all(`SELECT ${COLUNAS_REGISTRO_SEM_FOTO} FROM registros WHERE deletadoEm IS NULL${janela.sql} ORDER BY dataOperacao DESC`, janela.params, (err, rows) => {
     if (err) return res.status(500).json({ error: err.message });
@@ -61,7 +62,7 @@ router.get('/registros', (req, res) => {
 // Foto de um registro específico.
 // A listagem não carrega a foto (base64 pesado); ela é buscada aqui, só do
 // registro que está na tela.
-router.get('/registros/:id/foto', (req, res) => {
+router.get('/registros/:id/foto', exigirLogin(), (req, res) => {
   db.get('SELECT fotoEnvelope FROM registros WHERE id = ?', [req.params.id], (err, row) => {
     if (err) return res.status(500).json({ error: err.message });
     if (!row) return res.status(404).json({ error: 'Registro não encontrado.' });
@@ -177,7 +178,7 @@ function erroFotoEnvelope(r) {
 }
 
 // Inserir registro
-router.post('/registros', (req, res) => {
+router.post('/registros', exigirLogin(), (req, res) => {
   const r = req.body;
   const fotoErr = erroFotoEnvelope(r);
   if (fotoErr) return res.status(400).json({ error: fotoErr });
@@ -205,7 +206,7 @@ router.post('/registros', (req, res) => {
       }
       await aguardarTelegram();
 
-      const usuarioLog = req.query.usuario || r.consultor || 'Desconhecido';
+      const usuarioLog = autor(req, req.query.usuario || r.consultor) || 'Desconhecido';
       registrarLog(r.id, 'CREATE', `Registro criado: ${r.tipoOperacao} (${r.loja}) - R$ ${r.fundoCaixa}`, usuarioLog);
 
       res.json({ success: true, id: r.id });
@@ -214,7 +215,7 @@ router.post('/registros', (req, res) => {
 });
 
 // Atualizar registro
-router.put('/registros/:id', (req, res) => {
+router.put('/registros/:id', exigirLogin(), (req, res) => {
   const { id } = req.params;
   const r = req.body;
   const fotoErr = erroFotoEnvelope(r);
@@ -246,7 +247,7 @@ router.put('/registros/:id', (req, res) => {
   db.run(sql, values, function(err) {
     if (err) return res.status(500).json({ error: err.message });
     
-    const usuarioLog = req.query.usuario || 'Desconhecido';
+    const usuarioLog = autor(req, req.query.usuario) || 'Desconhecido';
     registrarLog(id, 'UPDATE', `Registro atualizado: ${Object.keys(r).join(', ')}`, usuarioLog);
 
     res.json({ success: true });
@@ -254,11 +255,12 @@ router.put('/registros/:id', (req, res) => {
 });
 
 // Excluir registro
-router.delete('/registros/:id', (req, res) => {
+router.delete('/registros/:id', exigirLogin(['owner']), (req, res) => {
   const { id } = req.params;
-  const { usuario } = req.query;
-  
-  if (usuario !== 'Bruno') {
+  const usuario = autor(req, req.query.usuario);
+
+  // Modo de emergência (CACAU_EXIGIR_SESSAO=0): vale a regra antiga, pelo nome.
+  if (!sessaoObrigatoria() && req.query.usuario !== 'Bruno') {
     return res.status(403).json({ error: 'Permissão negada. Somente o Bruno pode excluir registros.' });
   }
 

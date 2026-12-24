@@ -5,7 +5,10 @@ const crypto = require('crypto');
 const { db, normalizeRow } = require('../config/database');
 const { enviarNotificacaoPush, notificacoesEventosAtivas } = require('../config/notifications');
 const requireOwner = require('./middleware/requireOwner');
-const { PAPEL_EXTINTO, criarSessao, lerSessao, exigirSessao, exigirSessaoTransicao } = require('./middleware/sessao');
+const {
+  PAPEL_EXTINTO, criarSessao, lerSessao, exigirSessao, exigirLogin, papelPermitido,
+  sessaoObrigatoria, autor, encerrarSessoes,
+} = require('./middleware/sessao');
 
 const BCRYPT_ROUNDS = 10;
 
@@ -14,10 +17,10 @@ const BCRYPT_ROUNDS = 10;
 const CONFIG_CHAVES_INTERNAS = new Set(['vapid_keys', 'schema_version', 'backfill_nf_datas']);
 
 // 0. Obter logs (apenas Owners e Alexandra)
-router.get('/logs', exigirSessaoTransicao(), (req, res) => {
+router.get('/logs', exigirLogin(), (req, res) => {
   // Com sessão, quem pede é quem o servidor diz que é, não o nome que veio na URL.
   const { usuario } = req.query;
-  const userLower = (req.sessao ? req.sessao.usuario : (usuario || '')).trim().toLowerCase();
+  const userLower = String(autor(req, usuario) || '').trim().toLowerCase();
   if (userLower !== 'bruno' && userLower !== 'isabella' && userLower !== 'alexandra') {
     return res.status(403).json({ error: 'Acesso negado. Sem permissão para ver os logs.' });
   }
@@ -29,7 +32,7 @@ router.get('/logs', exigirSessaoTransicao(), (req, res) => {
 });
 
 // 1. Obter todas as configurações
-router.get('/config', (req, res) => {
+router.get('/config', exigirLogin(), (req, res) => {
   db.all('SELECT * FROM configuracoes', [], (err, rows) => {
     if (err) return res.status(500).json({ error: err.message });
     const config = {};
@@ -42,11 +45,18 @@ router.get('/config', (req, res) => {
   });
 });
 
+// Quem grava cada chave segue as telas: o cadastro das operações é de owner e Líder de
+// Operações; o resto (contador, notificações) é só de owner.
+const CONFIG_CHAVES_DA_LIDER = new Set(['operacoesGeoloc', 'operacoesConfig', 'geofenceRaioMetros']);
+
 // Salvar configuração
-router.post('/config', exigirSessaoTransicao(), (req, res) => {
+router.post('/config', exigirLogin(['owner', 'consultora_dashboard']), (req, res) => {
   const { chave, valor } = req.body;
   if (typeof chave !== 'string' || !chave.trim() || CONFIG_CHAVES_INTERNAS.has(chave)) {
     return res.status(403).json({ error: 'Esta configuração não pode ser alterada pela API.' });
+  }
+  if (!CONFIG_CHAVES_DA_LIDER.has(chave) && !papelPermitido(req, ['owner'])) {
+    return res.status(403).json({ error: 'Acesso negado.' });
   }
   db.run(
     'INSERT INTO configuracoes (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = ?',
@@ -63,8 +73,9 @@ router.get('/vapidPublicKey', (req, res) => {
   res.send(global.vapidPublicKey);
 });
 
-router.post('/subscribe', (req, res) => {
-  const { subscription, usuario } = req.body;
+router.post('/subscribe', exigirLogin(), (req, res) => {
+  const { subscription } = req.body;
+  const usuario = autor(req, req.body.usuario);
   const criadoEm = new Date().toISOString();
 
   if (!subscription || !subscription.endpoint) {
@@ -351,16 +362,17 @@ router.post('/auth/hub/acesso', (req, res) => {
 });
 
 // Criar/atualizar PIN (salva com hash bcrypt).
-//  - Usuário ainda sem PIN: qualquer um cria (é o primeiro acesso, como sempre foi).
-//  - Usuário com PIN: só troca com sessão do próprio usuário ou de um owner. Antes, esta
-//    rota era aberta e sobrescrevia o PIN de qualquer pessoa, inclusive owner.
+//  - Usuário ainda sem PIN (primeiro acesso): não há como ter sessão, então a rota é pública,
+//    mas só para colaborador cadastrado e ativo. Devolve o token da sessão criada.
+//  - Usuário com PIN: só troca com sessão do próprio usuário ou de um owner. A troca derruba
+//    as outras sessões daquele usuário.
 router.post('/pins', (req, res) => {
   const { usuario, pin } = req.body || {};
   if (typeof usuario !== 'string' || !usuario.trim() || !/^\d{4}$/.test(String(pin || ''))) {
     return res.status(400).json({ error: 'Usuário e PIN de 4 dígitos são obrigatórios.' });
   }
 
-  const gravar = async () => {
+  const gravar = async (aoGravar) => {
     try {
       const hash = await bcrypt.hash(String(pin), BCRYPT_ROUNDS);
       db.run(
@@ -368,7 +380,7 @@ router.post('/pins', (req, res) => {
         [usuario, hash, hash],
         function(err) {
           if (err) return res.status(500).json({ error: err.message });
-          res.json({ success: true });
+          aoGravar();
         }
       );
     } catch (e) {
@@ -376,9 +388,35 @@ router.post('/pins', (req, res) => {
     }
   };
 
+  const primeiroAcesso = () => gravar(() => {
+    criarSessao(usuario.trim(), (err, token) => {
+      if (err) console.error('Erro ao criar sessão:', err.message);
+      res.json({ success: true, token: token || null });
+    });
+  });
+
   db.get('SELECT usuario FROM pins WHERE usuario = ?', [usuario], (err, existente) => {
     if (err) return res.status(500).json({ error: err.message });
-    if (!existente) return gravar();
+    if (!existente) {
+      if (!sessaoObrigatoria()) return primeiroAcesso();
+      return db.get('SELECT role, ativo FROM colaboradores WHERE nome = ?', [usuario], (errColab, colab) => {
+        if (errColab) return res.status(500).json({ error: errColab.message });
+        const desativado = colab && colab.ativo !== null && colab.ativo !== undefined && Number(colab.ativo) === 0;
+        if (!colab || desativado || colab.role === PAPEL_EXTINTO) {
+          return res.status(403).json({ error: 'Acesso negado. Usuário não cadastrado ou desativado.' });
+        }
+        // Owner não cria o primeiro PIN pela tela pública: quem acertasse o nome
+        // viraria owner. Ele entra pelo Hub de Gestão (ou outro owner cria).
+        if (colab.role !== 'owner') return primeiroAcesso();
+        lerSessao(req, (errSessao, sessao) => {
+          if (errSessao) return res.status(500).json({ error: errSessao.message });
+          if (!sessao || sessao.role !== 'owner') {
+            return res.status(403).json({ error: 'Owner sem PIN: entre pelo Hub de Gestão para criar o PIN.' });
+          }
+          primeiroAcesso();
+        });
+      });
+    }
     lerSessao(req, (errSessao, sessao) => {
       if (errSessao) return res.status(500).json({ error: errSessao.message });
       if (!sessao) return res.status(401).json({ error: 'Sessão expirada. Entre novamente para trocar o PIN.' });
@@ -386,25 +424,31 @@ router.post('/pins', (req, res) => {
       if (!proprio && sessao.role !== 'owner') {
         return res.status(403).json({ error: 'Acesso negado. Só o próprio usuário ou um owner troca este PIN.' });
       }
-      gravar();
+      gravar(() => encerrarSessoes(usuario, req, (errFim) => {
+        if (errFim) return res.status(500).json({ error: errFim.message });
+        res.json({ success: true });
+      }));
     });
   });
 });
 
-// Deletar / Resetar PIN de usuário
+// Deletar / Resetar PIN de usuário (e derrubar as sessões dele)
 router.delete('/pins/:usuario', exigirSessao(['owner']), (req, res) => {
   const { usuario } = req.params;
   db.run('DELETE FROM pins WHERE usuario = ?', [usuario], function(err) {
     if (err) return res.status(500).json({ error: err.message });
-    res.json({ success: true });
+    encerrarSessoes(usuario, null, (errFim) => {
+      if (errFim) return res.status(500).json({ error: errFim.message });
+      res.json({ success: true });
+    });
   });
 });
 
 // --- Endpoints de Colaboradores ---
-// A lista (nome, papel, unidade) alimenta a tela de login, então segue aberta. CPF, telefone,
-// nascimento e admissão só saem para sessão de owner: antes iam para qualquer um (e para o
-// cache local de todos os aparelhos).
-const CAMPOS_PESSOAIS = ['cpf', 'dataNascimento', 'telefone', 'dataAdmissao'];
+// A lista (nome, papel, unidade) alimenta a tela de login, então segue aberta: sem sessão saem
+// só os campos que ela usa. CPF, telefone, e-mail, nascimento e admissão só saem para owner.
+const CAMPOS_PUBLICOS = ['nome', 'role', 'unidade', 'ativo', 'hasBiometricEnrolled'];
+const CAMPOS_PESSOAIS = ['cpf', 'dataNascimento', 'telefone', 'dataAdmissao', 'email'];
 router.get('/colaboradores', (req, res) => {
   lerSessao(req, (errSessao, sessao) => {
     if (errSessao) return res.status(500).json({ error: errSessao.message });
@@ -413,6 +457,7 @@ router.get('/colaboradores', (req, res) => {
       if (err) return res.status(500).json({ error: err.message });
       res.json((rows || []).map(normalizeRow).filter(c => c.role !== PAPEL_EXTINTO).map(c => {
         if (completo) return c;
+        if (!sessao) return Object.fromEntries(CAMPOS_PUBLICOS.filter(k => k in c).map(k => [k, c[k]]));
         const publico = { ...c };
         CAMPOS_PESSOAIS.forEach(k => delete publico[k]);
         return publico;
@@ -495,7 +540,10 @@ function definirAtivo(req, res, nome, ativo) {
     }
     db.run('UPDATE colaboradores SET ativo = ? WHERE nome = ?', [ativo ? 1 : 0, nome], function(errUp) {
       if (errUp) return res.status(500).json({ error: errUp.message });
-      res.json({ success: true, ativo });
+      const responder = () => res.json({ success: true, ativo });
+      if (ativo) return responder();
+      // Desativar derruba as sessões: religar não pode ressuscitar um token antigo.
+      encerrarSessoes(nome, null, (errFim) => (errFim ? res.status(500).json({ error: errFim.message }) : responder()));
     });
   });
 }
@@ -511,7 +559,7 @@ router.post('/colaboradores/:nome/ativo', requireOwner, (req, res) => {
 
 
 // Notificação para a Gestão (Push + Email)
-router.post('/notificar-gestao', exigirSessaoTransicao(), (req, res) => {
+router.post('/notificar-gestao', exigirLogin(), (req, res) => {
   const { destinatarios, assunto, mensagem } = req.body;
   if (!destinatarios || !Array.isArray(destinatarios)) {
     return res.status(400).json({ error: 'Lista de destinatários é obrigatória.' });

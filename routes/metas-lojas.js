@@ -1,12 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../config/database');
+const { exigirLogin } = require('./middleware/sessao');
 
 // Importação em lote das metas diárias extraídas da planilha "$ Meta Total"
 // por loja. `origem` diferencia linhas com detalhamento real por dia
 // ('diaria') de linhas que representam o total do mês inteiro ('mensal') —
 // o Meta Hora a Hora só usa as 'diaria'.
-router.post('/importar', (req, res) => {
+router.post('/importar', exigirLogin(['owner', 'consultora_dashboard']), (req, res) => {
   const { loja, linhas } = req.body;
   if (!loja || !Array.isArray(linhas)) {
     return res.status(400).json({ error: 'Parâmetros obrigatórios ausentes.' });
@@ -47,7 +48,7 @@ router.post('/importar', (req, res) => {
   );
 });
 
-router.get('/dia', (req, res) => {
+router.get('/dia', exigirLogin(), (req, res) => {
   const { loja, data } = req.query;
   if (!loja || !data) {
     return res.status(400).json({ error: 'Operação e data são obrigatórias.' });
@@ -59,7 +60,7 @@ router.get('/dia', (req, res) => {
   });
 });
 
-router.get('/mes', (req, res) => {
+router.get('/mes', exigirLogin(), (req, res) => {
   const { loja, competencia } = req.query;
   if (!loja || !competencia) {
     return res.status(400).json({ error: 'Operação e competência são obrigatórias.' });

@@ -11,14 +11,19 @@ const pontoRouter = require('../routes/ponto');
 const { validarDataUrl } = require('../config/data-url');
 const { prepararFotoParaEmail } = require('../config/notifications');
 const UploadUtils = require('../webapp/upload-utils');
+const { logar, deslogar, bearer } = require('./helpers/login');
 
 let server;
 let baseUrl;
+let auth; // sessão de owner
+let authCons; // sessão de consultora
 
 before(() => {
   return new Promise((resolve) => {
     initDb(() => {
-      setTimeout(() => {
+      setTimeout(async () => {
+        auth = bearer(await logar('QaOwner', 'owner'));
+        authCons = bearer(await logar('QaCons', 'consultora'));
         const app = express();
         app.use(express.json({ limit: '15mb' }));
         app.use('/api', caixaRouter);
@@ -37,8 +42,9 @@ before(() => {
   });
 });
 
-after(() => {
-  return new Promise((resolve) => {
+after(async () => {
+  await deslogar('QaOwner', 'QaCons');
+  await new Promise((resolve) => {
     if (server) {
       server.close(() => resolve());
     } else {
@@ -52,7 +58,7 @@ async function request(path, options = {}) {
   const url = `${baseUrl}${path}`;
   const res = await fetch(url, {
     method: options.method || 'GET',
-    headers: options.headers || {},
+    headers: { ...auth, ...(options.headers || {}) },
     body: options.body
   });
   let json = null;
@@ -239,7 +245,7 @@ test('Persistência de Retirada #7.1 - Marcação de envelope como retirado via 
 // 7.2. Módulo FaçaAmigos desativado
 // --------------------------------------------------------------------------
 test('FaçaAmigos desativado #7.2 - rotas removidas e retirada tipo fa recusada', async () => {
-  assert.equal((await fetch(`${baseUrl}/registros-fa`)).status, 404);
+  assert.equal((await fetch(`${baseUrl}/registros-fa`, { headers: auth })).status, 404);
 
   const res = await request('/solicitacoes-retirada', {
     method: 'POST',
@@ -252,11 +258,14 @@ test('FaçaAmigos desativado #7.2 - rotas removidas e retirada tipo fa recusada'
 // --------------------------------------------------------------------------
 // 8. QA HOSTIL: Deleção Não Autorizada
 // --------------------------------------------------------------------------
-test('QA Hostil #8 - Rejeição de deleção por usuário comum (Apenas Bruno autorizado)', async () => {
-  const res = await request('/registros/some_id?usuario=Operador', {
-    method: 'DELETE'
+test('QA Hostil #8 - Rejeição de deleção por usuário comum (só owner, pela sessão)', async () => {
+  // Mandar ?usuario=Bruno não adianta: o papel vem da sessão.
+  const res = await request('/registros/some_id?usuario=Bruno', {
+    method: 'DELETE',
+    headers: authCons
   });
   assert.equal(res.status, 403);
+  assert.equal((await request('/registros/some_id', { method: 'DELETE' })).status, 200);
 });
 
 
@@ -281,7 +290,7 @@ test('Módulo NFE #10 - Cadastro e Validação de Status de NFE', async () => {
   // 1. Criar NFE
   const postRes = await fetch(nfeUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...auth },
     body: JSON.stringify({ loja: 'Marambaia', numeroNfe: '9988', valor: 450.50, observacoes: 'Teste QA' })
   });
   const postData = await postRes.json();
@@ -290,7 +299,7 @@ test('Módulo NFE #10 - Cadastro e Validação de Status de NFE', async () => {
   assert.ok(postData.id);
 
   // 2. Listar NFEs
-  const getRes = await fetch(nfeUrl);
+  const getRes = await fetch(nfeUrl, { headers: auth });
   const getData = await getRes.json();
   assert.equal(getRes.status, 200);
   assert.ok(Array.isArray(getData));
@@ -303,7 +312,7 @@ test('Módulo NFE #10 - Cadastro e Validação de Status de NFE', async () => {
   // 3. Atualizar status para conferido
   const putRes = await fetch(`${nfeUrl}/${postData.id}/status`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...auth },
     body: JSON.stringify({ status: 'conferido', conferidoPor: 'Bruno' })
   });
   const putData = await putRes.json();
@@ -355,7 +364,7 @@ test('Upload #4 - POST /registros valida fotoEnvelope', async () => {
     id, consultor: 'Teste', loja: 'Marambaia', tipoOperacao: 'Abertura',
     dataOperacao: new Date().toISOString().split('T')[0], fundoCaixa: 100, fotoEnvelope: foto
   });
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = { 'Content-Type': 'application/json', ...auth };
 
   const ruim = await request('/registros', { method: 'POST', headers, body: base(`up_ruim_${Date.now()}`, dataUrl('text/html', Buffer.from('<b>x</b>'))) });
   assert.equal(ruim.status, 400);
@@ -372,7 +381,7 @@ test('Upload #4 - POST /registros valida fotoEnvelope', async () => {
 });
 
 test('Upload #5 - /ponto/sync e /ponto/ajuste validam fotos/comprovantes', async () => {
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = { 'Content-Type': 'application/json', ...auth };
   const sync = await fetch(`${baseUrl}/ponto/sync`, {
     method: 'POST', headers,
     body: JSON.stringify({ records: [{ id: 'x1', usuario: 'T', timestamp: new Date().toISOString(), tipo: 'ENTRADA', photo: 'data:text/html;base64,PGI+' }] })
@@ -456,15 +465,15 @@ test('GET /registros?desde= limita ao período, mas nunca esconde envelope aguar
   await ins('janela-antigo-pendente', '2020-01-11T10:00:00.000Z', 'aguardando_retirada');
   await ins('janela-recente', '2099-01-10T10:00:00.000Z', 'retirado');
 
-  const todos = await (await fetch(`${baseUrl}/registros`)).json();
+  const todos = await (await fetch(`${baseUrl}/registros`, { headers: auth })).json();
   const ids = (l) => l.map(r => r.id);
   assert.ok(ids(todos).includes('janela-antigo-retirado'), 'sem ?desde devolve tudo (retrocompatível)');
 
-  const janela = await (await fetch(`${baseUrl}/registros?desde=2024-01-01`)).json();
+  const janela = await (await fetch(`${baseUrl}/registros?desde=2024-01-01`, { headers: auth })).json();
   assert.ok(!ids(janela).includes('janela-antigo-retirado'), 'registro antigo já retirado fica fora da janela');
   assert.ok(ids(janela).includes('janela-antigo-pendente'), 'envelope antigo aguardando retirada SEMPRE entra');
   assert.ok(ids(janela).includes('janela-recente'));
 
-  const invalido = await (await fetch(`${baseUrl}/registros?desde=x'; DROP TABLE registros;--`)).json();
+  const invalido = await (await fetch(`${baseUrl}/registros?desde=x'; DROP TABLE registros;--`, { headers: auth })).json();
   assert.ok(ids(invalido).includes('janela-antigo-retirado'), '?desde inválido é ignorado (sem injeção)');
 });

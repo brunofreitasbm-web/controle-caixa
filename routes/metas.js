@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const { db, normalizeRow } = require('../config/database');
+const { exigirLogin, autor } = require('./middleware/sessao');
+
+const GESTORES = ['owner', 'consultora_dashboard'];
 
 // ==========================================================================
 // Metas (meta do ano da operação)
@@ -9,7 +12,7 @@ const { db, normalizeRow } = require('../config/database');
 // estruturado (ano, loja, metaAnual, metaMensal) e apenas persiste.
 // ==========================================================================
 
-router.get('/metas', (req, res) => {
+router.get('/metas', exigirLogin(), (req, res) => {
   const { ano, loja } = req.query;
   let sql = 'SELECT * FROM metas WHERE 1=1';
   const params = [];
@@ -36,7 +39,7 @@ router.get('/metas', (req, res) => {
 
 // Importação da meta do ano — placeholder à espera do modelo de arquivo.
 // Aceita { ano, loja, metaAnual, metaMensal, origem } já parseado no cliente.
-router.post('/metas/importar', (req, res) => {
+router.post('/metas/importar', exigirLogin(GESTORES), (req, res) => {
   const { ano, loja, metaAnual, metaMensal, origem } = req.body;
   if (!ano || !loja) {
     return res.status(400).json({ error: 'Ano e operação são obrigatórios.' });
@@ -53,7 +56,7 @@ router.post('/metas/importar', (req, res) => {
   );
 });
 
-router.delete('/metas/:id', (req, res) => {
+router.delete('/metas/:id', exigirLogin(GESTORES), (req, res) => {
   const { id } = req.params;
   db.run('DELETE FROM metas WHERE id = ?', [id], function (err) {
     if (err) return res.status(500).json({ error: err.message });
@@ -66,7 +69,7 @@ router.delete('/metas/:id', (req, res) => {
 // hora, para acompanhamento parcial da meta do dia.
 // ==========================================================================
 
-router.get('/vendas-horarias', (req, res) => {
+router.get('/vendas-horarias', exigirLogin(), (req, res) => {
   const { loja, data } = req.query;
   if (!loja || !data) {
     return res.status(400).json({ error: 'Operação e data são obrigatórias.' });
@@ -83,8 +86,9 @@ router.get('/vendas-horarias', (req, res) => {
 
 // Upsert por (loja, data, hora) — cada lançamento do colaborador substitui o
 // valor da mesma hora.
-router.post('/vendas-horarias', (req, res) => {
-  const { loja, data, hora, vendaAcumulada, registradoPor } = req.body;
+router.post('/vendas-horarias', exigirLogin(), (req, res) => {
+  const { loja, data, hora, vendaAcumulada } = req.body;
+  const registradoPor = autor(req, req.body.registradoPor);
   if (!loja || !data || hora === undefined || hora === null) {
     return res.status(400).json({ error: 'Operação, data e hora são obrigatórias.' });
   }
