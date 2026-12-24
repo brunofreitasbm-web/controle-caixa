@@ -190,13 +190,8 @@ const FACE_MATCH_MAX_DISTANCE = 0.5;        // distância euclidiana máx. entre
 // consultora_dashboard   -> "Novo Registro" + "Dashboard de Envelopes"
 // owner                  -> tudo (Registro, Dashboard, Histórico, Mensal)
 let USERS = [
-  { nome: "Ana Júlia", role: "consultora" },
-  { nome: "Vitória", role: "consultora" },
-  { nome: "Débora", role: "consultora" },
   { nome: "Alexandra", role: "consultora_dashboard" },
   { nome: "Janine", role: "consultora" },
-  { nome: "Estheffany", role: "consultora" },
-  { nome: "Sabrina", role: "consultora" },
   { nome: "Isabella", role: "owner" },
   { nome: "Bruno", role: "owner" },
 ];
@@ -1472,7 +1467,7 @@ document.getElementById("btn-trocar-usuario").addEventListener("click", () => {
 });
 
 // Iniciais do avatar: duas letras, como no design mobile publicado.
-// "Ana Júlia" -> AJ, "Alexandra" -> AL, "Bruno" -> BR. Uma letra só ficava
+// "Maria Clara" -> MC, "Alexandra" -> AL, "Bruno" -> BR. Uma letra só ficava
 // ambígua num time onde três pessoas começam com A.
 function iniciaisDoUsuario(nome) {
   if (!nome) return "U";
@@ -1793,6 +1788,13 @@ function verificarInventarioMensalNotificacao() {
 
 function renderApp() {
   dadosCarregados = true;
+  // Sessão salva (ou nome já escolhido) de quem saiu do cadastro: volta à lista de nomes.
+  if (currentUser && !USERS.some(u => u.nome === currentUser.nome)) {
+    currentUser = null;
+    localStorage.removeItem(USER_KEY);
+    limparTokenSessao();
+  }
+  if (loginUsuarioSelecionado && !USERS.some(u => u.nome === loginUsuarioSelecionado)) resetLoginForm();
   document.getElementById("boot-status").classList.add("hidden");
   if (loginUsuarioSelecionado) atualizarModoPin();
   if (currentUser && PERFIS_ENTRADA_DIRETA.includes(currentUser.role)) {
@@ -3886,7 +3888,7 @@ function mostrarEntradaImediata() {
     return;
   }
   loginOverlay.classList.remove("hidden");
-  if (currentUser) selecionarUsuarioLogin(currentUser.nome);
+  if (currentUser && USERS.some(u => u.nome === currentUser.nome)) selecionarUsuarioLogin(currentUser.nome);
 }
 mostrarEntradaImediata();
 inicializarDados();
