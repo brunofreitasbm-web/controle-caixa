@@ -828,6 +828,8 @@ async function consumirTicketHubGestao() {
     const user = USERS.find(u => u.nome.toLowerCase() === String(result.usuario).toLowerCase());
     if (!user) return;
     guardarTokenSessao(result.token);
+    // Um 401 de chamada feita antes do ticket (token antigo) não vale para a sessão nova.
+    sessaoRecusada = false;
     currentUser = user;
     localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
     localStorage.setItem("ultimo_usuario_login", user.nome);
@@ -835,6 +837,11 @@ async function consumirTicketHubGestao() {
     console.error("Entrada pelo Hub de Gestão falhou:", e);
   }
 }
+
+// Hub reaproveitando uma aba já aberta: só o #sso= muda, então recarrega para consumir o ticket.
+window.addEventListener("hashchange", () => {
+  if (window.location.hash.startsWith("#sso=")) window.location.reload();
+});
 
 // Antes do login só vem o que é público (quem tem PIN e a lista de nomes).
 async function inicializarDados() {
