@@ -159,7 +159,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=5">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=5">
 <link rel="manifest" href="manifest.json?v=4">
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 <!-- Tailwind CSS estático compilado localmente -->
 <link rel="stylesheet" href="tailwind-compiled.css">
 <!-- Leaflet (mapa OpenStreetMap, sem chave de API) — usado no picker de localização das operações -->
@@ -537,10 +537,8 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-envelope-open-text"></use></svg> Registrar Movimento (Envelope)
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Insira os dados do movimento de caixa diário e envie as informações de fechamento por envelope.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Caixa Geral</span>
         </div>
       </div>
 
@@ -647,7 +645,6 @@
       <!-- Gerador de mensagem WhatsApp pós-fechamento -->
       <div id="aviso-banner" class="card aviso-banner hidden">
         <h3><svg class="ico-svg" aria-hidden="true"><use href="#ico-paste"></use></svg> Gerador de Mensagem WhatsApp</h3>
-        <p class="aviso-instrucao">1. Copie a mensagem abaixo. 2. Abra o grupo do WhatsApp da loja/gestão. 3. Cole e envie.</p>
         <textarea id="aviso-texto" class="aviso-textarea" readonly rows="6"></textarea>
         <div id="aviso-botoes" class="aviso-botoes">
           <button type="button" id="btn-copiar-mensagem" class="btn-secondary"><svg class="ico-svg" aria-hidden="true"><use href="#ico-copy"></use></svg> Copiar mensagem</button>
@@ -669,7 +666,7 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-bullseye"></use></svg> Hoje
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Sua meta do dia, o check-in da hora e o que falta fechar em <span id="hoje-loja-nome">sua loja</span>.</p>
+          <p class="text-xs text-ink-strong mt-1"><span id="hoje-loja-nome">sua loja</span></p>
         </div>
       </div>
 
@@ -677,8 +674,8 @@
         <!-- Sem meta cadastrada para hoje: mesma condição de meta-sem-dados-aviso -->
         <div id="hoje-sem-meta" class="hidden glass-card p-6 rounded-2xl border border-warning bg-warning-soft text-center">
           <svg class="ico-svg text-warning text-2xl mb-2 block" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg>
-          <p class="text-sm font-bold text-warning">Meta de hoje ainda não chegou</p>
-          <p class="text-xs text-ink-muted mt-1">Fale com o líder de operação — a planilha de metas diárias ainda não tem o valor de hoje para esta loja.</p>
+          <p class="text-sm font-bold text-warning">Sem meta para hoje</p>
+          <p class="text-xs text-ink-muted mt-1">Fale com o líder.</p>
         </div>
 
         <div id="hoje-conteudo" class="hidden space-y-4">
@@ -726,7 +723,6 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-bell"></use></svg> Avisos
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Pendências que precisam da sua atenção.</p>
         </div>
         <button type="button" id="btn-avisos-marcar-lidas" class="btn-secondary text-xs">Marcar todas como lidas</button>
       </div>
@@ -741,7 +737,6 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-chart-line"></use></svg> Envelopes por Loja
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Acompanhamento geral de envelopes em trânsito e fechamentos do dia.</p>
         </div>
         <div class="flex items-center gap-3">
           <div class="dash-total" id="dash-total-geral">R$ 0,00 em trânsito</div>
@@ -811,10 +806,8 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-clock-rotate-left"></use></svg> Histórico Completo
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Histórico completo e detalhado de todos os envelopes e movimentações enviadas.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Registros</span>
         </div>
       </div>
 
@@ -871,7 +864,6 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-calendar-days"></use></svg> Dashboard Mensal por Loja
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Análise consolidada do faturamento e somatória mensal por unidade ativa.</p>
         </div>
         <div class="flex items-center gap-3">
           <div class="field mes-picker bg-surface-2 rounded-xl px-2 py-1 border border-subtle">
@@ -915,10 +907,8 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-user-shield"></use></svg> Auditoria de Ações
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Log completo de modificações de PIN, status e fechamentos do sistema.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-danger-soft border border-danger text-danger ">Acesso Restrito</span>
         </div>
       </div>
 
@@ -942,10 +932,8 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-users-gear"></use></svg> Gerenciamento de Colaboradores
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Gerenciamento de acessos, criação de novos usuários e alteração de PINs.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-danger-soft border border-danger text-danger ">Acesso Restrito</span>
         </div>
       </div>
 
@@ -1049,10 +1037,8 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-file-import"></use></svg> Importações
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Central de carga de arquivos: XMLs de Notas Fiscais e o relatório PDF de Títulos do Cacau Digital.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Entrada de Dados</span>
         </div>
       </div>
 
@@ -1066,7 +1052,6 @@
             </div>
             <div>
               <h3 class="font-display text-sm font-extrabold text-ink ">Importar Notas Fiscais XML</h3>
-              <p class="text-xs text-ink-muted mt-1">Selecione ou arraste os arquivos XML das Notas Fiscais extraídos do Cacau Digital (de 1 a múltiplos arquivos)</p>
             </div>
             <label class="btn-upload-highlight mx-auto">
               <svg class="ico-svg" aria-hidden="true"><use href="#ico-file-arrow-up"></use></svg> Selecionar Arquivos XML
@@ -1087,7 +1072,7 @@
         <details id="passo-a-passo-xml" class="passo-a-passo glass-card p-5 rounded-2xl border border-subtle bg-surface-2 shadow-lg hidden">
           <summary class="passo-a-passo-summary text-xs font-extrabold text-ink-muted flex items-center gap-1.5">
             <svg class="ico-svg text-accent" aria-hidden="true"><use href="#ico-route"></use></svg>
-            <span class="flex-1 text-left">Passo a Passo (Extração &amp; Importação de XMLs)</span>
+            <span class="flex-1 text-left">Como importar</span>
             <span class="passo-a-passo-chevron">▼</span>
           </summary>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-center text-xs font-medium mt-4">
@@ -1151,7 +1136,6 @@
             </div>
             <div>
               <h3 class="font-display text-sm font-extrabold text-ink ">Importar Metas Diárias (XLSX)</h3>
-              <p class="text-xs text-ink-muted mt-1">Selecione a planilha de exportação de metas da loja (coluna "$ Meta Total"). Usado no Meta Hora a Hora.</p>
             </div>
             <div class="inline-flex items-center gap-2 bg-surface-2 px-3 py-2 rounded-xl border border-subtle">
               <span class="text-xs font-extrabold text-ink-muted flex items-center gap-1.5">
@@ -1180,13 +1164,11 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-receipt"></use></svg> Recepção & Conferência de NF-e
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Faça a validação física das Notas Fiscais utilizando a câmera do dispositivo. Os arquivos XML são carregados na aba <strong>Importações</strong>.</p>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" id="btn-abrir-nf-arquivadas" class="px-3 py-1.5 bg-surface-2 hover:bg-surface-hover text-ink-muted hover:text-ink-strong rounded-xl text-xs font-bold transition border border-subtle flex items-center gap-1.5" data-tip="Notas concluídas há mais de 3 dias saem desta galeria, mas continuam salvas aqui para consulta">
             <svg class="ico-svg" aria-hidden="true"><use href="#ico-box-archive"></use></svg> Notas Arquivadas
           </button>
-          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Logística</span>
         </div>
       </div>
 
@@ -1372,10 +1354,8 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-chart-line"></use></svg> Importação da Meta do Ano
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Importe a meta anual/mensal da operação para alimentar o acompanhamento de metas, incluindo a Meta Hora a Hora.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Importações</span>
         </div>
       </div>
 
@@ -1384,8 +1364,7 @@
         <div class="card p-5 rounded-2xl flex items-start gap-3" style="border-color: var(--tone-warning-line); background: var(--tone-warning-soft);">
           <svg class="ico-svg text-lg mt-1" style="color: var(--tone-warning-ink);" aria-hidden="true"><use href="#ico-circle-info"></use></svg>
           <div>
-            <h3 class="text-sm font-bold text-ink">Modelo de importação a definir</h3>
-            <p class="text-xs text-muted mt-1">A estrutura para receber a meta do ano já está pronta (loja, ano, meta anual e meta mensal). O formato do arquivo de importação (planilha/relatório) ainda será definido — assim que estiver pronto, o upload abaixo passa a processá-lo automaticamente.</p>
+            <h3 class="text-sm font-bold text-ink">Formato do arquivo ainda não definido</h3>
           </div>
         </div>
 
@@ -1397,7 +1376,6 @@
             </div>
             <div>
               <h3 class="font-display text-sm font-extrabold text-ink ">Importar Meta do Ano</h3>
-              <p class="text-xs text-muted mt-1">Selecione o arquivo com a meta da loja para o ano (formato a ser definido).</p>
             </div>
             <label class="btn-upload-highlight mx-auto">
               <svg class="ico-svg" aria-hidden="true"><use href="#ico-file-arrow-up"></use></svg> Selecionar Arquivo
@@ -1423,10 +1401,8 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-clipboard-list"></use></svg> Inventário de Estoque
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Realize a conferência e o inventário cego de validades por loja.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Controle de Validades</span>
         </div>
       </div>
 
@@ -1443,7 +1419,7 @@
                 <strong class="text-ink-strong font-display font-extrabold text-sm ">Inventário Mensal Obrigatório</strong>
                 <span id="monthly-deadline-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-surface-3 text-ink border border-subtle">Prazo: Dia 25</span>
               </div>
-              <p class="text-xs text-ink-muted mt-0.5">O inventário cego mensal de validade deve ser realizado no mínimo 1 vez até o <strong>dia 25 de cada mês</strong>.</p>
+              <p class="text-xs text-ink-muted mt-0.5">Fazer até o <strong>dia 25</strong>.</p>
             </div>
           </div>
           <div class="flex items-center gap-3 shrink-0">
@@ -1464,29 +1440,9 @@
 
         <!-- Leitor de Código de Barras — Inventário de Estoque -->
         <div class="glass-card rounded-2xl p-4 bg-surface-2 border border-subtle text-center shadow-xl">
-          <div class="flex justify-between items-center mb-3">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-ink flex items-center gap-1.5">
-                <svg class="ico-svg" aria-hidden="true"><use href="#ico-barcode"></use></svg> Leitor de Código de Barras (Inventário)
-              </span>
-              <span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-surface-3 text-ink-muted border border-subtle ">
-                CodBarra → CodProduto
-              </span>
-            </div>
-            <button id="btn-toggle-scanner" class="px-3 py-1.5 bg-accent-soft hover:bg-surface-hover text-ink font-bold text-xs rounded-xl flex items-center gap-1.5 transition">
-              <svg class="ico-svg" aria-hidden="true"><use href="#ico-camera"></use></svg> <span id="scanner-btn-text">Ativar Câmera</span>
-            </button>
-          </div>
-          <!-- Regra de prioridade visível ao operador -->
-          <div class="mb-3 flex flex-wrap justify-center gap-2 text-xs">
-            <span class="inline-flex items-center gap-1 bg-surface-1 border border-subtle text-ink-muted px-2.5 py-1 rounded-full font-semibold">
-              <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-circle-1"></use></svg> 1º Lê o <strong>CodBarra</strong> (EAN do produto)
-            </span>
-            <span class="inline-flex items-center gap-1 text-accent font-bold">→</span>
-            <span class="inline-flex items-center gap-1 bg-surface-1 border border-subtle text-ink-muted px-2.5 py-1 rounded-full font-semibold">
-              <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-circle-2"></use></svg> 2º Fallback: <strong>CodProduto</strong> (etiqueta da caixa)
-            </span>
-          </div>
+          <button type="button" id="btn-toggle-scanner" class="btn-leitor">
+            <svg class="ico-svg" aria-hidden="true"><use href="#ico-barcode"></use></svg> <span id="scanner-btn-text" class="sobre-cor">Ler código de barras</span>
+          </button>
           <!-- Área do scanner (oculta até ativar) -->
           <div id="scanner-container" class="hidden w-full max-w-md mx-auto bg-surface-4 rounded-xl overflow-hidden border border-subtle relative">
             <div id="reader" class="w-full"></div>
@@ -1633,11 +1589,9 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-clock"></use></svg> Registro de Ponto Eletrônico
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Marcações de jornada em conformidade com a Portaria 671/2021 MTP com geofencing.</p>
         </div>
         <div class="flex items-center gap-2">
           <span id="ponto-offline-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-success-soft border border-success text-success hidden"><svg class="ico-svg animate-bounce" aria-hidden="true"><use href="#ico-cloud-arrow-up"></use></svg> Offline Activo</span>
-          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">CLT Compliant</span>
         </div>
       </div>
 
@@ -1649,7 +1603,7 @@
           </div>
           <div>
             <h4 class="text-sm font-bold text-ink">Biometria Facial Pendente</h4>
-            <p class="text-xs text-ink">Você precisa cadastrar seu rosto uma única vez antes de registrar o ponto com segurança.</p>
+            <p class="text-xs text-ink">Cadastre seu rosto antes de bater o ponto.</p>
           </div>
         </div>
         <button type="button" id="btn-ponto-cadastrar-biometria-banner" class="px-4 py-2 bg-info-soft hover:bg-info-hover active:bg-info-soft text-ink text-xs font-bold rounded-xl transition shadow flex items-center gap-2">
@@ -1897,10 +1851,8 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-bullseye"></use></svg> Meta Hora a Hora
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Lance suas vendas ao longo do turno e acompanhe o progresso da meta diária, hora a hora. Não usa dados do Controle de Caixa/envelopes — é um lançamento independente.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Engajamento de Vendas</span>
         </div>
       </div>
 
@@ -1922,20 +1874,17 @@
         <!-- Aviso: sem meta diária cadastrada para hoje -->
         <div id="meta-sem-dados-aviso" class="hidden glass-card p-6 rounded-2xl border border-warning bg-warning-soft text-center">
           <svg class="ico-svg text-warning text-2xl mb-2 block" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg>
-          <p class="text-sm font-bold text-warning">Meta não cadastrada para hoje — aguardando nova planilha</p>
-          <p class="text-xs text-ink-muted mt-1">Importe a planilha de metas desta loja na aba <strong>Importações</strong>.</p>
+          <p class="text-sm font-bold text-warning">Sem meta para hoje</p>
 
           <!-- Preenchimento manual: só Líder de Operações/Owner, para os dias
                em que a planilha ainda não tem meta diária detalhada. -->
-          <div id="meta-manual-box" class="hidden mt-5 pt-5 border-t border-warning">
-            <p class="text-xs font-bold text-ink mb-2">Definir a meta de hoje manualmente</p>
-            <div class="flex flex-col sm:flex-row gap-2 justify-center items-center">
-              <input type="number" id="meta-manual-valor" step="0.01" min="0" placeholder="Meta do dia (R$)" class="bg-surface-1 border border-subtle text-ink rounded-xl p-2.5 text-sm w-full sm:w-56 focus:outline-none focus:border-accent">
-              <button type="button" id="btn-meta-manual-salvar" class="px-5 py-2.5 bg-success-soft hover:bg-success-hover text-ink font-extrabold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-2">
-                <svg class="ico-svg" aria-hidden="true"><use href="#ico-floppy-disk"></use></svg> Salvar Meta de Hoje
+          <div id="meta-manual-box" class="hidden mt-4">
+            <div class="meta-manual-linha">
+              <input type="number" aria-label="Meta do dia (R$)" id="meta-manual-valor" step="0.01" min="0" placeholder="Meta do dia (R$)" class="bg-surface-1 border border-subtle text-ink rounded-xl p-2.5 text-sm w-full sm:w-56 focus:outline-none focus:border-accent">
+              <button type="button" id="btn-meta-manual-salvar" class="btn-primary rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+                <svg class="ico-svg" aria-hidden="true"><use href="#ico-floppy-disk"></use></svg> Salvar
               </button>
             </div>
-            <p class="text-xs text-ink-muted mt-2">Vale só para hoje nesta loja. Quando a planilha oficial for importada, ela substitui este valor.</p>
           </div>
         </div>
 
@@ -1988,7 +1937,7 @@
           <div class="glass-card rounded-2xl overflow-hidden shadow-xl border border-subtle bg-surface-2">
             <div class="p-4 bg-surface-2 border-b border-subtle">
               <h3 class="text-xs font-extrabold text-ink-muted "><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-clock"></use></svg> Hora a Hora</h3>
-              <p class="text-xs text-ink-muted mt-1">O primeiro intervalo do dia começa 1h após a abertura. Cada intervalo só pode ser confirmado até 30 minutos depois do horário. Em cada intervalo, informe o <strong>total acumulado de vendas do dia até aquele horário</strong> — não o valor vendido só naquela hora.</p>
+              <p class="text-xs text-ink-muted mt-1">Informe o <strong>total do dia</strong> até 30 min após cada horário.</p>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
@@ -2018,7 +1967,6 @@
           <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
             <svg class="ico-svg text-emerald-500" aria-hidden="true"><use href="#ico-receipt"></use></svg> Conferência de NFE (Exclusivo Owner)
           </h2>
-          <p class="text-xs text-ink-strong mt-1">Painel para conferência e validação fiscal de Notas Fiscais das unidades.</p>
         </div>
         <button type="button" id="btn-nova-nfe-modal" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2">
           <svg class="ico-svg" aria-hidden="true"><use href="#ico-plus"></use></svg> Registrar Nova NFE
@@ -2104,10 +2052,8 @@
             <h2 class="font-display text-xl font-bold text-ink flex items-center gap-2">
               <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-sliders"></use></svg> Painel de Configurações
             </h2>
-            <p class="text-xs text-ink-strong mt-1">Tudo que define como a operação roda: lojas, ponto, canais de aviso, pessoas e integridade dos dados.</p>
           </div>
           <div class="flex flex-col items-stretch md:items-end gap-2 w-full md:w-auto">
-            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink self-start md:self-end">Ajustes do HuB</span>
             <div class="relative w-full md:w-72">
               <svg class="ico-svg absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs" aria-hidden="true"><use href="#ico-magnifying-glass"></use></svg>
               <input type="search" id="config-busca" placeholder="Buscar ajuste (ex: ponto, e-mail, backup)"
@@ -2133,7 +2079,6 @@
             </button>
 
             <div id="config-corpo-operacoes" class="config-corpo hidden mt-3">
-            <p class="text-xs text-muted mb-4">Localização e horário alimentam a marcação de ponto e o Meta Hora a Hora — a meta do dia em si vem da planilha importada em Importações &gt; Metas Diárias (XLSX).</p>
 
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
@@ -2177,7 +2122,6 @@
             </button>
 
             <div id="config-corpo-whatsapp" class="config-corpo hidden mt-3">
-            <p class="text-xs text-muted mb-4">Configure os links de convite para os relatórios serem enviados diretamente para os grupos corretos de cada filial.</p>
 
             <div class="grid grid-cols-1 gap-4">
               <!-- Cacau Show -->
@@ -2205,16 +2149,12 @@
                 <h3 class="text-base font-bold flex items-center gap-2">
                   <svg class="ico-svg text-accent" aria-hidden="true"><use href="#ico-bell"></use></svg> Canais e Regras de Notificações
                 </h3>
-                <p class="text-xs text-muted mt-1">Gerencie quais perfis recebem cada tipo de alerta por email ou push notification.</p>
               </div>
               <div id="notif-owner-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-surface-3 border border-subtle text-ink-strong hidden">
                 <svg class="ico-svg" aria-hidden="true"><use href="#ico-lock-open"></use></svg> Edição habilitada
               </div>
             </div>
 
-            <div class="mb-4 p-4 rounded-lg bg-info-soft border border-info text-xs text-info">
-              <strong>💡 Tip:</strong> Apenas Owners (Bruno e Isabella) podem editar essas preferências. Colaboradores e Líderes veem em leitura.
-            </div>
 
             <!-- Chave mestra: enquanto desligada, nenhum alerta de evento é enviado (email nem push) -->
             <div id="notif-master-switch-box" class="mb-6 p-4 rounded-lg border border-border flex items-center justify-between gap-4">
@@ -2222,7 +2162,7 @@
                 <input type="checkbox" id="config-toggle-notificacoes-ativas" />
                 <span>
                   <span class="block text-xs font-bold">Ativar notificações de eventos (email e push)</span>
-                  <span class="block text-xs text-muted mt-0.5">Enquanto estiver desligada, nenhum alerta de evento é enviado — as regras abaixo ficam suspensas.</span>
+                  <span class="block text-xs text-muted mt-0.5">Desligado, nenhum alerta é enviado.</span>
                 </span>
               </label>
               <span id="notif-master-status" class="px-3 py-1 rounded-full text-xs font-bold border border-border whitespace-nowrap">Desativado</span>
@@ -2261,7 +2201,6 @@
             </button>
 
             <div id="config-corpo-contador" class="config-corpo hidden mt-3">
-            <p class="text-xs text-muted mb-4">E-mail para onde a Folha de Ponto em PDF é enviada. O envio é feito por você, pelo botão <strong>"Enviar ao Contador"</strong> na aba Controle de Ponto — nada é disparado automaticamente.</p>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="field">
@@ -2273,7 +2212,7 @@
                 <input type="email" id="config-contador-email" placeholder="contador@escritorio.com.br" class="w-full bg-paper border border-border rounded-xl p-3 text-ink text-xs focus:outline-none focus:border-gold transition">
               </div>
             </div>
-            <p class="text-xs text-muted mt-2">Para enviar a mais de um destinatário, separe os e-mails por vírgula.</p>
+            <p class="text-xs text-muted mt-2">Vários e-mails: separe por vírgula.</p>
 
             <div class="flex justify-end mt-4">
               <button type="button" id="config-btn-save-contador" class="btn-primary py-2.5 px-6 rounded-xl text-xs font-bold transition shadow-md flex items-center justify-center gap-2">
@@ -2332,14 +2271,12 @@
             <h3 class="text-base font-bold flex items-center gap-2 mb-2">
               <svg class="ico-svg text-accent" aria-hidden="true"><use href="#ico-database"></use></svg> Gestão de Dados & Armazenamento Local
             </h3>
-            <p class="text-xs text-muted mb-4">Exporte backups de segurança, importe dados existentes ou redefina o banco local em caso de inconsistência persistente.</p>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <!-- Exportar -->
               <div class="p-4 rounded-xl bg-cream border border-border flex flex-col justify-between">
                 <div>
                   <h4 class="text-xs font-bold mb-1">Exportar Backup</h4>
-                  <p class="text-xs text-muted mb-3">Faz o download dos dados de transações locais no formato JSON.</p>
                 </div>
                 <button type="button" id="config-btn-export" class="w-full py-2.5 bg-paper hover:bg-cream border border-border text-ink font-bold rounded-xl text-xs transition flex items-center justify-center gap-2">
                   <svg class="ico-svg" aria-hidden="true"><use href="#ico-download"></use></svg> Exportar Dados (.json)
@@ -2350,7 +2287,6 @@
               <div class="p-4 rounded-xl bg-cream border border-border flex flex-col justify-between">
                 <div>
                   <h4 class="text-xs font-bold mb-1">Importar Backup</h4>
-                  <p class="text-xs text-muted mb-3">Restaura transações a partir de um backup local exportado anteriormente.</p>
                 </div>
                 <div class="relative">
                   <input type="file" id="config-import-file" class="hidden" accept=".json">
@@ -2364,7 +2300,7 @@
               <div class="p-4 rounded-xl bg-cream border border-border flex flex-col justify-between">
                 <div>
                   <h4 class="text-xs font-bold mb-1">Limpar Dados Locais</h4>
-                  <p class="text-xs text-muted mb-3">Apaga o cache local deste navegador. Não afeta a base do servidor central.</p>
+                  <p class="text-xs text-muted mb-3">Apaga só os dados deste aparelho.</p>
                 </div>
                 <button type="button" id="config-btn-clear" class="w-full py-2.5 bg-danger-soft hover:bg-danger-hover border border-danger text-danger font-bold rounded-xl text-xs transition flex items-center justify-center gap-2">
                   <svg class="ico-svg" aria-hidden="true"><use href="#ico-trash-can"></use></svg> Limpar Tudo (Reset)
@@ -2423,7 +2359,7 @@
       <input type="text" id="retirada-responsavel" placeholder="Ex: Transportadora Malote Seguro / Nome">
     </div>
     <div class="field hidden" id="autorizacao-wrap">
-      <span class="hint">Isso vai enviar uma solicitação para Bruno e Isabella autorizarem a retirada com o PIN deles. Você não precisa digitar o PIN de ninguém aqui.</span>
+      <span class="hint">Bruno e Isabella autorizam com o PIN deles.</span>
     </div>
     <div class="modal-actions">
       <button id="modal-cancelar" class="btn-secondary">Cancelar</button>
@@ -2456,7 +2392,7 @@
 <div id="modal-nf-conclusao" class="modal-overlay hidden" role="dialog" aria-labelledby="nf-conclusao-title" aria-modal="true">
   <div class="modal" style="max-width: 480px;">
     <h3 id="nf-conclusao-title"><svg class="ico-svg" aria-hidden="true"><use href="#ico-clipboard-check"></use></svg> <span id="nf-conclusao-status-texto">Conferência concluída</span></h3>
-    <p class="modal-sub">Envie o aviso no grupo da loja antes de iniciar outra conferência.</p>
+    <p class="modal-sub">Envie no grupo da loja antes de seguir.</p>
     <div class="field">
       <textarea id="nf-conclusao-texto" class="aviso-textarea" readonly rows="6"></textarea>
     </div>
@@ -2476,7 +2412,6 @@
 <div id="modal-nf-arquivadas" class="modal-overlay hidden" role="dialog" aria-labelledby="nf-arquivadas-title" aria-modal="true">
   <div class="modal" style="max-width: 520px;">
     <h3 id="nf-arquivadas-title"><svg class="ico-svg" aria-hidden="true"><use href="#ico-box-archive"></use></svg> Notas Fiscais Arquivadas</h3>
-    <p class="modal-sub">Notas com conferência concluída há mais de 3 dias. Ficam aqui só para consulta.</p>
     <div class="field">
       <input type="text" id="nf-arquivadas-busca" placeholder="Buscar por número da nota ou loja..." class="bg-surface-1 border border-subtle text-ink text-xs rounded-lg px-3 py-2 w-full focus:outline-none">
     </div>
@@ -2491,7 +2426,7 @@
 <div id="modal-mapa-localizacao" class="modal-overlay hidden" role="dialog" aria-labelledby="mapa-localizacao-title" aria-modal="true">
   <div class="modal" style="max-width: 600px;">
     <h3 id="mapa-localizacao-title"><svg class="ico-svg" aria-hidden="true"><use href="#ico-map-location-dot"></use></svg> Escolher localização — <span id="mapa-localizacao-operacao"></span></h3>
-    <p class="modal-sub">Clique no mapa no ponto exato da loja, ou use o GPS estando dentro dela. Essa localização é usada na cerca virtual do Ponto.</p>
+    <p class="modal-sub">Toque no mapa ou use o GPS na loja.</p>
     <div class="modal-actions modal-actions-center" style="margin-bottom: 8px;">
       <button type="button" id="btn-mapa-localizacao-gps" class="btn-secondary">
         <svg class="ico-svg" aria-hidden="true"><use href="#ico-location-crosshairs"></use></svg> Usar minha localização atual (GPS)
@@ -2587,7 +2522,7 @@
       </div>
 
       <div class="bg-surface-2 p-3 rounded-xl border border-subtle text-xs text-ink-muted">
-        O relatório resumido de todas as notas fiscais conferidas será transmitido silenciosamente para a gestão.
+        O resumo vai para a gestão.
       </div>
 
       <div class="flex gap-3 pt-2">
@@ -2613,9 +2548,6 @@
     </div>
     
     <div class="space-y-4">
-      <p class="text-xs text-ink-muted">
-        Copie ou envie diretamente a mensagem formatada de recebimento para o <strong>Grupo de Gestão da Cacau Show</strong>.
-      </p>
 
       <textarea id="wa-message-text" rows="10" readonly class="w-full bg-surface-2 border border-subtle rounded-xl p-3 text-xs text-ink font-mono focus:outline-none custom-scrollbar select-all"></textarea>
 
@@ -2744,6 +2676,6 @@
 <script src="modules/meta-hora-hora.js?v=1"></script>
 <script src="modules/colaboradores.js?v=3"></script>
 <script src="back-handler.js?v=1"></script>
-<script src="app.js?v=67"></script>
+<script src="app.js?v=68"></script>
 </body>
 </html>

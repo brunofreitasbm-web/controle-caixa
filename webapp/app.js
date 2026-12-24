@@ -5752,12 +5752,12 @@ function inicializarScannerInventario() {
     if (scannerContainer.classList.contains('hidden')) {
       // Ativar câmera do inventário
       scannerContainer.classList.remove('hidden');
-      if (scannerBtnText) scannerBtnText.textContent = 'Desativar Câmera';
+      if (scannerBtnText) scannerBtnText.textContent = 'Fechar câmera';
       iniciarScannerInventario();
     } else {
       // Desativar câmera do inventário
       scannerContainer.classList.add('hidden');
-      if (scannerBtnText) scannerBtnText.textContent = 'Ativar Câmera';
+      if (scannerBtnText) scannerBtnText.textContent = 'Ler código de barras';
       pararScannerInventario();
     }
   });

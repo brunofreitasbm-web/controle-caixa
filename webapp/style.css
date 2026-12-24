@@ -3285,7 +3285,7 @@ header[class] {
    sido migrada para as classes semânticas. */
 .glass-card h1, .glass-card h2, .glass-card h3, .glass-card h4,
 .glass-card p:not([class*="text-emerald"]):not([class*="text-amber"]):not([class*="text-red"]):not([class*="text-indigo"]):not([class*="text-success"]):not([class*="text-warning"]):not([class*="text-danger"]):not([class*="text-info"]),
-.glass-card span:not([class*="text-emerald"]):not([class*="text-amber"]):not([class*="text-red"]):not([class*="text-indigo"]):not([class*="text-success"]):not([class*="text-warning"]):not([class*="text-danger"]):not([class*="text-info"]):not(.tab-icon):not(.group-icon),
+.glass-card span:not([class*="text-emerald"]):not([class*="text-amber"]):not([class*="text-red"]):not([class*="text-indigo"]):not([class*="text-success"]):not([class*="text-warning"]):not([class*="text-danger"]):not([class*="text-info"]):not(.tab-icon):not(.group-icon):not(.inv-tag):not(.sobre-cor),
 .glass-card label,
 .glass-card td,
 .glass-card li,
@@ -5157,3 +5157,11 @@ html:not(.density-compact) .quick-actions-grid {
 .bottom-nav-btn.alerta-vencimento::after { position: absolute; top: 0; right: 6px; margin: 0; border: 1px solid #C62828; }
 @keyframes pulso-vencimento { 0%, 100% { box-shadow: 0 0 0 0 rgba(198, 40, 40, .55); } 50% { box-shadow: 0 0 0 6px rgba(198, 40, 40, 0); } }
 @media (prefers-reduced-motion: reduce) { .alerta-vencimento { animation: none; } }
+
+/* ===== Ações principais: alvo grande, largura toda ===== */
+.btn-leitor { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; margin-bottom: 8px; border: 0; border-radius: 16px; background: var(--primary, #9A4F12) !important; color: #fff !important; font-size: 1rem; font-weight: 800; cursor: pointer; }
+.meta-manual-linha { display: flex; flex-direction: column; gap: 8px; max-width: 360px; margin: 0 auto; }
+.meta-manual-linha input, .meta-manual-linha button { width: 100%; min-height: 48px; }
+.btn-leitor span, .btn-leitor .ico-svg { color: #fff !important; }
+.meta-manual-linha button, .meta-manual-linha button * { color: #fff !important; }
+.meta-manual-linha button { background: var(--primary, #9A4F12) !important; border: 0; }
