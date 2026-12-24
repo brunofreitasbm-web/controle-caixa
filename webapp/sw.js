@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ponto-pwa-v88'; // v88: botão do leitor no inventário abre a câmera no celular; v87: zerados fora do inventário, sem campo de meta manual e sem botões de observação; v86: Avisos sai do menu lateral; v85: loja vira operação, sem acesso rápido e sem gráfico no Dashboard; v84: menos texto e botão do leitor; v83: validade no inventário e avisos; v82: ícone da loja e ajustes de usabilidade; v81: NF-e com entrada OK sai da tela após 3 dias; v80: cadastro de colaboradores atualizado; v79: novo visual (Inter, caramelo) sem tela de abertura; v78: módulo FaçaAmigos removido; v77: ícones SVG inline (icons.js) no lugar de Font Awesome; v76: colaboradores.js desativa em vez de excluir; v75: back-handler.js (botão/gesto voltar do celular); v74: upload-utils.js (compressão WebP/PDF de uploads)
+const CACHE_NAME = 'ponto-pwa-v90'; // v90: junta leitor por câmera e envio em pacote; v89: conferência de NF-e por linha, crédito de estoque no envio; v88: sem tempo real, botão Atualizar, contagem enviada em pacote; v87: zerados fora do inventário, sem campo de meta manual e sem botões de observação; v86: Avisos sai do menu lateral; v85: loja vira operação, sem acesso rápido e sem gráfico no Dashboard; v84: menos texto e botão do leitor; v83: validade no inventário e avisos; v82: ícone da loja e ajustes de usabilidade; v81: NF-e com entrada OK sai da tela após 3 dias; v80: cadastro de colaboradores atualizado; v79: novo visual (Inter, caramelo) sem tela de abertura; v78: módulo FaçaAmigos removido; v77: ícones SVG inline (icons.js) no lugar de Font Awesome; v76: colaboradores.js desativa em vez de excluir; v75: back-handler.js (botão/gesto voltar do celular); v74: upload-utils.js (compressão WebP/PDF de uploads)
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -10,7 +10,6 @@ const ASSETS_TO_CACHE = [
   '/modules/auditoria.js',
   '/modules/meta-hora-hora.js',
   '/modules/colaboradores.js',
-  '/realtime.js',
   '/camera-universal.js',
   '/upload-utils.js',
   '/manifest.json',
@@ -114,13 +113,6 @@ self.addEventListener('fetch', event => {
   // (cache.put lança) e devem ir direto para a rede.
   if (event.request.method !== 'GET') return;
 
-  // O canal de tempo real é uma conexão longa (text/event-stream). Deixamos
-  // passar direto: qualquer intermediação do Service Worker atrapalha o fluxo
-  // contínuo de eventos.
-  if (event.request.url.includes('/api/events')) {
-    return;
-  }
-
   if (event.request.url.includes('/api/ponto') || event.request.url.includes('/api/')) {
     event.respondWith(
       fetch(event.request).catch(async () => {
@@ -202,11 +194,11 @@ self.addEventListener('notificationclick', function(event) {
   
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
-      for (let i = 0; i < clientList.length; i++) {
-        const client = clientList[i];
-        if (client.url === urlToOpen && 'focus' in client) {
-          return client.focus();
-        }
+      // App já aberto: traz para a frente e pede para ele reler os dados.
+      const aberto = clientList.find(c => new URL(c.url).origin === self.location.origin && 'focus' in c);
+      if (aberto) {
+        aberto.postMessage({ type: 'NOTIFICACAO_ABERTA', url: urlToOpen });
+        return aberto.focus();
       }
       if (clients.openWindow) {
         return clients.openWindow(urlToOpen);

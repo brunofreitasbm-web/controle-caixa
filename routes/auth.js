@@ -6,13 +6,12 @@ const { db, normalizeRow } = require('../config/database');
 const { enviarNotificacaoPush, notificacoesEventosAtivas } = require('../config/notifications');
 const requireOwner = require('./middleware/requireOwner');
 const { PAPEL_EXTINTO, criarSessao, lerSessao, exigirSessao, exigirSessaoTransicao } = require('./middleware/sessao');
-const { publish } = require('../config/realtime');
 
 const BCRYPT_ROUNDS = 10;
 
 // Chaves de `configuracoes` que são estado interno do servidor: não são devolvidas
 // por GET /config nem aceitas em POST /config.
-const CONFIG_CHAVES_INTERNAS = new Set(['vapid_keys', 'schema_version']);
+const CONFIG_CHAVES_INTERNAS = new Set(['vapid_keys', 'schema_version', 'backfill_nf_datas']);
 
 // 0. Obter logs (apenas Owners e Alexandra)
 router.get('/logs', exigirSessaoTransicao(), (req, res) => {
@@ -369,7 +368,6 @@ router.post('/pins', (req, res) => {
         [usuario, hash, hash],
         function(err) {
           if (err) return res.status(500).json({ error: err.message });
-          publish('pin.salvo', { usuario }, { origem: req.query.clientId, usuario: req.query.usuario });
           res.json({ success: true });
         }
       );
@@ -398,7 +396,6 @@ router.delete('/pins/:usuario', exigirSessao(['owner']), (req, res) => {
   const { usuario } = req.params;
   db.run('DELETE FROM pins WHERE usuario = ?', [usuario], function(err) {
     if (err) return res.status(500).json({ error: err.message });
-    publish('pin.excluido', { usuario }, { origem: req.query.clientId, usuario: req.query.usuario });
     res.json({ success: true });
   });
 });
@@ -461,7 +458,6 @@ router.post('/colaboradores', exigirSessao(['owner', 'consultora_dashboard']), (
       [nomeTrim, role, unidade || null, cpf || null, dataNascimento || null, telefone || null, dataAdmissao || null, criadoEm],
       function(err) {
         if (err) return res.status(500).json({ error: err.message });
-        publish('colaborador.salvo', { nome: nomeTrim, role, unidade }, { origem: req.query.clientId, usuario: req.query.usuario });
         res.json({ success: true, nome: nomeTrim, role });
       }
     );
@@ -480,7 +476,6 @@ router.post('/colaboradores/:nome/reset-biometria', requireOwner, (req, res) => 
       if (err2) return res.status(500).json({ error: err2.message });
       db.run('DELETE FROM biometria_tentativas WHERE usuario = ?', [nome], (err3) => {
         if (err3) return res.status(500).json({ error: err3.message });
-        publish('biometria.reset', { nome }, { origem: req.query.clientId, usuario: req.query.usuario });
         res.json({ success: true });
       });
     });
@@ -500,8 +495,6 @@ function definirAtivo(req, res, nome, ativo) {
     }
     db.run('UPDATE colaboradores SET ativo = ? WHERE nome = ?', [ativo ? 1 : 0, nome], function(errUp) {
       if (errUp) return res.status(500).json({ error: errUp.message });
-      publish(ativo ? 'colaborador.salvo' : 'colaborador.excluido', { nome, role: colab.role },
-        { origem: req.query.clientId, usuario: req.query.usuario });
       res.json({ success: true, ativo });
     });
   });

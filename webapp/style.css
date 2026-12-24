@@ -1131,14 +1131,6 @@ input:focus, select:focus {
   box-shadow: var(--shadow-sm);
 }
 
-@keyframes rt-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .35; }
-}
-.rt-dot.rt-pulse {
-  animation: rt-pulse 2s infinite;
-}
-
 /* ==========================================================================
    IDENTIDADE VISUAL DAS OPERAÇÕES (emoji + cor fixos por loja)
    ========================================================================== */
@@ -3874,13 +3866,6 @@ button:disabled:not(._) {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
-/* O indicador de tempo real é posicionado por cssText inline no
-   realtime.js (bottom:10px). Na densidade compacta ele cairia em cima da
-   barra de navegação; o !important é necessário para vencer o estilo inline. */
-.density-compact #rt-indicator {
-  bottom: calc(var(--nav-inferior-altura) + 12px + env(safe-area-inset-bottom, 0px)) !important;
-}
-
 /* ==========================================================================
    Balão de descrição (tooltip) — qualquer elemento com data-tip="texto"
    ganha uma legenda curta ao passar o mouse, sem precisar de JS.
@@ -4330,6 +4315,7 @@ button:disabled:not(._) {
 .density-compact .topbar-left { order: 1; flex: none; gap: 4px; }
 .density-compact #topbar-user-profile { order: 2; flex: 1 1 auto; min-width: 0; }
 .density-compact #btn-instalar-pwa { order: 3; }
+.density-compact #btn-atualizar-dados { order: 3; }
 .density-compact .notifications-wrapper { order: 4; flex: none; }
 
 /* A marca sai: o nome do app já está no ícone da tela inicial e na splash, e
@@ -4346,7 +4332,9 @@ button:disabled:not(._) {
 /* Instalar o PWA importa justamente aqui, então o botão fica — só perde o
    rótulo. font-size: 0 no botão apaga o nó de texto solto (não há elemento
    para esconder); o ícone recupera o seu tamanho. */
-.density-compact #btn-instalar-pwa {
+.density-compact #btn-instalar-pwa,
+.density-compact #btn-atualizar-dados {
+  flex: none;
   font-size: 0;
   padding: 0;
   width: 40px;
@@ -4354,6 +4342,7 @@ button:disabled:not(._) {
   justify-content: center;
 }
 .density-compact #btn-instalar-pwa i { font-size: 15px; }
+.density-compact #btn-atualizar-dados .ico-svg { font-size: 18px; }
 
 /* Os três !important vencem o `style=` inline do #topbar-user-profile, que
    desenha o separador vertical do desktop. */
@@ -4927,40 +4916,9 @@ button:disabled:not(._) {
 /* ==========================================================================
    NADA FLUTUANTE SOBRE CONTEÚDO
    --------------------------------------------------------------------------
-   O indicador de tempo real (realtime.js) e o "+" de novo registro ficam no
-   fluxo da barra superior, onde não cobrem campo nem botão.
+   O "+" de novo registro fica no fluxo da barra superior, onde não cobre
+   campo nem botão.
    ========================================================================== */
-#rt-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: var(--surface-1);
-  border: 1px solid var(--edge-default);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  white-space: nowrap;
-}
-
-/* No celular só o ponto de status quando está tudo bem; estados degradados
-   continuam escritos, para não dependerem só da cor. */
-.density-compact #rt-indicator { order: 3; }
-.density-compact #rt-indicator[data-estado="ao-vivo"] {
-  padding: 4px;
-  background: transparent;
-  border-color: transparent;
-}
-.density-compact #rt-indicator[data-estado="ao-vivo"] .rt-txt {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 .density-compact .topbar .fab {
   position: static;
   order: 3;

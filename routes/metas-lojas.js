@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../config/database');
-const { publish } = require('../config/realtime');
 
 // Importação em lote das metas diárias extraídas da planilha "$ Meta Total"
 // por loja. `origem` diferencia linhas com detalhamento real por dia
@@ -43,8 +42,6 @@ router.post('/importar', (req, res) => {
     params,
     function(err) {
       if (err) return res.status(500).json({ success: false, errors: [err.message] });
-      publish('metaLoja.importada', { loja, quantidade: linhas.length },
-        { origem: req.body.clientId, usuario: req.query.usuario });
       return res.json({ success: true, count: linhas.length });
     }
   );

@@ -1,8 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../config/database');
-const { publish } = require('../config/realtime');
 const requireOwner = require('./middleware/requireOwner');
+const { marcarEntrada, marcarContagem, contagens } = require('../services/nf-datas');
 
 /**
  * Localiza a linha da NF-e correspondente à loja. A chave usada pelo client é
@@ -25,19 +25,6 @@ function acharLinhaNf(numero, loja, cb) {
   });
 }
 
-/**
- * Data em que a nota "deu entrada" (todos os itens conferidos, sem faltas), mesmo
- * sem o botão "Concluir". A tela arquiva a nota 3 dias depois dessa data.
- * `gravado` é o info que já está no banco: o cliente não zera nem adianta a data.
- */
-function marcarEntrada(info, produtos, gravado) {
-  const entradaOk = Array.isArray(produtos) && produtos.length > 0 && produtos.every(p =>
-    p.countedQty !== '' && p.countedQty !== undefined && p.countedQty !== null && Number(p.countedQty) >= Number(p.nfQty));
-  if (entradaOk) info.entradaOkEm = (gravado && gravado.entradaOkEm) || new Date().toISOString();
-  else delete info.entradaOkEm;
-  return info;
-}
-
 // --- NF-e Endpoints ---
 // LIMIT de segurança: a tela de NF-es carrega a lista inteira de uma vez pra
 // busca/filtro no cliente (não é paginada). Hoje a tabela tem poucas dezenas
@@ -47,17 +34,13 @@ router.get('/nfs', (req, res) => {
   db.all('SELECT * FROM nfs ORDER BY criadoEm DESC LIMIT 2000', [], (err, rows) => {
     if (err) return res.status(500).json({ error: err.message });
     try {
-      const result = (rows || []).map(r => {
-        let info = JSON.parse(r.info || '{}');
-        const products = JSON.parse(r.products || '[]');
-        // Notas que já estavam com entrada OK antes desta regra: os 3 dias contam a partir de agora.
-        const faltavaEntrada = !info.entradaOkEm && !!marcarEntrada(info, products).entradaOkEm;
-        const faltavaContagem = !info.ultimaContagemEm && !!marcarContagem(info, products, contagens(products), info).ultimaContagemEm;
-        if (faltavaEntrada || faltavaContagem) {
-          db.run('UPDATE nfs SET info = ? WHERE id = ?', [JSON.stringify(info), r.id]);
-        }
-        return { id: r.id, numero: r.numero, info, products, criadoEm: r.criadoEm };
-      });
+      const result = (rows || []).map(r => ({
+        id: r.id,
+        numero: r.numero,
+        info: JSON.parse(r.info || '{}'),
+        products: JSON.parse(r.products || '[]'),
+        criadoEm: r.criadoEm
+      }));
       res.json(result);
     } catch (parseErr) {
       res.status(500).json({ error: 'Erro ao processar dados de Notas Fiscais.' });
@@ -116,39 +99,20 @@ router.post('/nfs', (req, res) => {
     }
 
     const criadoEm = new Date().toISOString();
+    // O GET não grava mais: nota que já chega com contagem ganha as datas aqui.
+    const infoNovo = Object.assign({}, info);
+    marcarEntrada(infoNovo, products, infoNovo);
+    marcarContagem(infoNovo, products, contagens(products), infoNovo);
     db.run(
       'INSERT INTO nfs (numero, info, products, criadoEm) VALUES (?, ?, ?, ?)',
-      [numero, JSON.stringify(info || {}), JSON.stringify(products || []), criadoEm],
+      [numero, JSON.stringify(infoNovo), JSON.stringify(products || []), criadoEm],
       function(err2) {
         if (err2) return res.status(500).json({ error: err2.message });
-        const loja = info && info.targetStore ? String(info.targetStore).trim() : '';
-        publish('nf.importada', {
-          numero,
-          loja,
-          totalProdutos: (products || []).length
-        }, { origem: req.query.clientId || (req.body && req.body.clientId), usuario: req.query.usuario });
-
         res.status(201).json({ success: true, numero });
       }
     );
   });
 });
-
-const contagens = produtos => (Array.isArray(produtos) ? produtos : [])
-  .map(p => `${p.code}:${p.countedQty === undefined || p.countedQty === null ? '' : p.countedQty}`).join('|');
-
-/**
- * Data da última contagem: nota conferida com falta também é arquivada 3 dias depois dela.
- * Só muda quando alguma quantidade muda (ou na primeira vez).
- */
-function marcarContagem(info, produtos, antes, gravado) {
-  const temContagem = (Array.isArray(produtos) ? produtos : [])
-    .some(p => p.countedQty !== '' && p.countedQty !== undefined && p.countedQty !== null);
-  if (!temContagem) delete info.ultimaContagemEm;
-  else if (contagens(produtos) !== antes || !(gravado && gravado.ultimaContagemEm)) info.ultimaContagemEm = new Date().toISOString();
-  else info.ultimaContagemEm = gravado.ultimaContagemEm;
-  return info;
-}
 
 router.put('/nfs/:numero', (req, res) => {
   let { numero } = req.params;
@@ -239,7 +203,7 @@ router.put('/nfs/:numero', (req, res) => {
  */
 router.patch('/nfs/:numero/item/:code', (req, res) => {
   let { numero, code } = req.params;
-  const { countedQty, usuario, clientId } = req.body || {};
+  const { countedQty, usuario } = req.body || {};
   let loja = (req.body && req.body.loja) || '';
 
   if (numero.includes('_')) {
@@ -277,24 +241,16 @@ router.patch('/nfs/:numero/item/:code', (req, res) => {
     db.run('UPDATE nfs SET products = ?, info = ? WHERE id = ?', [JSON.stringify(produtos), JSON.stringify(info), linha.id], (err2) => {
       if (err2) return res.status(500).json({ error: err2.message });
 
-      publish('nf.item', {
-        numero,
-        loja: (loja || '').toString().trim(),
-        code: String(code),
-        countedQty: produto.countedQty,
-        conferidoPor: produto.conferidoPor,
-        conferidoEm: produto.conferidoEm
-      }, { origem: clientId, usuario });
 
       res.json({ success: true, countedQty: produto.countedQty });
     });
   });
 });
 
-/** Marca a conferência como concluída e avisa todo mundo. */
+/** Marca a conferência como concluída. */
 router.post('/nfs/:numero/concluir', (req, res) => {
   let { numero } = req.params;
-  const { usuario, clientId } = req.body || {};
+  const { usuario } = req.body || {};
   let loja = (req.body && req.body.loja) || '';
 
   if (numero.includes('_')) {
@@ -315,13 +271,100 @@ router.post('/nfs/:numero/concluir', (req, res) => {
 
     db.run('UPDATE nfs SET info = ? WHERE id = ?', [JSON.stringify(info), linha.id], (err2) => {
       if (err2) return res.status(500).json({ error: err2.message });
-      publish('nf.concluida', {
-        numero,
-        loja: (loja || '').toString().trim(),
-        concluidaEm,
-        concluidaPor: usuario || null
-      }, { origem: clientId, usuario });
       res.json({ success: true, concluidaEm });
+    });
+  });
+});
+
+/**
+ * A mesma nota pode repetir um código em várias linhas: o item vem com `idx`
+ * (posição em `products`) e `code`. Se a posição não bater com o código, vale a
+ * n-ésima ocorrência dele (n = posição do item entre os do mesmo código no
+ * pacote). Sem `idx`, vale a primeira linha com o código.
+ */
+function acharProduto(produtos, item, itens) {
+  const mesmoCodigo = p => p && String(p.code) === String(item.code);
+  if (!Number.isInteger(item.idx)) return produtos.find(mesmoCodigo);
+  if (mesmoCodigo(produtos[item.idx])) return produtos[item.idx];
+  const n = itens.filter(i => i && String(i.code) === String(item.code)).indexOf(item);
+  return produtos.filter(mesmoCodigo)[n];
+}
+
+/**
+ * POST /api/nfs/:numero/conferencia — a conferência inteira num pacote só:
+ * uma leitura e uma gravação (contagens, crédito de estoque e conclusão).
+ * Reenviar o mesmo pacote (fila offline) não muda datas já gravadas.
+ */
+router.post('/nfs/:numero/conferencia', (req, res) => {
+  let { numero } = req.params;
+  const { usuario, itens } = req.body || {};
+  let loja = (req.body && req.body.loja) || '';
+
+  if (numero.includes('_')) {
+    const parts = numero.split('_');
+    numero = parts[0];
+    if (!loja) loja = parts[1];
+  }
+
+  if (!Array.isArray(itens)) return res.status(400).json({ error: 'Envie { loja, usuario, itens: [] }.' });
+
+  acharLinhaNf(numero, loja, (err, linha) => {
+    if (err) return res.status(500).json({ error: err.message });
+
+    let info = {};
+    let produtos = [];
+    if (linha) {
+      try {
+        info = JSON.parse(linha.info || '{}');
+        produtos = JSON.parse(linha.products || '[]');
+      } catch (e) {
+        return res.status(500).json({ error: 'Não foi possível ler os produtos desta NF-e.' });
+      }
+    }
+    // acharLinhaNf devolve a única nota com esse número mesmo se for de outra operação.
+    const lojaDaNota = String(info.targetStore || '').trim();
+    const lojaPedida = String(loja).trim();
+    if (!linha || (lojaDaNota && lojaPedida && lojaDaNota !== lojaPedida)) {
+      return res.status(404).json({ error: 'Nota Fiscal não encontrada para esta operação.' });
+    }
+
+    const antes = contagens(produtos);
+    const agora = new Date().toISOString();
+    let mudou = false;
+
+    for (const item of itens) {
+      if (!item) continue;
+      const produto = acharProduto(produtos, item, itens);
+      if (!produto) continue;
+
+      if (item.countedQty !== undefined) {
+        const nova = item.countedQty === null ? '' : String(item.countedQty);
+        const atual = produto.countedQty === undefined || produto.countedQty === null ? '' : String(produto.countedQty);
+        if (nova !== atual) {
+          produto.countedQty = nova;
+          produto.conferidoPor = usuario || null;
+          produto.conferidoEm = agora;
+          mudou = true;
+        }
+      }
+      for (const campo of ['stockCreditedUnits', 'stockCreditApplied', 'stockCreditedAt']) {
+        if (item[campo] !== undefined && item[campo] !== produto[campo]) {
+          produto[campo] = item[campo];
+          mudou = true;
+        }
+      }
+    }
+
+    if (mudou || !info.concluidaEm) {
+      info.concluidaEm = agora;
+      info.concluidaPor = usuario || null;
+    }
+    marcarEntrada(info, produtos, info);
+    marcarContagem(info, produtos, antes, info);
+
+    db.run('UPDATE nfs SET products = ?, info = ? WHERE id = ?', [JSON.stringify(produtos), JSON.stringify(info), linha.id], (err2) => {
+      if (err2) return res.status(500).json({ error: err2.message });
+      res.json({ success: true, concluidaEm: info.concluidaEm, info });
     });
   });
 });
@@ -338,7 +381,6 @@ router.delete('/nfs/:id', requireOwner, (req, res) => {
   const cleanId = id.includes('_') ? id.split('_')[0] : id;
   db.run('DELETE FROM nfs WHERE id = ? OR numero = ?', [id, cleanId], function(err) {
     if (err) return res.status(500).json({ error: err.message });
-    publish('nf.excluida', { numero: cleanId, chave: id }, { origem: req.query.clientId, usuario: req.query.usuario });
     res.json({ success: true });
   });
 });

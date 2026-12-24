@@ -1,6 +1,6 @@
 const nodemailer = require('nodemailer');
 const webPush = require('web-push');
-const { db } = require('./database');
+const { db, dbAllAsync, dbGetAsync, dbRunAsync } = require('./database');
 const telegram = require('../services/telegram');
 
 function escapeHtml(str) {
@@ -294,7 +294,7 @@ function normalizarNomeLoja(loja) {
 }
 
 let poolTransporter = null;
-let processandoFila = false;
+let processandoFila = null;
 
 function getSmtpTransporter() {
   if (poolTransporter) return poolTransporter;
@@ -319,71 +319,69 @@ function getSmtpTransporter() {
   return poolTransporter;
 }
 
-function processarFilaEmails() {
-  if (processandoFila) return;
-  processandoFila = true;
+// IDs que este processo está enviando agora: a retentativa não pode pegá-los.
+const enviandoAgora = new Set();
+// Item sem erro registrado e recém-criado pode estar no envio direto de outra
+// instância; só entra na retentativa depois deste prazo.
+const ESPERA_ENVIO_DIRETO_MS = 2 * 60 * 1000;
 
-  const transporter = getSmtpTransporter();
-  if (!transporter) {
-    processandoFila = false;
-    return;
+/**
+ * Reenvia os e-mails pendentes. Sem temporizador: roda quando um novo e-mail é
+ * enfileirado e na rotina diária (/api/cron/ia-tick). A Promise só resolve depois
+ * dos envios, para poder ser aguardada em função serverless.
+ */
+function processarFilaEmails(limite = 10) {
+  if (!processandoFila) {
+    processandoFila = reenviarPendentes(limite)
+      .catch(err => console.error('Erro ao processar a fila de e-mails:', err.message || err))
+      .finally(() => { processandoFila = null; });
   }
+  return processandoFila;
+}
 
-  db.all(
-    `SELECT * FROM email_queue WHERE status = 'pending' AND attempts < max_attempts ORDER BY created_at ASC LIMIT 10`,
-    [],
-    (err, rows) => {
-      if (err || !rows || rows.length === 0) {
-        processandoFila = false;
-        return;
-      }
+async function reenviarPendentes(limite) {
+  const transporter = getSmtpTransporter();
+  if (!transporter) return;
 
-      let processados = 0;
-      const total = rows.length;
+  const corte = new Date(Date.now() - ESPERA_ENVIO_DIRETO_MS).toISOString();
+  const rows = await dbAllAsync(
+    `SELECT * FROM email_queue WHERE status = 'pending' AND attempts < max_attempts
+       AND (last_error IS NOT NULL OR created_at < ?) ORDER BY created_at ASC LIMIT ?`,
+    [corte, limite]
+  );
 
-      rows.forEach(item => {
-        const user = process.env.SMTP_USER;
-        const targetEmails = item.target_emails ? item.target_emails.split(',').map(e => e.trim()) : [];
-        const mailOptions = {
-          from: `"Controle de Caixa Cacau Show" <${user}>`,
+  await Promise.all(rows.filter(item => !enviandoAgora.has(item.id)).map(async item => {
+    enviandoAgora.add(item.id);
+    try {
+      // Reserva a tentativa: se outra instância pegou o mesmo item, não envia de novo.
+      const reservado = await dbGetAsync(
+        `UPDATE email_queue SET attempts = attempts + 1 WHERE id = ? AND attempts = ? AND status = 'pending' RETURNING id`,
+        [item.id, item.attempts]
+      );
+      if (!reservado) return;
+
+      const targetEmails = item.target_emails ? item.target_emails.split(',').map(e => e.trim()) : [];
+      try {
+        const info = await transporter.sendMail({
+          from: `"Controle de Caixa Cacau Show" <${process.env.SMTP_USER}>`,
           to: targetEmails.join(', '),
           subject: item.subject,
           text: item.body_text,
           html: item.body_html || `<p>${(item.body_text || '').replace(/\n/g, '<br>')}</p>`
-        };
-
-        db.run(`UPDATE email_queue SET attempts = attempts + 1 WHERE id = ?`, [item.id], () => {
-          transporter.sendMail(mailOptions, (sendErr, info) => {
-            if (sendErr) {
-              const errMsg = sendErr.message || String(sendErr);
-              console.error(`Erro ao enviar e-mail da fila [${item.id}]:`, errMsg);
-              const statusAtual = item.attempts + 1 >= item.max_attempts ? 'failed' : 'pending';
-              db.run(
-                `UPDATE email_queue SET status = ?, last_error = ? WHERE id = ?`,
-                [statusAtual, errMsg, item.id]
-              );
-            } else {
-              console.log(`E-mail da fila [${item.id}] enviado com sucesso:`, info.response);
-              const agora = new Date().toISOString();
-              db.run(
-                `UPDATE email_queue SET status = 'sent', sent_at = ?, last_error = NULL WHERE id = ?`,
-                [agora, item.id]
-              );
-            }
-
-            processados++;
-            if (processados >= total) {
-              processandoFila = false;
-            }
-          });
         });
-      });
+        console.log(`E-mail da fila [${item.id}] enviado com sucesso:`, info.response);
+        await dbRunAsync(`UPDATE email_queue SET status = 'sent', sent_at = ?, last_error = NULL WHERE id = ?`, [new Date().toISOString(), item.id]);
+      } catch (sendErr) {
+        const errMsg = sendErr.message || String(sendErr);
+        console.error(`Erro ao enviar e-mail da fila [${item.id}]:`, errMsg);
+        const statusAtual = item.attempts + 1 >= item.max_attempts ? 'failed' : 'pending';
+        await dbRunAsync(`UPDATE email_queue SET status = ?, last_error = ? WHERE id = ?`, [statusAtual, errMsg, item.id]);
+      }
+    } finally {
+      enviandoAgora.delete(item.id);
     }
-  );
+  }));
 }
-
-// Inicia verificação periódica da fila a cada 30 segundos
-setInterval(processarFilaEmails, 30000);
 
 // `attachments` segue o formato do nodemailer ([{ filename, content, encoding }]).
 // Enfileira na tabela email_queue e tenta o envio imediato via pool SMTP.
@@ -405,7 +403,8 @@ function enviarEmailGenerico(targetEmails, subject, bodyText, bodyHtml, attachme
   const queueId = 'eq_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
   const criadoEm = new Date().toISOString();
 
-  return new Promise((resolve) => {
+  enviandoAgora.add(queueId);
+  const envio = new Promise((resolve) => {
     db.run(
       `INSERT INTO email_queue (id, target_emails, subject, body_text, body_html, status, attempts, max_attempts, created_at)
        VALUES (?, ?, ?, ?, ?, 'pending', 0, 5, ?)`,
@@ -447,7 +446,12 @@ function enviarEmailGenerico(targetEmails, subject, bodyText, bodyHtml, attachme
         });
       }
     );
-  });
+  }).finally(() => enviandoAgora.delete(queueId));
+
+  // Cada e-mail novo aproveita para reenviar os que falharam antes.
+  // Poucos por vez: quem envia (ex.: POST /registros) espera por isto.
+  const retentativa = processarFilaEmails(2);
+  return Promise.all([envio, retentativa]).then(([resultado]) => resultado);
 }
 
 // ==========================================================================

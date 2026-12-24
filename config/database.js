@@ -1,5 +1,6 @@
 const path = require('path');
 const webPush = require('web-push');
+const { marcarEntrada, marcarContagem, contagens } = require('../services/nf-datas');
 
 const isPostgres = !!process.env.DATABASE_URL;
 
@@ -65,7 +66,11 @@ const camelCaseMap = {
   numeronfe: 'numeroNfe',
   chaveacesso: 'chaveAcesso',
   dataemissao: 'dataEmissao',
-  conferidopor: 'conferidoPor'
+  conferidopor: 'conferidoPor',
+  registroids: 'registroIds',
+  solicitadopor: 'solicitadoPor',
+  motivorecusa: 'motivoRecusa',
+  respondidoem: 'respondidoEm'
 };
 
 function normalizeRow(row) {
@@ -199,7 +204,7 @@ function dbRunAsync(sql, params = []) {
 // em 2 meses. Cada rodada executa centenas de CREATE/ALTER/DROP, e cada DDL dispara o recarregamento
 // do cache de schema do PostgREST (a cada ~2 min), trava tabelas com ALTER TABLE e invalida o cache
 // de catálogo de todas as conexões do banco.
-const SCHEMA_VERSION = '2026-12-24.1';
+const SCHEMA_VERSION = '2026-12-24.2';
 
 function initDb(onSuccess) {
   // SQLite local (desenvolvimento): mantém o comportamento de sempre.
@@ -242,6 +247,36 @@ function excluirColaboradores(chave, nomes) {
       resolve();
     });
   });
+}
+
+// Migração única: notas antigas, conferidas antes de existirem entradaOkEm e
+// ultimaContagemEm, ganham essas datas (os 3 dias até arquivar contam a partir de agora).
+// O GET /nfs fazia isso a cada leitura.
+async function preencherDatasNfs() {
+  const chave = 'backfill_nf_datas';
+  try {
+    if (await dbGetAsync('SELECT valor FROM configuracoes WHERE chave = ?', [chave])) return;
+    const linhas = await dbAllAsync('SELECT id, info, products FROM nfs');
+    for (const linha of linhas) {
+      let info, produtos;
+      try {
+        info = JSON.parse(linha.info || '{}');
+        produtos = JSON.parse(linha.products || '[]');
+      } catch (e) {
+        continue;
+      }
+      const antes = JSON.stringify(info);
+      if (!info.entradaOkEm) marcarEntrada(info, produtos);
+      if (!info.ultimaContagemEm) marcarContagem(info, produtos, contagens(produtos), info);
+      if (JSON.stringify(info) !== antes) {
+        await dbRunAsync('UPDATE nfs SET info = ? WHERE id = ?', [JSON.stringify(info), linha.id]);
+      }
+    }
+    await dbRunAsync('INSERT INTO configuracoes (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO NOTHING', [chave, new Date().toISOString()]);
+  } catch (e) {
+    // Sem o marcador, tenta de novo na próxima inicialização.
+    console.error('Falha ao preencher as datas das NF-es antigas:', e.message);
+  }
 }
 
 function runInitDdl(onSuccess) {
@@ -1159,6 +1194,8 @@ function runInitDdl(onSuccess) {
       // `configuracoes`, para não apagar quem for cadastrado depois com o mesmo nome.
       // Lançamentos de caixa e ponto continuam guardados com o nome.
       promise = promise.then(() => excluirColaboradores('exclusao_2026_12', ["Ana Júlia", "Vitória", "Sabrina", "Débora", "Estheffany"]));
+
+      promise = promise.then(preencherDatasNfs);
 
       promise.then(() => {
         console.log('Banco de dados inicializado com sucesso.');
