@@ -68,7 +68,7 @@
     indicador.id = 'rt-indicator';
     indicador.title = 'Sincronização em tempo real';
     indicador.setAttribute('role', 'status');
-    indicador.innerHTML = '<span class="rt-dot" style="width:7px;height:7px;border-radius:50%;background:var(--tone-success-line);display:inline-block"></span><span class="rt-txt" style="color:var(--tone-success-ink)">AO VIVO</span>';
+    indicador.innerHTML = '<span class="rt-dot" style="width:7px;height:7px;border-radius:50%;background:var(--tone-success-line);display:inline-block"></span><span class="rt-txt" style="color:var(--tone-success-ink)">Ao vivo</span>';
     // Vive dentro da barra superior (no fluxo), nunca flutuando: a pílula fixa
     // no canto cobria "Trocar PIN" no desktop e conteúdo no celular.
     var sino = document.querySelector('.topbar .notifications-wrapper');
@@ -85,17 +85,17 @@
       dot.style.background = 'var(--tone-success-line)';
       dot.classList.add('rt-pulse');
       txt.style.color = 'var(--tone-success-ink)';
-      txt.textContent = 'AO VIVO';
+      txt.textContent = 'Ao vivo';
     } else if (estado === 'fallback') {
       dot.classList.remove('rt-pulse');
       dot.style.background = 'var(--tone-warning-line)';
       txt.style.color = 'var(--tone-warning-ink)';
-      txt.textContent = 'ATUALIZANDO A CADA 20s';
+      txt.textContent = 'Atualizando a cada 20s';
     } else {
       dot.classList.remove('rt-pulse');
       dot.style.background = 'var(--tone-danger-line)';
       txt.style.color = 'var(--tone-danger-ink)';
-      txt.textContent = 'RECONECTANDO...';
+      txt.textContent = 'Reconectando...';
     }
     el.dataset.estado = estado;
     el.setAttribute('aria-label', 'Sincronização: ' + txt.textContent);
