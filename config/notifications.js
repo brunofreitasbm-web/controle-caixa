@@ -330,24 +330,24 @@ const ESPERA_ENVIO_DIRETO_MS = 2 * 60 * 1000;
  * enfileirado e na rotina diária (/api/cron/ia-tick). A Promise só resolve depois
  * dos envios, para poder ser aguardada em função serverless.
  */
-function processarFilaEmails() {
+function processarFilaEmails(limite = 10) {
   if (!processandoFila) {
-    processandoFila = reenviarPendentes()
+    processandoFila = reenviarPendentes(limite)
       .catch(err => console.error('Erro ao processar a fila de e-mails:', err.message || err))
       .finally(() => { processandoFila = null; });
   }
   return processandoFila;
 }
 
-async function reenviarPendentes() {
+async function reenviarPendentes(limite) {
   const transporter = getSmtpTransporter();
   if (!transporter) return;
 
   const corte = new Date(Date.now() - ESPERA_ENVIO_DIRETO_MS).toISOString();
   const rows = await dbAllAsync(
     `SELECT * FROM email_queue WHERE status = 'pending' AND attempts < max_attempts
-       AND (last_error IS NOT NULL OR created_at < ?) ORDER BY created_at ASC LIMIT 10`,
-    [corte]
+       AND (last_error IS NOT NULL OR created_at < ?) ORDER BY created_at ASC LIMIT ?`,
+    [corte, limite]
   );
 
   await Promise.all(rows.filter(item => !enviandoAgora.has(item.id)).map(async item => {
@@ -449,7 +449,8 @@ function enviarEmailGenerico(targetEmails, subject, bodyText, bodyHtml, attachme
   }).finally(() => enviandoAgora.delete(queueId));
 
   // Cada e-mail novo aproveita para reenviar os que falharam antes.
-  const retentativa = processarFilaEmails();
+  // Poucos por vez: quem envia (ex.: POST /registros) espera por isto.
+  const retentativa = processarFilaEmails(2);
   return Promise.all([envio, retentativa]).then(([resultado]) => resultado);
 }
 

@@ -277,6 +277,20 @@ router.post('/nfs/:numero/concluir', (req, res) => {
 });
 
 /**
+ * A mesma nota pode repetir um código em várias linhas: o item vem com `idx`
+ * (posição em `products`) e `code`. Se a posição não bater com o código, vale a
+ * n-ésima ocorrência dele (n = posição do item entre os do mesmo código no
+ * pacote). Sem `idx`, vale a primeira linha com o código.
+ */
+function acharProduto(produtos, item, itens) {
+  const mesmoCodigo = p => p && String(p.code) === String(item.code);
+  if (!Number.isInteger(item.idx)) return produtos.find(mesmoCodigo);
+  if (mesmoCodigo(produtos[item.idx])) return produtos[item.idx];
+  const n = itens.filter(i => i && String(i.code) === String(item.code)).indexOf(item);
+  return produtos.filter(mesmoCodigo)[n];
+}
+
+/**
  * POST /api/nfs/:numero/conferencia — a conferência inteira num pacote só:
  * uma leitura e uma gravação (contagens, crédito de estoque e conclusão).
  * Reenviar o mesmo pacote (fila offline) não muda datas já gravadas.
@@ -320,7 +334,7 @@ router.post('/nfs/:numero/conferencia', (req, res) => {
 
     for (const item of itens) {
       if (!item) continue;
-      const produto = produtos.find(p => String(p.code) === String(item.code));
+      const produto = acharProduto(produtos, item, itens);
       if (!produto) continue;
 
       if (item.countedQty !== undefined) {

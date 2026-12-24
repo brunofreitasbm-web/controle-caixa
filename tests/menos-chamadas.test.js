@@ -80,6 +80,28 @@ test('POST /nfs/:numero/conferencia grava o pacote e o reenvio não muda nada', 
   assert.ok(r3.body.info.entradaOkEm);
 });
 
+test('conferencia com código repetido grava cada linha pelo idx', async () => {
+  const rep = `${numero}-rep`;
+  await enviar('POST', '', {
+    numero: rep, info: { targetStore: '9175' },
+    products: [{ code: 'A', nfQty: 1, countedQty: '' }, { code: 'B', nfQty: 1, countedQty: '' }, { code: 'A', nfQty: 4, countedQty: '' }]
+  });
+  const contadas = async () => (await linha(rep)).products.map(p => p.countedQty);
+  const conferir = (itens) => enviar('POST', `/${rep}/conferencia`, { loja: '9175', usuario: 'Teste', itens });
+
+  const r = await conferir([{ idx: 0, code: 'A', countedQty: 1 }, { idx: 2, code: 'A', countedQty: 4 }]);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await contadas(), ['1', '', '4']);
+
+  // Posição que não bate com o código: vale a n-ésima ocorrência dele.
+  await conferir([{ idx: 7, code: 'A', countedQty: 5 }, { idx: 8, code: 'A', countedQty: 6 }]);
+  assert.deepEqual(await contadas(), ['5', '', '6']);
+
+  // Sem idx, segue valendo a primeira linha do código.
+  await conferir([{ code: 'A', countedQty: 9 }]);
+  assert.deepEqual(await contadas(), ['9', '', '6']);
+});
+
 test('conferencia responde 404 para nota inexistente ou de outra operação', async () => {
   const pacote = { loja: '4304', usuario: 'Teste', itens: [] };
   assert.equal((await enviar('POST', `/${numero}/conferencia`, pacote)).status, 404);
@@ -143,7 +165,7 @@ test('fotos com mais de 60 dias são apagadas; o registro fica', async () => {
   }
 });
 
-test('e-mail novo reenvia os que falharam, sem enviar o mesmo duas vezes', async () => {
+test('e-mail novo reenvia no máximo 2 falhos, sem enviar o mesmo duas vezes', async () => {
   const nodemailer = require('nodemailer');
   const criarOriginal = nodemailer.createTransport;
   const enviados = [];
@@ -162,11 +184,17 @@ test('e-mail novo reenvia os que falharam, sem enviar o mesmo duas vezes', async
     await dbRunAsync(
       `INSERT INTO email_queue (id, target_emails, subject, status, attempts, max_attempts, created_at, last_error)
        VALUES ('eq_falhou', 'b@test', 'Antigo', 'pending', 1, 5, ?, 'timeout')`, [new Date().toISOString()]);
+    for (const n of [2, 3]) {
+      await dbRunAsync(
+        `INSERT INTO email_queue (id, target_emails, subject, status, attempts, max_attempts, created_at, last_error)
+         VALUES (?, 'b@test', ?, 'pending', 1, 5, ?, 'timeout')`, [`eq_falhou${n}`, `Antigo${n}`, new Date(Date.now() + n * 1000).toISOString()]);
+    }
 
     await enviarEmailGenerico(['b@test'], 'Novo', 'texto');
-    await processarFilaEmails();
+    assert.deepEqual([...enviados].sort(), ['Antigo', 'Antigo2', 'Novo']);
 
-    assert.deepEqual(enviados.sort(), ['Antigo', 'Novo']);
+    await processarFilaEmails();
+    assert.deepEqual(enviados.sort(), ['Antigo', 'Antigo2', 'Antigo3', 'Novo']);
     const pendentes = await dbGetAsync("SELECT COUNT(*) AS n FROM email_queue WHERE status <> 'sent'");
     assert.equal(Number(pendentes.n), 0);
   } finally {

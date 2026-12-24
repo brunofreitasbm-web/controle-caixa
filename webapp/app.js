@@ -897,32 +897,16 @@ function mesclarNfs(locais, doServidor, pendentesNoInicio) {
       return;
     }
 
-    const contagemLocal = {};
-    const creditoLocal = {};
-    nfLocal.products.forEach(p => {
-      if (p && p.code !== undefined && p.countedQty !== '' && p.countedQty !== undefined && p.countedQty !== null) {
-        contagemLocal[p.code] = p.countedQty;
-      }
-      // Guarda o crédito de estoque já aplicado localmente (ver autoCreditNfProductToInventory)
-      // para não se perder se o PUT que devia ter sincronizado isso com o servidor falhou —
-      // sem isso, o próximo cálculo trataria a linha como "nunca creditada" e creditaria de novo.
-      if (p && p.code !== undefined && p.stockCreditApplied) {
-        creditoLocal[p.code] = {
-          stockCreditedUnits: p.stockCreditedUnits,
-          stockCreditApplied: p.stockCreditApplied,
-          stockCreditedAt: p.stockCreditedAt
-        };
-      }
-    });
-
-    (nfServidor.products || []).forEach(p => {
+    const locais = linhasPorChave(nfLocal.products);
+    const chaves = chavesDasLinhas(nfServidor.products || []);
+    (nfServidor.products || []).forEach((p, idx) => {
+      const local = locais.get(chaves[idx]);
+      if (!local) return;
       const semValorNoServidor = p.countedQty === '' || p.countedQty === undefined || p.countedQty === null;
-      if (semValorNoServidor && contagemLocal[p.code] !== undefined) {
-        p.countedQty = contagemLocal[p.code];
-      }
-      if (!p.stockCreditApplied && creditoLocal[p.code] !== undefined) {
-        Object.assign(p, creditoLocal[p.code]);
-      }
+      const temValorLocal = local.countedQty !== '' && local.countedQty !== undefined && local.countedQty !== null;
+      if (semValorNoServidor && temValorLocal) p.countedQty = local.countedQty;
+      // Guarda o crédito de estoque já aplicado neste aparelho, para não creditar de novo.
+      if (!p.stockCreditApplied && local.stockCreditApplied) copiarCredito(local, p);
     });
 
     resultado[chave] = nfServidor;
@@ -931,20 +915,37 @@ function mesclarNfs(locais, doServidor, pendentesNoInicio) {
   return resultado;
 }
 
-function mesclarNfPendente(nfLocal, nfServidor) {
-  const locais = new Map();
-  nfLocal.products.forEach(p => {
-    if (p && !locais.has(String(p.code))) locais.set(String(p.code), p);
+// A mesma nota repete o código de um produto em várias linhas: cada linha é
+// identificada pelo código mais a ocorrência dele ("123#0", "123#1"…).
+function chavesDasLinhas(products) {
+  const vistos = new Map();
+  return products.map(p => {
+    const code = String(p && p.code);
+    const n = vistos.get(code) || 0;
+    vistos.set(code, n + 1);
+    return `${code}#${n}`;
   });
-  const products = (nfServidor.products || []).map(p => {
-    const local = locais.get(String(p.code));
+}
+
+function linhasPorChave(products) {
+  const chaves = chavesDasLinhas(products);
+  return new Map(products.map((p, i) => [chaves[i], p]));
+}
+
+function copiarCredito(de, para) {
+  ["stockCreditedUnits", "stockCreditApplied", "stockCreditedAt"].forEach(campo => {
+    if (de[campo] !== undefined) para[campo] = de[campo];
+  });
+}
+
+function mesclarNfPendente(nfLocal, nfServidor) {
+  const locais = linhasPorChave(nfLocal.products);
+  const chaves = chavesDasLinhas(nfServidor.products || []);
+  const products = (nfServidor.products || []).map((p, idx) => {
+    const local = locais.get(chaves[idx]);
     if (!local) return p;
     const junto = { ...p, countedQty: local.countedQty };
-    if (local.stockCreditApplied) {
-      junto.stockCreditApplied = true;
-      junto.stockCreditedUnits = local.stockCreditedUnits;
-      junto.stockCreditedAt = local.stockCreditedAt;
-    }
+    if (local.stockCreditApplied) copiarCredito(local, junto);
     return junto;
   });
   const info = {
@@ -953,6 +954,21 @@ function mesclarNfPendente(nfLocal, nfServidor) {
     ultimaContagemEm: nfLocal.info.ultimaContagemEm
   };
   return { ...nfLocal, info, products };
+}
+
+// Para o "Limpar dados": o que se perderia por ainda não ter ido ao servidor.
+function avisoDeNaoEnviados() {
+  carregarNfsLocais();
+  const fila = getSyncQueue();
+  const notas = new Set([...nfsPendentes(), ...fila.filter(i => i.type === "NF_CONFERENCIA" || i.type === "NF_ITEM").map(i => i.nfKey || i.nfNum)]).size;
+  const produtos = Object.values(dbBridge.lerPendentes()).reduce((n, itens) => n + Object.keys(itens).length, 0) +
+    fila.filter(i => i.type === "INVENTARIO").length;
+  const outros = fila.filter(i => !["NF_CONFERENCIA", "NF_ITEM", "INVENTARIO"].includes(i.type)).length;
+  const partes = [];
+  if (notas) partes.push(`${notas} conferência(s) de NF-e`);
+  if (produtos) partes.push(`contagem de estoque de ${produtos} produto(s)`);
+  if (outros) partes.push(`${outros} outro(s) lançamento(s)`);
+  return partes.length ? ` ATENÇÃO: ainda não foram enviados e serão perdidos: ${partes.join(", ")}.` : "";
 }
 
 // Chaves ("numero_loja") das notas com conferência ainda não enviada.
@@ -1170,7 +1186,7 @@ async function autorizarSolicitacaoRetiradaAPI(id, pin) {
     body: JSON.stringify({ actorUsuario: currentUser.nome, pin })
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Falha ao autorizar retirada.");
+  if (!res.ok) throw Object.assign(new Error(data.error || "Falha ao autorizar retirada."), { status: res.status });
   return data;
 }
 
@@ -1181,7 +1197,7 @@ async function recusarSolicitacaoRetiradaAPI(id, motivo) {
     body: JSON.stringify({ actorUsuario: currentUser.nome, motivo })
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Falha ao recusar retirada.");
+  if (!res.ok) throw Object.assign(new Error(data.error || "Falha ao recusar retirada."), { status: res.status });
   return data;
 }
 
@@ -3429,8 +3445,9 @@ document.getElementById("modal-confirmar").addEventListener("click", async () =>
 
     setLoading("modal-confirmar", true);
     try {
+      const idSolicitacao = uid();
       await criarSolicitacaoRetiradaAPI({
-        id: uid(),
+        id: idSolicitacao,
         tipo: "cshow",
         registroIds: targets,
         loja,
@@ -3439,6 +3456,7 @@ document.getElementById("modal-confirmar").addEventListener("click", async () =>
         dataRetirada,
         actorUsuario: currentUser.nome
       });
+      acompanharSolicitacao(idSolicitacao);
       modalRetirada.classList.add("hidden");
       retiradaAlvoId = null;
       showToast("Solicitação enviada! Bruno ou Isabella vão autorizar no aparelho deles.", "sucesso");
@@ -3557,7 +3575,13 @@ document.getElementById("autorizar-retirada-confirmar").addEventListener("click"
     modalAutorizarRetirada.classList.add("hidden");
     showToast("Retirada autorizada com sucesso!", "sucesso");
     mostrarProximaSolicitacaoRetirada();
+    atualizarRegistrosNaTela();
   } catch (e) {
+    if (e.status === 409) { // já respondida por outra pessoa
+      removerSolicitacaoDaFila(id, e.message);
+      atualizarRegistrosNaTela();
+      return;
+    }
     autorizarRetiradaErro.textContent = e.message || "PIN inválido.";
     autorizarRetiradaErro.classList.remove("hidden");
   } finally {
@@ -3578,7 +3602,13 @@ document.getElementById("autorizar-retirada-recusar").addEventListener("click", 
     modalAutorizarRetirada.classList.add("hidden");
     showToast("Solicitação de retirada recusada.", "info");
     mostrarProximaSolicitacaoRetirada();
+    atualizarRegistrosNaTela();
   } catch (e) {
+    if (e.status === 409) {
+      removerSolicitacaoDaFila(id, e.message);
+      atualizarRegistrosNaTela();
+      return;
+    }
     showModal(e.message || "Erro ao recusar retirada.", { icon: "⚠️", title: "Falha ao recusar" });
   } finally {
     setLoading("autorizar-retirada-recusar", false);
@@ -4150,6 +4180,8 @@ async function enviarFilaSync({ silencioso = false } = {}) {
 
   console.log(`Sincronizando ${queue.length} operação(ões) pendentes...`);
   const tentados = new Set();
+  const lojasLidas = new Set(); // estoque já relido nesta passada
+  let creditou = false;
   let enviados = 0;
   let falhas = 0;
 
@@ -4197,10 +4229,15 @@ async function enviarFilaSync({ silencioso = false } = {}) {
             body: JSON.stringify(item.data)
           });
         } else if (item.type === "NF_CONFERENCIA") {
+          if (dbBridge.emTreinamento()) continue; // fica na fila para um usuário real
+          const corpo = await prepararConferencia(item, lojasLidas);
+          if (corpo === "substituida") continue;
+          if (!corpo) { falhas++; continue; }
+          creditou = true;
           res = await fetch(`${API_BASE}/nfs/${encodeURIComponent(item.nfKey.split("_")[0])}/conferencia`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(item.data)
+            body: JSON.stringify(corpo)
           });
           if (res.status === 404) {
             // Reenviar não resolve; a contagem continua guardada no aparelho.
@@ -4227,6 +4264,7 @@ async function enviarFilaSync({ silencioso = false } = {}) {
     }
   } while (_filaDeNovo);
 
+  if (creditou) await dbBridge.enviarPendentes(); // um pacote de estoque por operação
   if (falhas > 0) agendarReenvio();
   if (silencioso) return;
   if (falhas === 0 && enviados > 0) {
@@ -4908,6 +4946,15 @@ function resolverCodigoBipado(produtosList, cleanCode) {
   }
 
   return { produto: null, metodo: 'não encontrado' };
+}
+
+// Produto repetido na nota: o bipe vai para a primeira linha que ainda falta.
+function resolverLinhaBipada(produtos, cleanCode) {
+  const { produto, metodo } = resolverCodigoBipado(produtos, cleanCode);
+  if (!produto) return { produto: null, metodo };
+  const pendente = produtos.find(x => x && String(x.code) === String(produto.code) &&
+    (Number(x.countedQty) || 0) < (x.nfQty || 0));
+  return { produto: pendente || produto, metodo };
 }
 
 function inicializarImportedNfs() {
@@ -5648,16 +5695,24 @@ function loadInventoryForCurrentStore() {
 
       if (isOk || isConcluded) {
         if (nf.products) {
-          nf.products.forEach(p => {
-            const countedBoxes = p.countedQty !== '' ? Number(p.countedQty) : 0;
-            if (countedBoxes <= 0) return;
+          // O código pode se repetir em várias linhas: a entrada é a soma delas.
+          const porCodigo = new Map();
+          nf.products.forEach(linha => {
+            const caixas = Number(linha.countedQty) || 0;
+            if (caixas <= 0) return;
 
             // Recalcula o multiplicador a partir da descrição (sufixo "...100UN" etc.), com
             // fallback pro boxMultiplier salvo na importação da NF-e — mesma regra usada em
             // autoCreditNfProductToInventory, pra "QTD Inventariada" nunca ficar presa em
             // caixas x1 quando a descrição não bateu no momento da importação original.
-            const multiplier = detectBoxMultiplier(null, p.description || '') || p.boxMultiplier || 1;
-            const totalUnits = Math.round(countedBoxes * multiplier);
+            const multiplier = detectBoxMultiplier(null, linha.description || '') || linha.boxMultiplier || 1;
+            const soma = porCodigo.get(String(linha.code)) || { p: linha, unidades: 0, caixas: 0, creditado: false };
+            soma.unidades += Math.round(caixas * multiplier);
+            soma.caixas += caixas;
+            soma.creditado = soma.creditado || !!linha.stockCreditApplied;
+            porCodigo.set(String(linha.code), soma);
+          });
+          porCodigo.forEach(({ p, unidades: totalUnits, caixas: countedBoxes, creditado }) => {
             const key = `cacaushow_db_inventory_${currentStore}_${p.code}`;
             const localData = localStorage.getItem(key);
             let invProd = null;
@@ -5666,7 +5721,7 @@ function loadInventoryForCurrentStore() {
             }
 
             // Já creditado e sem linha = baixa dada (ou ainda não veio do servidor): não recriar.
-            if (!invProd && p.stockCreditApplied) return;
+            if (!invProd && creditado) return;
 
             if (!invProd) {
               invProd = {
@@ -5779,7 +5834,7 @@ function flashScanner(containerId) {
 // fazem a função virar no-op em vez de lançar erro.
 // `code`/`nfNum` alimentam o stepper +/- e o input de quantidade do cartão —
 // sem eles não dá pra saber qual produto (e, no caso de NF-e, qual nota)
-// ajustar quando o usuário mexe no stepper.
+// ajustar quando o usuário mexe no stepper. Na NF-e, `code` é o índice da linha.
 function renderBipeFeedback(prefixo, { nome, ean, qtd, code, nfNum }) {
   const card = document.getElementById(prefixo + "-bipe-card");
   if (!card) return;
@@ -5827,12 +5882,12 @@ function renderBipeFeedback(prefixo, { nome, ean, qtd, code, nfNum }) {
 // saveInventoryItem no Inventário, saveNfQuantity na NF-e), pra não duplicar
 // a lógica de save/notificação/debounce que cada um carrega consigo.
 function ajustarQtdBipe(prefixo, code, novoValor, nfNum) {
-  if (!code) return;
+  if (code === undefined || code === null || code === "") return;
   const valorStr = novoValor.toString();
 
   if (prefixo === "nf") {
     saveNfQuantity(code, valorStr, nfNum);
-    if (nfBipesRecentes[0] && nfBipesRecentes[0].code === code) nfBipesRecentes[0].qtd = valorStr;
+    if (nfBipesRecentes[0] && nfBipesRecentes[0].idx === code && nfBipesRecentes[0].nfNum === nfNum) nfBipesRecentes[0].qtd = valorStr;
   } else {
     const p = products.find(prod => prod.code === code);
     if (!p) return;
@@ -5864,12 +5919,12 @@ function atualizarListaBipeRecentes(prefixo) {
 
 function desfazerUltimoBipeNf() {
   if (!ultimoBipeNf) return;
-  const { code, nfNum } = ultimoBipeNf;
+  const { idx, nfNum } = ultimoBipeNf;
   const nf = importedNfs[nfNum];
-  const p = nf && nf.products.find(prod => prod.code === code);
+  const p = nf && nf.products[idx];
   if (!p) return;
   const atual = p.countedQty === "" ? 0 : Number(p.countedQty);
-  saveNfQuantity(code, Math.max(0, atual - 1).toString(), nfNum);
+  saveNfQuantity(idx, Math.max(0, atual - 1).toString(), nfNum);
   nfBipesRecentes.shift();
   ultimoBipeNf = null;
   document.getElementById("nf-bipe-card")?.classList.add("hidden");
@@ -7367,7 +7422,7 @@ function onNfScanSuccess(decodedText) {
     for (const numNF of activeNfNumbers) {
       const currentNf = importedNfs[numNF];
       if (currentNf && Array.isArray(currentNf.products)) {
-        const resultado = resolverCodigoBipado(currentNf.products, cleanCode);
+        const resultado = resolverLinhaBipada(currentNf.products, cleanCode);
         const tempP = resultado.produto;
         if (tempP) {
           // Priorizar item pendente
@@ -7390,7 +7445,7 @@ function onNfScanSuccess(decodedText) {
         if (!activeNfNumbers.includes(numNF)) {
           const currentNf = importedNfs[numNF];
           if (currentNf && Array.isArray(currentNf.products)) {
-            const { produto, metodo } = resolverCodigoBipado(currentNf.products, cleanCode);
+            const { produto, metodo } = resolverLinhaBipada(currentNf.products, cleanCode);
             if (produto) {
               p = produto;
               matchedNfNumber = numNF;
@@ -7411,22 +7466,23 @@ function onNfScanSuccess(decodedText) {
       playBeep('success');
       const currentQty = (p.countedQty === '' || p.countedQty === undefined || p.countedQty === null) ? 0 : Number(p.countedQty);
       const newQty = currentQty + 1;
-      saveNfQuantity(p.code, newQty.toString(), matchedNfNumber);
+      const linha = importedNfs[matchedNfNumber].products.indexOf(p);
+      saveNfQuantity(linha, newQty.toString(), matchedNfNumber);
 
       flashScanner("nf-scanner-container");
-      ultimoBipeNf = { code: p.code, nfNum: matchedNfNumber };
+      ultimoBipeNf = { idx: linha, nfNum: matchedNfNumber };
       const nomeProduto = p.description || 'Produto';
       
-      nfBipesRecentes.unshift({ nome: nomeProduto, qtd: newQty, code: p.code });
+      nfBipesRecentes.unshift({ nome: nomeProduto, qtd: newQty, idx: linha, nfNum: matchedNfNumber });
       nfBipesRecentes = nfBipesRecentes.slice(0, BIPE_RECENTES_MAX);
-      renderBipeFeedback("nf", { nome: nomeProduto, ean: p.barras || '', qtd: newQty, code: p.code, nfNum: matchedNfNumber });
+      renderBipeFeedback("nf", { nome: nomeProduto, ean: p.barras || '', qtd: newQty, code: linha, nfNum: matchedNfNumber });
 
       // Rolar suavemente até o produto bipado e piscar em destaque visual (Desktop, Kiosk e Mobile)
       setTimeout(() => {
         try {
           const targets = [
-            document.getElementById(`nf-card-${p.code}`),
-            document.getElementById(`nf-row-${p.code}`) || document.querySelector(`tr[data-code="${p.code}"]`)
+            document.getElementById(`nf-card-${matchedNfNumber}-${linha}`),
+            document.getElementById(`nf-row-${matchedNfNumber}-${linha}`)
           ].filter(Boolean);
 
           targets.forEach(el => {
@@ -7437,8 +7493,7 @@ function onNfScanSuccess(decodedText) {
             setTimeout(() => el.classList.remove('row-bipado-active'), 1500);
           });
 
-          const rowInput = document.querySelector(`input.nf-qty-input[data-code="${p.code}"][data-nf="${matchedNfNumber}"]`)
-                           || document.querySelector(`input.nf-qty-input[data-code="${p.code}"]`);
+          const rowInput = document.querySelector(`input.nf-qty-input[data-idx="${linha}"][data-nf="${matchedNfNumber}"]`);
           if (rowInput && document.documentElement.dataset.density !== "compact") {
             rowInput.focus();
             rowInput.select();
@@ -7601,14 +7656,14 @@ function verificarPopupConclusaoNf(currentNf, numNF) {
   // Manual conclude is now enforced, no automatic modal popup on every save
 }
 
-function saveNfQuantity(code, value, targetNfNumber = null) {
+// `idx` é a posição da linha em products (o código pode se repetir na nota).
+function saveNfQuantity(idx, value, targetNfNumber = null) {
   const nfNum = targetNfNumber || (activeNfNumbers.length > 0 ? activeNfNumbers[0] : null);
   if (!nfNum || !importedNfs[nfNum]) return;
   const currentNf = importedNfs[nfNum];
-  const p = currentNf.products.find(prod => prod.code === code);
+  const p = currentNf.products[idx];
   if (p) {
     p.countedQty = value;
-    localStorage.setItem(`nfcnt_${currentStore}_${nfNum}_${code}`, value);
     
     // Quantity changed, update stats and table (DO NOT credit inventory until concluded)
     updateNfStats();
@@ -7630,16 +7685,14 @@ function saveNfQuantity(code, value, targetNfNumber = null) {
   }
 }
 
-// Coloca a conferência inteira na fila (uma entrada por nota, substituindo a anterior).
+// Coloca a conferência na fila (uma entrada por nota, substituindo a anterior).
+// Guarda só a contagem: o estoque é creditado na hora do envio.
+function itensDaNota(nf) {
+  return (nf.products || []).map((p, idx) => ({ idx, code: p.code, countedQty: p.countedQty }));
+}
+
 function enfileirarConferencia(nfKey) {
   const nf = importedNfs[nfKey];
-  const itens = (nf.products || []).map(p => {
-    const item = { code: p.code, countedQty: p.countedQty };
-    ["stockCreditedUnits", "stockCreditApplied", "stockCreditedAt"].forEach(campo => {
-      if (p[campo] !== undefined) item[campo] = p[campo];
-    });
-    return item;
-  });
   localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(
     getSyncQueue().filter(i => !(i.type === "NF_CONFERENCIA" && i.nfKey === nfKey))));
   addToSyncQueue({
@@ -7649,14 +7702,43 @@ function enfileirarConferencia(nfKey) {
     data: {
       loja: (nf.info && nf.info.targetStore) || currentStore,
       usuario: currentUser ? currentUser.nome : "",
-      itens
+      itens: itensDaNota(nf)
     }
   }, { verificar: false });
 }
 
+/**
+ * Antes de enviar: relê o estoque e credita a diferença sobre o valor atual.
+ * O crédito e as marcas por linha são gravados juntos, sem espera no meio,
+ * então um reenvio (ou recarga) encontra diferença zero.
+ * Devolve o corpo do envio, null se a leitura falhou, ou "substituida".
+ */
+async function prepararConferencia(item, lojasLidas) {
+  const loja = item.data.loja;
+  if (!lojasLidas.has(loja)) {
+    if (!(await dbBridge.carregarDoServidor(loja, { timeoutMs: 8000 }))) return null;
+    lojasLidas.add(loja);
+  }
+  if (!getSyncQueue().some(i => idNaFila(i) === idNaFila(item))) return "substituida";
+
+  carregarNfsLocais();
+  const nf = importedNfs[item.nfKey];
+  let itens = item.data.itens;
+  if (nf) {
+    creditarEstoqueDaNota(nf, itens);
+    salvarNfsLocais();
+    itens = itens.map(i => {
+      const junto = { ...i };
+      if (nf.products[i.idx]) copiarCredito(nf.products[i.idx], junto);
+      return junto;
+    });
+  }
+  return { ...item.data, itens };
+}
+
 let _concluindoConferencia = false;
 
-async function concluirConferenciaAtiva() {
+function concluirConferenciaAtiva() {
   if (_concluindoConferencia) return;
   if (activeNfNumbers.length === 0) {
     showToast("Nenhuma conferência ativa.", "erro");
@@ -7679,30 +7761,18 @@ async function concluirConferenciaAtiva() {
   if (!confirm(msgConfirm)) return;
 
   const chaves = [...activeNfNumbers];
-  const treinamento = !!(currentUser && currentUser.nome && currentUser.nome.includes("Treinamento"));
+  const treinamento = dbBridge.emTreinamento();
   _concluindoConferencia = true;
   try {
-    // O crédito soma sobre o estoque atual: relê antes, senão um valor velho
-    // deste aparelho apagaria a contagem feita em outro.
-    if (!treinamento) {
-      const lojas = new Set(chaves.filter(k => importedNfs[k]).map(k => importedNfs[k].info.targetStore || currentStore));
-      await Promise.all([...lojas].map(loja => dbBridge.carregarDoServidor(loja, { timeoutMs: 6000 })));
-    }
-
     chaves.forEach(numNF => {
       const currentNf = importedNfs[numNF];
       if (!currentNf) return;
 
       currentNf.info.concluidaEm = new Date().toISOString();
 
-      // Credita no estoque os produtos conferidos
-      if (currentNf.products) {
-        currentNf.products.forEach(p => {
-          autoCreditNfProductToInventory(currentNf.info, p);
-        });
-      }
-
-      if (!treinamento) {
+      if (treinamento) {
+        creditarEstoqueDaNota(currentNf, itensDaNota(currentNf)); // só no aparelho
+      } else {
         currentNf._pendente = true;
         currentNf._rev = currentNf._rev || uid();
         enfileirarConferencia(numNF);
@@ -7719,11 +7789,10 @@ async function concluirConferenciaAtiva() {
     _concluindoConferencia = false;
   }
 
-  // Um pacote de estoque por operação e um envio por nota; sem conexão, ficam na fila.
-  dbBridge.enviarPendentes();
+  // Sem conexão, fica na fila: nada é creditado até o envio.
   processarFilaSync({ silencioso: true }).then(() => {
     if (getSyncQueue().some(i => i.type === "NF_CONFERENCIA" && chaves.includes(i.nfKey))) {
-      showToast("Conferência salva no aparelho. Será enviada quando a conexão voltar.", "info");
+      showToast("Conferência salva no aparelho. O estoque entra quando ela for enviada.", "info");
       if (API_ONLINE) checkApiConnection();
     }
   });
@@ -7731,16 +7800,26 @@ async function concluirConferenciaAtiva() {
   abrirPopupConclusaoNfeMulti(chaves);
 }
 
-function autoCreditNfProductToInventory(nfInfo, p) {
-  const targetStore = nfInfo.targetStore || currentStore;
-  const countedBoxes = p.countedQty !== '' ? Number(p.countedQty) : 0;
-  if (countedBoxes <= 0) return;
+function creditarEstoqueDaNota(nf, itens) {
+  const linhas = itens
+    .map(i => ({ p: nf.products[i.idx], caixas: Number(i.countedQty) || 0, code: String(i.code) }))
+    .filter(l => l.p && String(l.p.code) === l.code);
+  const totais = new Map(); // soma das linhas do mesmo produto
+  linhas.forEach(l => {
+    l.unidades = Math.round(l.caixas * (detectBoxMultiplier(null, l.p.description || '') || 1));
+    const t = totais.get(l.code) || { unidades: 0, caixas: 0 };
+    t.unidades += l.unidades;
+    t.caixas += l.caixas;
+    totais.set(l.code, t);
+  });
+  linhas.forEach(l => autoCreditNfProductToInventory(nf.info, l, totais.get(l.code)));
+}
 
-  // Recalcula o multiplicador a partir da descrição na hora do crédito, em vez de
-  // confiar no p.boxMultiplier salvo na importação — cobre NFs importadas por Excel
-  // (nunca setam boxMultiplier) e garante que a regra de sufixo mais recente sempre vale.
-  const multiplier = detectBoxMultiplier(null, p.description || '') || 1;
-  const totalUnits = Math.round(countedBoxes * multiplier);
+// Credita uma linha da nota (o multiplicador vem da descrição na hora do crédito,
+// o que cobre NFs importadas por Excel).
+function autoCreditNfProductToInventory(nfInfo, { p, caixas, unidades: totalUnits }, totalDoProduto) {
+  const targetStore = nfInfo.targetStore || currentStore;
+  if (caixas <= 0) return;
 
   // Buscar item existente diretamente do localStorage da loja de destino
   const key = `cacaushow_db_inventory_${targetStore}_${p.code}`;
@@ -7759,17 +7838,12 @@ function autoCreditNfProductToInventory(nfInfo, p) {
       description: p.description,
       validade: p.validade,
       daysRemaining: p.daysRemaining,
-      countedQty: '',
-      dataEntrada: nfInfo.emissao,
-      qtdEntradaUnidades: totalUnits,
-      qtdEntradaCaixas: countedBoxes
+      countedQty: ''
     };
-  } else {
-    invProd.dataEntrada = nfInfo.emissao;
-    invProd.qtdEntradaUnidades = totalUnits;
-    invProd.qtdEntradaCaixas = countedBoxes;
   }
-
+  invProd.dataEntrada = nfInfo.emissao;
+  invProd.qtdEntradaUnidades = totalDoProduto.unidades;
+  invProd.qtdEntradaCaixas = totalDoProduto.caixas;
   // Credita em QTD Inventariada (countedQty) só a DIFERENÇA entre o total de unidades
   // desta conferência e o que já foi creditado antes para esta mesma linha de NF — assim
   // concluir de novo (ex: depois de editar a contagem) nunca soma o total inteiro outra vez.
@@ -7819,7 +7893,7 @@ function autoCreditNfProductToInventory(nfInfo, p) {
         qtdEntradaCaixas: invProd.qtdEntradaCaixas || 0
       });
     }
-    renderTable();
+    quandoLivre("inventario", () => renderTable());
   }
 }
 
@@ -7850,7 +7924,7 @@ function renderNfTable() {
     const currentNf = importedNfs[numNF];
     if (!currentNf || !currentNf.products) return;
 
-    currentNf.products.forEach(p => {
+    currentNf.products.forEach((p, idx) => {
       const counted = (p.countedQty === '' || p.countedQty === undefined || p.countedQty === null) ? null : Number(p.countedQty);
       
       let statusText = 'Pendente';
@@ -7895,7 +7969,7 @@ function renderNfTable() {
 
       // 1. Renderizar Linha na Tabela (Desktop/Kiosk/Tablet)
       const tr = document.createElement('tr');
-      tr.id = `nf-row-${p.code}`;
+      tr.id = `nf-row-${numNF}-${idx}`;
       tr.dataset.code = p.code;
       tr.dataset.nf = numNF;
       tr.className = `hover:bg-surface-hover transition-all border-b border-subtle ${rowBgClass}`;
@@ -7914,9 +7988,9 @@ function renderNfTable() {
         <td class="py-3 px-4 text-center font-extrabold text-xs text-ink-strong">${p.nfQty}</td>
         <td class="py-3 px-4 text-center">
           <div class="inline-flex items-center justify-center gap-1">
-            <button type="button" class="btn-nf-dec w-7 h-7 bg-surface-2 hover:bg-surface-hover active:scale-95 text-ink font-bold rounded-lg border border-subtle flex items-center justify-center transition" data-code="${p.code}" data-nf="${numNF}">-</button>
-            <input type="number" value="${countedDisplay}" placeholder="0" data-code="${p.code}" data-nf="${numNF}" class="nf-qty-input w-14 text-center bg-surface-1 border border-subtle text-ink rounded-lg py-1 font-bold text-xs focus:border-accent focus:outline-none" />
-            <button type="button" class="btn-nf-inc w-7 h-7 bg-surface-2 hover:bg-surface-hover active:scale-95 text-ink font-bold rounded-lg border border-subtle flex items-center justify-center transition" data-code="${p.code}" data-nf="${numNF}">+</button>
+            <button type="button" class="btn-nf-dec w-7 h-7 bg-surface-2 hover:bg-surface-hover active:scale-95 text-ink font-bold rounded-lg border border-subtle flex items-center justify-center transition" data-code="${p.code}" data-nf="${numNF}" data-idx="${idx}">-</button>
+            <input type="number" value="${countedDisplay}" placeholder="0" data-code="${p.code}" data-nf="${numNF}" data-idx="${idx}" class="nf-qty-input w-14 text-center bg-surface-1 border border-subtle text-ink rounded-lg py-1 font-bold text-xs focus:border-accent focus:outline-none" />
+            <button type="button" class="btn-nf-inc w-7 h-7 bg-surface-2 hover:bg-surface-hover active:scale-95 text-ink font-bold rounded-lg border border-subtle flex items-center justify-center transition" data-code="${p.code}" data-nf="${numNF}" data-idx="${idx}">+</button>
           </div>
         </td>
         <td class="py-3 px-4 text-center text-xs">
@@ -7925,23 +7999,23 @@ function renderNfTable() {
       `;
 
       const qtyInput = tr.querySelector('.nf-qty-input');
-      if (qtyInput) qtyInput.addEventListener('input', (e) => saveNfQuantity(p.code, e.target.value, numNF));
+      if (qtyInput) qtyInput.addEventListener('input', (e) => saveNfQuantity(idx, e.target.value, numNF));
       const btnInc = tr.querySelector('.btn-nf-inc');
       if (btnInc) btnInc.addEventListener('click', () => {
         const cur = (p.countedQty === '' || p.countedQty === undefined || p.countedQty === null) ? 0 : Number(p.countedQty);
-        saveNfQuantity(p.code, (cur + 1).toString(), numNF);
+        saveNfQuantity(idx, (cur + 1).toString(), numNF);
       });
       const btnDec = tr.querySelector('.btn-nf-dec');
       if (btnDec) btnDec.addEventListener('click', () => {
         const cur = (p.countedQty === '' || p.countedQty === undefined || p.countedQty === null) ? 0 : Number(p.countedQty);
-        if (cur > 0) saveNfQuantity(p.code, (cur - 1).toString(), numNF);
+        if (cur > 0) saveNfQuantity(idx, (cur - 1).toString(), numNF);
       });
       tbody.appendChild(tr);
 
       // 2. Renderizar Cartão Mobile (Smartphones)
       if (cardsContainer) {
         const card = document.createElement('div');
-        card.id = `nf-card-${p.code}`;
+        card.id = `nf-card-${numNF}-${idx}`;
         card.dataset.code = p.code;
         card.dataset.nf = numNF;
         card.className = `p-3 rounded-xl border border-subtle bg-surface-1 space-y-2.5 transition-all shadow-sm ${rowBgClass}`;
@@ -7970,16 +8044,16 @@ function renderNfTable() {
         `;
 
         const cardInput = card.querySelector('.nf-card-qty-input');
-        if (cardInput) cardInput.addEventListener('input', (e) => saveNfQuantity(p.code, e.target.value, numNF));
+        if (cardInput) cardInput.addEventListener('input', (e) => saveNfQuantity(idx, e.target.value, numNF));
         const cardBtnInc = card.querySelector('.btn-nf-card-inc');
         if (cardBtnInc) cardBtnInc.addEventListener('click', () => {
           const cur = (p.countedQty === '' || p.countedQty === undefined || p.countedQty === null) ? 0 : Number(p.countedQty);
-          saveNfQuantity(p.code, (cur + 1).toString(), numNF);
+          saveNfQuantity(idx, (cur + 1).toString(), numNF);
         });
         const cardBtnDec = card.querySelector('.btn-nf-card-dec');
         if (cardBtnDec) cardBtnDec.addEventListener('click', () => {
           const cur = (p.countedQty === '' || p.countedQty === undefined || p.countedQty === null) ? 0 : Number(p.countedQty);
-          if (cur > 0) saveNfQuantity(p.code, (cur - 1).toString(), numNF);
+          if (cur > 0) saveNfQuantity(idx, (cur - 1).toString(), numNF);
         });
 
         cardsContainer.appendChild(card);
@@ -9097,13 +9171,13 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnClear) {
     btnClear.addEventListener("click", async () => {
       const confirm1 = await showConfirm(
-        "Tem certeza que deseja limpar todos os dados locais deste dispositivo? Isso removerá PINs locais e preferências.",
+        "Tem certeza que deseja limpar todos os dados locais deste dispositivo? Isso removerá PINs locais e preferências." + avisoDeNaoEnviados(),
         { title: "Limpeza de Cache Local", icon: "⚠️", confirmBtnText: "Sim, limpar", confirmBtnClass: "btn-danger" }
       );
       if (!confirm1) return;
 
       const confirm2 = await showConfirm(
-        "Esta ação é irreversível no navegador atual. Deseja mesmo continuar?",
+        "Esta ação é irreversível no navegador atual. Deseja mesmo continuar?" + avisoDeNaoEnviados(),
         { title: "Atenção: ação crítica", icon: "🔥", confirmBtnText: "Apagar tudo", confirmBtnClass: "btn-danger" }
       );
       if (!confirm2) return;
@@ -11254,8 +11328,43 @@ async function atualizarInventario() {
   }
 }
 
+async function atualizarRegistrosNaTela() {
+  await lerFontes(["registros"], true);
+  renderizarRegistrosDaTela(currentActiveTab);
+}
+
+// Quem pede a retirada: pedidos ainda sem resposta, para avisar quando sair.
+const chaveAcompanhadas = () => `cacaushow_retiradas_aguardando_${currentUser.nome}`;
+
+function acompanharSolicitacao(id) {
+  localStorage.setItem(chaveAcompanhadas(), JSON.stringify([...carregarJSON(chaveAcompanhadas(), []), id]));
+}
+
+async function acompanharMinhasSolicitacoes() {
+  if (!currentUser || !LIDERES_QUE_PRECISAM_AUTORIZACAO.includes(currentUser.nome)) return;
+  const res = await fetch(`${API_BASE}/solicitacoes-retirada`);
+  if (!res.ok) return;
+  const lista = await res.json();
+  if (!Array.isArray(lista)) return;
+
+  const aguardando = new Set(carregarJSON(chaveAcompanhadas(), []));
+  const avisos = [];
+  lista.filter(s => s.solicitadoPor === currentUser.nome).forEach(s => {
+    if (s.status === "pendente") { aguardando.add(s.id); return; }
+    if (!aguardando.delete(s.id)) return;
+    const por = s.autorizadoPor || "o responsável";
+    const quanto = `${formatBRL(s.valorTotal || 0)} (Operação ${s.loja || "-"})`;
+    avisos.push(s.status === "aprovada"
+      ? `Sua retirada de ${quanto} foi autorizada por ${por}.`
+      : `Sua retirada de ${quanto} foi recusada por ${por}.${s.motivoRecusa ? " Motivo: " + s.motivoRecusa : ""}`);
+  });
+  localStorage.setItem(chaveAcompanhadas(), JSON.stringify([...aguardando]));
+  if (avisos.length) showModal(avisos.join("\n"), { title: "Resposta da retirada" });
+}
+
 // Pedidos de retirada: abre os novos para o owner e fecha os já respondidos.
 async function atualizarSolicitacoes() {
+  await acompanharMinhasSolicitacoes();
   if (!souOwnerAutorizador()) return;
   const res = await fetch(`${API_BASE}/solicitacoes-retirada?status=pendente`);
   if (!res.ok) return;
@@ -11299,9 +11408,9 @@ function renderizarRegistrosDaTela(tab) {
 }
 
 const FONTES_POR_TELA = {
-  registro: ["registros"],
+  registro: ["registros", "solicitacoes"],
   dashboard: ["registros", "solicitacoes"],
-  historico: ["registros"],
+  historico: ["registros", "solicitacoes"],
   mensal: ["registros"],
   "conferencia-nfe": ["nfs"],
   "inventario-estoque": ["inventario"],
@@ -11319,8 +11428,14 @@ async function atualizarAoAbrir(tab) {
   if (tab === "avisos" && lidas.includes("inventario")) renderAvisos();
 }
 
-// Botão "Atualizar", volta ao app e reconexão: relê tudo.
-async function atualizarDados({ manual = false } = {}) {
+// Botão "Atualizar", volta ao app, reconexão e toque na notificação: relê tudo.
+var _atualizando = null;
+function atualizarDados(opcoes = {}) {
+  if (!_atualizando) _atualizando = relerTudo(opcoes).finally(() => { _atualizando = null; });
+  return _atualizando;
+}
+
+async function relerTudo({ manual = false }) {
   if (!currentUser) return;
   if (!API_ONLINE) {
     if (manual && !(await checkApiConnection())) showToast("Sem conexão: não foi possível atualizar.", "warning");
@@ -11381,6 +11496,17 @@ document.addEventListener("visibilitychange", () => {
   if (Date.now() - _ultimaAtualizacaoGeral >= INTERVALO_VOLTA_MS) atualizarDados();
 });
 window.addEventListener("pagehide", () => dbBridge.enviarPendentes({ keepalive: true }));
+
+// Toque numa notificação com o app aberto (ver sw.js): abre a tela e relê na hora.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    if (!event.data || event.data.type !== "NOTIFICACAO_ABERTA" || !currentUser) return;
+    const tab = new URL(event.data.url, location.origin).searchParams.get("tab");
+    if (tab && (TABS_POR_ROLE[currentUser.role] || []).includes(tab)) ativarTab(tab);
+    atualizarDados();
+  });
+  navigator.serviceWorker.startMessages();
+}
 
 
 // ==========================================================================
