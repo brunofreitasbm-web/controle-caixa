@@ -202,3 +202,9 @@ test('e-mail novo reenvia no máximo 2 falhos, sem enviar o mesmo duas vezes', a
     await dbRunAsync("DELETE FROM email_queue");
   }
 });
+
+test('linha de solicitação de retirada vinda do Postgres (minúsculas) vira camelCase', () => {
+  const { normalizeRow } = require('../config/database');
+  const linha = normalizeRow({ registroids: '["a"]', solicitadopor: 'x', motivorecusa: 'y', respondidoem: 'z' });
+  assert.deepStrictEqual(Object.keys(linha).sort(), ['motivoRecusa', 'registroIds', 'respondidoEm', 'solicitadoPor']);
+});

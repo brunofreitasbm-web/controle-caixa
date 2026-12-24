@@ -66,7 +66,11 @@ const camelCaseMap = {
   numeronfe: 'numeroNfe',
   chaveacesso: 'chaveAcesso',
   dataemissao: 'dataEmissao',
-  conferidopor: 'conferidoPor'
+  conferidopor: 'conferidoPor',
+  registroids: 'registroIds',
+  solicitadopor: 'solicitadoPor',
+  motivorecusa: 'motivoRecusa',
+  respondidoem: 'respondidoEm'
 };
 
 function normalizeRow(row) {
