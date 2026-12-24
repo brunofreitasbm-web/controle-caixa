@@ -1736,15 +1736,8 @@ tr.selected-row {
 }
 
 /* Aviso enquanto os dados chegam para quem entra direto (sem tela de login). */
-.boot-status {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink-muted);
-  font-weight: 600;
-}
+/* Entrada direta: a moldura aparece já; o conteúdo, quando os dados chegam. */
+.app-carregando #main-content { visibility: hidden; }
 
 /* UTILITY CLASSES */
 .hidden {
@@ -3292,7 +3285,7 @@ header[class] {
    sido migrada para as classes semânticas. */
 .glass-card h1, .glass-card h2, .glass-card h3, .glass-card h4,
 .glass-card p:not([class*="text-emerald"]):not([class*="text-amber"]):not([class*="text-red"]):not([class*="text-indigo"]):not([class*="text-success"]):not([class*="text-warning"]):not([class*="text-danger"]):not([class*="text-info"]),
-.glass-card span:not([class*="text-emerald"]):not([class*="text-amber"]):not([class*="text-red"]):not([class*="text-indigo"]):not([class*="text-success"]):not([class*="text-warning"]):not([class*="text-danger"]):not([class*="text-info"]):not(.tab-icon):not(.group-icon),
+.glass-card span:not([class*="text-emerald"]):not([class*="text-amber"]):not([class*="text-red"]):not([class*="text-indigo"]):not([class*="text-success"]):not([class*="text-warning"]):not([class*="text-danger"]):not([class*="text-info"]):not(.tab-icon):not(.group-icon):not(.inv-tag):not(.sobre-cor),
 .glass-card label,
 .glass-card td,
 .glass-card li,
@@ -3354,53 +3347,6 @@ button:disabled:not(._) {
   color: var(--ink-faint);
   background-color: var(--surface-3);
   cursor: not-allowed;
-}
-
-/* Sidebar Quick Actions Grid (2x2) */
-.quick-actions-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1px;
-  background-color: var(--sidebar-border);
-  border-bottom: 1px solid var(--sidebar-border);
-  margin-bottom: 10px;
-}
-
-.quick-action-item {
-  background-color: var(--surface-1);
-  border: none;
-  color: var(--ink-muted);
-  padding: 16px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 12px;
-  font-weight: 500;
-  width: 100%;
-  text-align: center;
-  line-height: 1.25;
-}
-
-.quick-action-item i,
-.quick-action-item .ico-svg {
-  font-size: 16px;
-  color: var(--ink-muted);
-  transition: transform 0.2s ease, color 0.2s ease;
-}
-
-.quick-action-item:hover {
-  background-color: var(--sidebar-hover-bg);
-  color: var(--ink-strong);
-}
-
-.quick-action-item:hover i,
-.quick-action-item:hover .ico-svg {
-  color: var(--edge-accent);
-  transform: translateY(-2px);
 }
 
 /* Sidebar Menu Tweaks */
@@ -3779,8 +3725,7 @@ button:disabled:not(._) {
 /* Resposta ao toque por opacidade — a HIG não tem ripple. */
 .idiom-ios button:active,
 .idiom-ios .tab-btn:active,
-.idiom-ios .bottom-nav-btn:active,
-.idiom-ios .quick-action-item:active {
+.idiom-ios .bottom-nav-btn:active {
   opacity: 0.55;
   transition: opacity 0s;
 }
@@ -3912,9 +3857,7 @@ button:disabled:not(._) {
    "gruda" depois do toque e o elemento fica preso no estado ativo. */
 @media (hover: hover) and (pointer: fine) {
   .kpi-item:hover,
-  .logo-dot:hover,
-  .quick-action-item:hover i,
-  .quick-action-item:hover .ico-svg {
+  .logo-dot:hover {
     transform: translateY(-2px);
   }
 }
@@ -5104,13 +5047,6 @@ button:disabled:not(._) {
   }
 }
 
-/* Desktop: a barra lateral é persistente e já lista todos os destinos nos
-   módulos; a grade de atalhos repetia os mesmos itens (Lei de Hick). Ela
-   continua na gaveta do celular. */
-html:not(.density-compact) .quick-actions-grid {
-  display: none;
-}
-
 /* "Loja ativa" + "Mês" do inventário quebram linha em vez de cortar.
    flex-wrap vale aqui; shrink-0 do HTML impediria a quebra. */
 #monthly-inventory-alert > div:last-child {
@@ -5119,3 +5055,56 @@ html:not(.density-compact) .quick-actions-grid {
   min-width: 0;
   max-width: 100%;
 }
+
+/* ===== Validade do inventário: cores cheias no status ===== */
+.inv-critico { background: #C62828 !important; color: #fff !important; }
+.inv-alerta  { background: #FFB300 !important; color: #1F2328 !important; }
+.inv-ok      { background: #2E7D32 !important; color: #fff !important; }
+.inv-vencido { background: #3A3D42 !important; color: #fff !important; }
+.inv-semval  { background: var(--surface-3) !important; color: var(--ink) !important; }
+.inv-stat * { color: inherit !important; }
+.inv-stat > div:first-child { background: transparent !important; }
+.inv-tag { display: inline-block; margin-left: 8px; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; }
+.inv-linha td:first-child { border-left: 8px solid transparent; }
+.inv-linha, .inv-linha td { color: var(--ink) !important; }
+.inv-linha td > .inv-tag.inv-critico, .inv-linha td > .inv-tag.inv-ok, .inv-linha td > .inv-tag.inv-vencido { color: #fff !important; }
+.inv-linha-critico { background: #F6C4C4; }  .inv-linha-critico td:first-child { border-left-color: #C62828; }
+.inv-linha-alerta  { background: #FFE29A; }  .inv-linha-alerta td:first-child  { border-left-color: #FFB300; }
+.inv-linha-ok      { background: #C3E5C5; }  .inv-linha-ok td:first-child      { border-left-color: #2E7D32; }
+.inv-linha-vencido { background: #D9DADD; }  .inv-linha-vencido td:first-child { border-left-color: #3A3D42; }
+.inv-linha-semval td:first-child { border-left-color: var(--ink-muted); }
+.inv-produto-card.critico, .inv-produto-card.alerta, .inv-produto-card.ok, .inv-produto-card.vencido { border-left-width: 8px; }
+.inv-produto-card.critico { background: #F6C4C4; border-left-color: #C62828; }
+.inv-produto-card.alerta  { background: #FFE29A; border-left-color: #FFB300; }
+.inv-produto-card.ok      { background: #C3E5C5; border-left-color: #2E7D32; }
+.inv-produto-card.vencido { background: #D9DADD; border-left-color: #3A3D42; }
+.inv-produto-card.critico .inv-produto-card-status { background: #C62828; color: #fff; }
+.inv-produto-card.alerta .inv-produto-card-status  { background: #FFB300; color: #1F2328; }
+.inv-produto-card.ok .inv-produto-card-status      { background: #2E7D32; color: #fff; }
+.inv-produto-card.vencido .inv-produto-card-status { background: #3A3D42; color: #fff; }
+.inv-produto-card.critico *:not(input):not(button):not(.inv-produto-card-status),
+.inv-produto-card.alerta *:not(input):not(button):not(.inv-produto-card-status),
+.inv-produto-card.ok *:not(input):not(button):not(.inv-produto-card-status),
+.inv-produto-card.vencido *:not(input):not(button):not(.inv-produto-card-status) { color: #1F2328; }
+.inv-baixa { display: block; margin: 8px auto 0; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 12px; background: #3A3D42 !important; color: #fff !important; font-weight: 700; cursor: pointer; }
+
+/* ===== Aviso de produtos a vencer (operador) ===== */
+.faixa-vencimento { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-bottom: 16px; padding: 12px 16px; border: 0; border-radius: 16px; background: #C62828 !important; color: #fff !important; font-weight: 800; text-align: left; cursor: pointer; }
+.faixa-vencimento.hidden { display: none; }
+.aviso-validade { display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 14px 16px; border: 0; border-radius: 16px; text-align: left; cursor: pointer; }
+.alerta-vencimento { background: #C62828 !important; color: #fff !important; animation: pulso-vencimento 1.6s ease-in-out infinite; }
+.alerta-vencimento .ico-svg, .alerta-vencimento span:not(#notificacao-badge) { color: #fff !important; }
+#btn-notificacoes.alerta-vencimento .notificacao-badge { background: #fff !important; color: #C62828 !important; border-color: #C62828 !important; }
+.tab-btn.alerta-vencimento::after, .bottom-nav-btn.alerta-vencimento::after { content: attr(data-vencendo); margin-left: auto; min-width: 22px; padding: 1px 6px; border-radius: 999px; background: #fff; color: #C62828; font-size: 0.75rem; font-weight: 800; }
+.bottom-nav-btn.alerta-vencimento { position: relative; border-radius: 12px; }
+.bottom-nav-btn.alerta-vencimento::after { position: absolute; top: 0; right: 6px; margin: 0; border: 1px solid #C62828; }
+@keyframes pulso-vencimento { 0%, 100% { box-shadow: 0 0 0 0 rgba(198, 40, 40, .55); } 50% { box-shadow: 0 0 0 6px rgba(198, 40, 40, 0); } }
+@media (prefers-reduced-motion: reduce) { .alerta-vencimento { animation: none; } }
+
+/* ===== Ações principais: alvo grande, largura toda ===== */
+.btn-leitor { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; margin-bottom: 8px; border: 0; border-radius: 16px; background: var(--primary, #9A4F12) !important; color: #fff !important; font-size: 1rem; font-weight: 800; cursor: pointer; }
+.meta-manual-linha { display: flex; flex-direction: column; gap: 8px; max-width: 360px; margin: 0 auto; }
+.meta-manual-linha input, .meta-manual-linha button { width: 100%; min-height: 48px; }
+.btn-leitor span, .btn-leitor .ico-svg { color: #fff !important; }
+.meta-manual-linha button, .meta-manual-linha button * { color: #fff !important; }
+.meta-manual-linha button { background: var(--primary, #9A4F12) !important; border: 0; }

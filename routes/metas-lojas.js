@@ -53,7 +53,7 @@ router.post('/importar', (req, res) => {
 router.get('/dia', (req, res) => {
   const { loja, data } = req.query;
   if (!loja || !data) {
-    return res.status(400).json({ error: 'Loja e data são obrigatórias.' });
+    return res.status(400).json({ error: 'Operação e data são obrigatórias.' });
   }
 
   db.get('SELECT * FROM metas_diarias_lojas WHERE loja = ? AND data = ?', [loja, data], (err, row) => {
@@ -65,7 +65,7 @@ router.get('/dia', (req, res) => {
 router.get('/mes', (req, res) => {
   const { loja, competencia } = req.query;
   if (!loja || !competencia) {
-    return res.status(400).json({ error: 'Loja e competência são obrigatórias.' });
+    return res.status(400).json({ error: 'Operação e competência são obrigatórias.' });
   }
 
   db.all(

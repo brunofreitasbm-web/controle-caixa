@@ -29,4 +29,11 @@ test('NF-e ganha entradaOkEm quando fica sem faltas, e perde se voltar a faltar'
   assert.equal((await info()).entradaOkEm, marcada);
   await contar(1);
   assert.equal((await info()).entradaOkEm, undefined);
+  // Com falta, a data da última contagem é o que arquiva a nota.
+  const ultima = (await info()).ultimaContagemEm;
+  assert.ok(ultima);
+  await enviar('PUT', `/${numero}_9175`, { info: { targetStore: '9175' } });
+  assert.equal((await info()).ultimaContagemEm, ultima);
+  await contar('');
+  assert.equal((await info()).ultimaContagemEm, undefined);
 });

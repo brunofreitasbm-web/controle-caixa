@@ -127,8 +127,8 @@ async function dispararNotificacoesRegistro(r) {
           if (!targetEmails || targetEmails.length === 0) return resolve();
           const diferencaAbs = Math.abs(diferenca).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
           const tipoDiff = diferenca > 0 ? 'sobra' : 'falta';
-          const subject = `⚠️ Divergência na Abertura de Caixa - Loja ${r.loja} (Cacau Show)`;
-          const bodyText = `Divergência detectada na abertura da loja ${r.loja} (${r.consultor}): Fundo contado R$ ${Number(r.fundoCaixa||0).toFixed(2)} vs previsto R$ ${fundoPrevisto.toFixed(2)} (${tipoDiff} de R$ ${diferencaAbs}).`;
+          const subject = `⚠️ Divergência na Abertura de Caixa - Operação ${r.loja} (Cacau Show)`;
+          const bodyText = `Divergência detectada na abertura da operação ${r.loja} (${r.consultor}): Fundo contado R$ ${Number(r.fundoCaixa||0).toFixed(2)} vs previsto R$ ${fundoPrevisto.toFixed(2)} (${tipoDiff} de R$ ${diferencaAbs}).`;
           const bodyHtml = `
             <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; max-width:500px; padding:20px; border:1px solid #fee2e2; border-radius:10px; background:#fff5f5;">
               <h3 style="color:#dc2626; margin-top:0;">⚠️ Divergência na Abertura de Caixa — ${escapeHtml(r.loja)}</h3>

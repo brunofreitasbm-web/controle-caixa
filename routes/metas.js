@@ -40,7 +40,7 @@ router.get('/metas', (req, res) => {
 router.post('/metas/importar', (req, res) => {
   const { ano, loja, metaAnual, metaMensal, origem } = req.body;
   if (!ano || !loja) {
-    return res.status(400).json({ error: 'Ano e loja são obrigatórios.' });
+    return res.status(400).json({ error: 'Ano e operação são obrigatórios.' });
   }
   const agora = new Date().toISOString();
 
@@ -72,7 +72,7 @@ router.delete('/metas/:id', (req, res) => {
 router.get('/vendas-horarias', (req, res) => {
   const { loja, data } = req.query;
   if (!loja || !data) {
-    return res.status(400).json({ error: 'Loja e data são obrigatórias.' });
+    return res.status(400).json({ error: 'Operação e data são obrigatórias.' });
   }
   db.all(
     'SELECT * FROM vendas_horarias WHERE loja = ? AND data = ? ORDER BY hora ASC',
@@ -89,7 +89,7 @@ router.get('/vendas-horarias', (req, res) => {
 router.post('/vendas-horarias', (req, res) => {
   const { loja, data, hora, vendaAcumulada, registradoPor } = req.body;
   if (!loja || !data || hora === undefined || hora === null) {
-    return res.status(400).json({ error: 'Loja, data e hora são obrigatórias.' });
+    return res.status(400).json({ error: 'Operação, data e hora são obrigatórias.' });
   }
   const agora = new Date().toISOString();
 

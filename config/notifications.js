@@ -255,15 +255,15 @@ function enviarEmailNotificacaoInterno(loja, novoValor, totalPendente, consultor
       const mailOptions = {
         from: `"Controle de Caixa Cacau Show" <${user}>`,
         to: targetEmails.join(', '),
-        subject: `⚠️ Alerta de Envelopes Acumulados - Loja ${lojaSafe}`,
-        text: `Olá,\n\nO limite de R$ 1.000,00 em envelopes em trânsito/pendentes foi atingido ou ultrapassado na loja: ${loja}.\n\nDetalhes:\n- Novo envelope registrado por: ${consultor}\n- Valor do novo envelope: R$ ${novoValorNum.toFixed(2)}\n- Valor total acumulado pendente de retirada nesta loja: R$ ${totalPendenteNum.toFixed(2)}\n\nPor favor, providencie a retirada.\n\nAtenciosamente,\nSistema de Controle de Caixa`,
+        subject: `⚠️ Alerta de Envelopes Acumulados - Operação ${lojaSafe}`,
+        text: `Olá,\n\nO limite de R$ 1.000,00 em envelopes em trânsito/pendentes foi atingido ou ultrapassado na operação: ${loja}.\n\nDetalhes:\n- Novo envelope registrado por: ${consultor}\n- Valor do novo envelope: R$ ${novoValorNum.toFixed(2)}\n- Valor total acumulado pendente de retirada nesta operação: R$ ${totalPendenteNum.toFixed(2)}\n\nPor favor, providencie a retirada.\n\nAtenciosamente,\nSistema de Controle de Caixa`,
         html: `<p>Olá,</p>
-<p>O limite de <strong>R$ 1.000,00</strong> em envelopes em trânsito/pendentes foi atingido ou ultrapassado na loja: <strong>${lojaSafe}</strong>.</p>
+<p>O limite de <strong>R$ 1.000,00</strong> em envelopes em trânsito/pendentes foi atingido ou ultrapassado na operação: <strong>${lojaSafe}</strong>.</p>
 <h3>Detalhes:</h3>
 <ul>
   <li><strong>Novo envelope registrado por:</strong> ${consultorSafe}</li>
   <li><strong>Valor do novo envelope:</strong> R$ ${novoValorNum.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</li>
-  <li><strong>Valor total acumulado pendente de retirada nesta loja:</strong> R$ ${totalPendenteNum.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</li>
+  <li><strong>Valor total acumulado pendente de retirada nesta operação:</strong> R$ ${totalPendenteNum.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</li>
 </ul>
 <p>Por favor, providencie a retirada.</p>
 <br>
@@ -504,7 +504,7 @@ function enviarLembreteMetaHoraHora(loja, horaSlot) {
   notificacoesEventosAtivas((ativas) => {
     if (!ativas) return;
     const title = '⏰ Meta Hora a Hora';
-    const body = `Faltam ${META_LEMBRETE_MIN_ANTES} minutos para confirmar o intervalo das ${horaSlot} na loja ${loja}.`;
+    const body = `Faltam ${META_LEMBRETE_MIN_ANTES} minutos para confirmar o intervalo das ${horaSlot} na operação ${loja}.`;
     enviarNotificacaoPushInterno(title, body, null, 'meta_lembrete');
     obterEmailsDestinatarios('meta_lembrete', (targetEmails) => {
       if (!targetEmails || targetEmails.length === 0) return;
@@ -540,7 +540,7 @@ function enviarNotificacaoRetiradaSolicitada(loja, valorTotal, quantidade, solic
   const valorFmt = Number(valorTotal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
   const title = '🔑 Retirada aguardando sua autorização';
   const qtdTexto = quantidade > 1 ? `${quantidade} envelopes` : '1 envelope';
-  const body = `${solicitadoPor} pediu para retirar ${qtdTexto} (R$ ${valorFmt}) da loja ${loja}. Abra o app para autorizar com seu PIN.`;
+  const body = `${solicitadoPor} pediu para retirar ${qtdTexto} (R$ ${valorFmt}) da operação ${loja}. Abra o app para autorizar com seu PIN.`;
   enviarNotificacaoPushInterno(title, body, null, 'retirada_solicitada');
   enviarTelegramEvento(title, body, null, {
     tipo: 'retirada_solicitada', loja,
@@ -570,7 +570,7 @@ async function buscarAtingimentoMetaDoDia(loja, data) {
     if (!ritmo || !ritmo.temMeta) return null;
     return { pct: Math.round(ritmo.atingimento * 100), vendido: ritmo.vendido, meta: ritmo.meta };
   } catch (e) {
-    console.warn(`Não foi possível calcular o % de meta do dia (loja ${loja}) para a notificação de fechamento:`, e.message);
+    console.warn(`Não foi possível calcular o % de meta do dia (operação ${loja}) para a notificação de fechamento:`, e.message);
     return null;
   }
 }

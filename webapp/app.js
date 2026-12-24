@@ -1523,6 +1523,10 @@ function entrarNoApp() {
   // de um número certo desde o primeiro segundo logado, não só depois de
   // visitar uma aba específica.
   atualizarNotificacoes();
+  // O operador precisa do inventário da própria loja para o aviso de validade.
+  if (currentUser && currentUser.role === "consultora") {
+    dbBridge.carregarDoServidor(lojaDoOperador()).then(agendarAtualizacaoAvisos);
+  }
 
   inscreverPushNotificacoes();
 
@@ -1695,6 +1699,7 @@ function iniciarApp() {
 
   renderDashboard();
   renderHistorico();
+  atualizarNotificacoes(); // de novo: a barra de baixo acabou de ser montada
   resetSessionTimer();
   mostrarResumoMatinal();
 }
@@ -1763,7 +1768,7 @@ function verificarInventarioMensalNotificacao() {
       body: JSON.stringify({
         destinatarios: getDestinatariosNotificacao('inventario_inicio'),
         assunto: `📋 AVISO: Início do Inventário Mensal Obrigatório (${dataInicioStr})`,
-        mensagem: `Atenção Alexandra, o Inventário Mensal Obrigatório das lojas foi iniciado hoje (${dataInicioStr}). O prazo para conclusão pelas colaboradoras é de 2 dias úteis, finalizando em ${dataTerminoStr}.`,
+        mensagem: `Atenção Alexandra, o Inventário Mensal Obrigatório das operações foi iniciado hoje (${dataInicioStr}). O prazo para conclusão pelas colaboradoras é de 2 dias úteis, finalizando em ${dataTerminoStr}.`,
         operador: currentUser.nome
       })
     }).catch(err => console.error('Erro notificação Alexandra:', err));
@@ -1795,7 +1800,8 @@ function renderApp() {
     limparTokenSessao();
   }
   if (loginUsuarioSelecionado && !USERS.some(u => u.nome === loginUsuarioSelecionado)) resetLoginForm();
-  document.getElementById("boot-status").classList.add("hidden");
+  appEl.classList.remove("app-carregando");
+  if (!currentUser || !PERFIS_ENTRADA_DIRETA.includes(currentUser.role)) appEl.classList.add("hidden");
   if (loginUsuarioSelecionado) atualizarModoPin();
   if (currentUser && PERFIS_ENTRADA_DIRETA.includes(currentUser.role)) {
     // Sessão salva de Owner/Líder de Operações: pula o login e cai direto
@@ -1922,13 +1928,9 @@ function ativarTab(tabName, skipHistory = false) {
     inicializarPainelConfiguracoes();
   }
 
-  // Sync bottom nav + grade de atalhos (#7). Cada superfície (mobile/desktop)
-  // é resolvida separadamente.
-  document.querySelectorAll(".bottom-nav-btn, .quick-action-item").forEach(b => b.classList.remove("active"));
-  [".bottom-nav-btn", ".quick-action-item"].forEach(seletor => {
-    const ativo = document.querySelector(`${seletor}[data-tab="${tabName}"]`);
-    if (ativo) ativo.classList.add("active");
-  });
+  // Sync bottom nav (#7).
+  document.querySelectorAll(".bottom-nav-btn").forEach(b => b.classList.remove("active"));
+  document.querySelector(`.bottom-nav-btn[data-tab="${tabName}"]`)?.classList.add("active");
 
   if (tabName === "dashboard") renderDashboard();
   if (tabName === "historico") renderHistorico();
@@ -1943,6 +1945,7 @@ function ativarTab(tabName, skipHistory = false) {
   // chamado de dentro de carregarMetaHoraHora) — reaproveita o mesmo init.
   if (tabName === "hoje") inicializarMetaHoraHora();
   if (tabName === "avisos") renderAvisos();
+  destacarProdutosAVencer(obterProdutosAVencer());
   // Fecha a sidebar mobile ao selecionar uma aba
   fecharSidebarMobile();
   observarTituloDaSecao(tabName);
@@ -1994,7 +1997,7 @@ document.addEventListener("pointerdown", e => {
   if (!document.documentElement.classList.contains("idiom-android")) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const alvo = e.target.closest("button, .quick-action-item, .bottom-nav-btn, .tab-btn, .seg-btn");
+  const alvo = e.target.closest("button, .bottom-nav-btn, .tab-btn, .seg-btn");
   // .notifications-wrapper é excluído de propósito: o ripple exige
   // overflow:hidden no alvo, e isso recortaria o dropdown de notificações.
   if (!alvo || alvo.closest(".notifications-wrapper") || alvo.disabled) return;
@@ -2349,8 +2352,8 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
   });
 });
 
-// --- Menu rápido (grade desktop + barra mobile), curado por perfil ---
-// Substitui a grade de atalhos fixa e a filtragem da barra mobile por
+// --- Menu rápido (barra mobile), curado por perfil ---
+// Substitui a filtragem da barra mobile por
 // tabsPermitidas: cada perfil tem sua própria lista (QUICK_MENU_POR_ROLE),
 // então os botões apontam direto pro alvo certo, sem precisar "adivinhar".
 function renderMenuRapido() {
@@ -2375,19 +2378,8 @@ function renderMenuRapido() {
     return btn;
   };
 
-  const grade = document.getElementById("quick-actions-grid");
-  if (grade) {
-    grade.innerHTML = "";
-    itens.forEach(item => {
-      const btn = criarBotao(item, "quick-action-item");
-      btn.setAttribute("aria-label", item.label);
-      btn.innerHTML = `${svgIcon(item.icon)}<span>${item.label}</span>`;
-      grade.appendChild(btn);
-    });
-  }
-
-  // A barra inferior recebe no máximo 5 destinos + "Mais"; a grade da barra
-  // lateral continua com a lista inteira. O perfil consultora_dashboard tem 9
+  // A barra inferior recebe no máximo 5 destinos + "Mais"; o menu lateral
+  // tem a lista inteira. O perfil consultora_dashboard tem 9
   // atalhos, e nove destinos numa barra de 390px dão ~43px cada — abaixo do
   // mínimo de toque das duas plataformas (44pt na HIG, 48dp no Material) e
   // muito além do limite de destinos que ambas recomendam. "Mais" abre a
@@ -2767,7 +2759,7 @@ document.getElementById("form-registro").addEventListener("submit", async e => {
   setLoading(btnSubmit, false);
   showToast("Registro salvo com sucesso!", "sucesso");
   localStorage.removeItem("rascunho_registro_caixa");
-  await showModal(`Seu registro de ${tipoOperacaoSelecionado} para a loja ${loja} foi realizado com sucesso!`, { icon: "✅", title: "Registro Salvo" });
+  await showModal(`Seu registro de ${tipoOperacaoSelecionado} para a operação ${loja} foi realizado com sucesso!`, { icon: "✅", title: "Registro Salvo" });
 
   // === RECONCILIAÇÃO ABERTURA ↔ FECHAMENTO (#8) ===
   if (tipoOperacaoSelecionado === "Abertura") {
@@ -2817,7 +2809,7 @@ function mensagemAviso(r) {
   if (r.tipoOperacao === "Abertura") {
     return (
       `🔔 Abertura de Caixa - Cacau Show\n` +
-      `Loja: ${r.loja}\n` +
+      `Operação: ${r.loja}\n` +
       `Consultor: ${r.consultor}\n` +
       `Data: ${formatDataHora(r.dataOperacao)}\n` +
       `Fundo de Caixa: ${formatBRL(r.fundoCaixa)}`
@@ -2832,7 +2824,7 @@ function mensagemAviso(r) {
   }
   return (
     `🔔 Fechamento de Caixa - Cacau Show\n` +
-    `Loja: ${r.loja}\n` +
+    `Operação: ${r.loja}\n` +
     `Consultor: ${r.consultor}\n` +
     `Data: ${formatDataHora(r.dataOperacao)}\n` +
     `Fundo de Caixa: ${formatBRL(r.fundoCaixa)}\n` +
@@ -2935,8 +2927,12 @@ function atualizarNotificacoes() {
   // Filtrar apenas as pendências que ainda não foram marcadas como lidas
   const unreadCount = pendentes.filter(p => !lidas.includes(p.id)).length;
 
-  if (unreadCount > 0) {
-    badgeNotif.textContent = unreadCount;
+  const aVencer = obterProdutosAVencer();
+  destacarProdutosAVencer(aVencer);
+  const total = unreadCount + aVencer.length;
+
+  if (total > 0) {
+    badgeNotif.textContent = total;
     badgeNotif.classList.remove("hidden");
   } else {
     badgeNotif.classList.add("hidden");
@@ -3081,27 +3077,14 @@ function renderDashboard() {
   atualizarNotificacoes();
 
 
-  const hoje = new Date().toISOString();
-  const semFechamento = LOJAS.filter(loja => {
-    return !registros.some(r => r.loja === loja && r.tipoOperacao === "Fechamento" && mesmoDia(r.dataOperacao, hoje));
-  });
-  const alertaCard = document.getElementById("alerta-sem-fechamento");
-  if (semFechamento.length) {
-    document.getElementById("lojas-sem-fechamento").textContent = " " + semFechamento.join(", ");
-    alertaCard.classList.remove("hidden");
-  } else {
-    alertaCard.classList.add("hidden");
-  }
 
   const cardsWrap = document.getElementById("cards-lojas");
   cardsWrap.innerHTML = "";
   let totalGeral = 0;
-  const totaisPorLoja = {};
 
   LOJAS.forEach(loja => {
     const doLoja = pendentes.filter(r => r.loja === loja);
     const total = doLoja.reduce((s, r) => s + (Number(r.valorEnvelope) || 0), 0);
-    totaisPorLoja[loja] = total;
     totalGeral += total;
     const maisAntigo = doLoja.reduce((max, r) => {
       const dias = diffDias(r.dataOperacao);
@@ -3126,21 +3109,6 @@ function renderDashboard() {
 
   document.getElementById("dash-total-geral").textContent = formatBRL(totalGeral) + " em trânsito";
 
-  const barChart = document.getElementById("bar-chart");
-  barChart.innerHTML = "";
-  const maiorValor = Math.max(...Object.values(totaisPorLoja), 1);
-  LOJAS.forEach(loja => {
-    const total = totaisPorLoja[loja];
-    const pct = Math.round((total / maiorValor) * 100);
-    const row = document.createElement("div");
-    row.className = "bar-row";
-    row.innerHTML = `
-      <span>${opLabel(loja)}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-      <span class="bar-value">${formatBRL(total)}</span>
-    `;
-    barChart.appendChild(row);
-  });
 
   function atualizarBatchBarPendentes(filtrados) {
     const bar = document.getElementById("batch-actions-pendentes");
@@ -3535,7 +3503,7 @@ function mostrarProximaSolicitacaoRetirada() {
   const qtdTexto = qtd > 1 ? `${qtd} envelopes` : "1 envelope";
   const dataFmt = s.dataRetirada ? new Date(s.dataRetirada).toLocaleString("pt-BR") : "-";
   document.getElementById("autorizar-retirada-info").textContent =
-    `${s.solicitadoPor} pediu retirada de ${qtdTexto} — ${formatBRL(s.valorTotal || 0)} — Loja ${s.loja || "-"}. Responsável: ${s.responsavel || "-"}. Data proposta: ${dataFmt}.`;
+    `${s.solicitadoPor} pediu retirada de ${qtdTexto} — ${formatBRL(s.valorTotal || 0)} — Operação ${s.loja || "-"}. Responsável: ${s.responsavel || "-"}. Data proposta: ${dataFmt}.`;
 
   autorizarRetiradaPinInput.value = "";
   autorizarRetiradaErro.classList.add("hidden");
@@ -3734,7 +3702,7 @@ function renderHistorico() {
     btn.addEventListener("click", async () => {
       const id = btn.dataset.id;
       const reg = registros.find(r => r.id === id);
-      const info = reg ? `do colaborador "${reg.consultor}" no valor de R$ ${reg.valorEnvelope || reg.fundoCaixa || 0} da loja "${reg.loja}"` : "este registro";
+      const info = reg ? `do colaborador "${reg.consultor}" no valor de R$ ${reg.valorEnvelope || reg.fundoCaixa || 0} da operação "${reg.loja}"` : "este registro";
       const confirmado = await showConfirm(
         `Deseja realmente apagar permanentemente o registro ${info}? Esta ação não pode ser desfeita.`,
         { icon: "🗑️", title: "Excluir registro", confirmText: "Excluir", cancelText: "Cancelar", confirmClass: "btn-danger" }
@@ -3852,7 +3820,7 @@ function renderMensal() {
 // --- Exportar CSV ---
 document.getElementById("btn-exportar").addEventListener("click", async () => {
   await garantirHistoricoCompleto(); // exporta o histórico inteiro, não só a janela inicial
-  const header = ["Data", "Loja", "Consultor", "Operacao", "Fundo Caixa", "Valor Envelope", "Valor Faturado", "Status", "Data Retirada", "Retirado Por", "Confirmado Por", "Autorizado Por", "Mensagem Gerada", "Observacoes"];
+  const header = ["Data", "Operação", "Consultor", "Movimento", "Fundo Caixa", "Valor Envelope", "Valor Faturado", "Status", "Data Retirada", "Retirado Por", "Confirmado Por", "Autorizado Por", "Mensagem Gerada", "Observacoes"];
   const linhas = registros.map(r => [
     formatDataHora(r.dataOperacao),
     r.loja,
@@ -3884,7 +3852,9 @@ atualizarCamposPorOperacao();
 function mostrarEntradaImediata() {
   if (window.location.hash.startsWith("#sso=") ||
       (currentUser && PERFIS_ENTRADA_DIRETA.includes(currentUser.role))) {
-    document.getElementById("boot-status").classList.remove("hidden");
+    // Entra direto: mostra a moldura do app já, sem tela de espera.
+    appEl.classList.add("app-carregando");
+    appEl.classList.remove("hidden");
     return;
   }
   loginOverlay.classList.remove("hidden");
@@ -4039,10 +4009,10 @@ function mostrarResumoMatinal() {
   }
 
   if (semFechamentoOntem.length > 0 && semFechamentoOntem.length < LOJAS.length) {
-    msg += `\n⚠ Lojas sem fechamento ontem: ${semFechamentoOntem.join(", ")}\n`;
+    msg += `\n⚠ Operações sem fechamento ontem: ${semFechamentoOntem.join(", ")}\n`;
   }
 
-  msg += `\n📍 Detalhamento por loja:`;
+  msg += `\n📍 Detalhamento por operação:`;
   LOJAS.forEach(loja => {
     const info = envelopesPorLoja[loja];
     if (info.qtd > 0) {
@@ -4051,7 +4021,7 @@ function mostrarResumoMatinal() {
   });
 
   if (pendentes.length === 0) {
-    msg += `\n\n✅ Todas as lojas em dia! Nenhum envelope pendente.`;
+    msg += `\n\n✅ Todas as operações em dia! Nenhum envelope pendente.`;
   }
 
   showModal(msg, {
@@ -4367,7 +4337,7 @@ class CacauShowControlBoxBridge {
       this.channel.onmessage = (event) => {
         if (event.data && event.data.type === 'INVENTORY_UPDATE') {
           const { storeId, payload } = event.data;
-          console.log(`📦 [Inventário & Validade -> Caixa] Atualização recebida para a Loja ${storeId}:`, payload);
+          console.log(`📦 [Inventário & Validade -> Caixa] Atualização recebida para a Operação ${storeId}:`, payload);
           if (typeof showToast === 'function') {
             showToast(`📦 Estoque Atualizado: ${payload.description} (${payload.countedQty || 0} UN)`, "info");
           }
@@ -4428,6 +4398,7 @@ class CacauShowControlBoxBridge {
       lastUpdated: item.lastUpdated || new Date().toISOString()
     };
     localStorage.setItem(key, JSON.stringify(payload));
+    agendarAtualizacaoAvisos();
     return payload;
   }
 
@@ -4558,7 +4529,7 @@ class CacauShowControlBoxBridge {
 
     if (tudoOk) {
       localStorage.setItem(FLAG, '1');
-      console.log(`[Inventário] Migração concluída: ${lojas.length} loja(s) enviadas ao servidor.`);
+      console.log(`[Inventário] Migração concluída: ${lojas.length} operação(s) enviadas ao servidor.`);
     }
   }
 }
@@ -4903,7 +4874,7 @@ function renderNotifRoleCell(notifType, role, isOwner) {
   const fade = (!isOwner || soOperadora) ? "opacity: 0.5;" : "";
   const disPush = (!isOwner || isPushDisabledForType || soOperadora) ? "disabled" : "";
   const fadePush = (!isOwner || isPushDisabledForType || soOperadora) ? "opacity: 0.4;" : "";
-  const tituloCelula = soOperadora ? ' title="Exclusivo da operadora da loja — Líder e Owner acompanham pelo resumo de atraso"' : "";
+  const tituloCelula = soOperadora ? ' title="Exclusivo da consultora da operação — Líder e Owner acompanham pelo resumo de atraso"' : "";
 
   return `
     <div class="flex flex-col gap-1.5"${tituloCelula}>
@@ -4940,7 +4911,7 @@ function renderNotificationTable() {
     "nfe": { title: "Conferência de NF-e", desc: "Início e fim do recebimento/conferência de notas" },
     "divergencia": { title: "Divergência de Fundo de Caixa", desc: "Aviso de diferença no fechamento/abertura (Push desativado temporariamente)" },
     "meta-lembrete": { title: "Lembrete de Meta Hora a Hora", desc: "Aviso minutos antes do horário de cada intervalo" },
-    "meta-atraso": { title: "Atraso na Meta Hora a Hora", desc: "Resumo de fim de dia com os intervalos perdidos, por loja" },
+    "meta-atraso": { title: "Atraso na Meta Hora a Hora", desc: "Resumo de fim de dia com os intervalos perdidos, por operação" },
     "fechamento": { title: "Fechamento de Caixa", desc: "Aviso a cada fechamento de caixa registrado" },
     "abertura": { title: "Abertura de Unidade", desc: "Alerta em tempo real a cada abertura de caixa realizada" },
     "visao-19h": { title: "Visão Geral das 19h", desc: "Resumo diário automático às 19:00 com meta, faturamento e sessões/locações" },
@@ -5220,6 +5191,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (filterOrange) filterOrange.addEventListener('click', () => setFilter('orange'));
   const filterGreen = document.getElementById('filter-green');
   if (filterGreen) filterGreen.addEventListener('click', () => setFilter('green'));
+  const filterVencidos = document.getElementById('filter-vencidos');
+  if (filterVencidos) filterVencidos.addEventListener('click', () => setFilter('vencidos'));
 
   const storeSelectors = document.querySelectorAll('.store-selector, #store-selector');
   if (storeSelectors.length > 0) {
@@ -5238,7 +5211,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof renderNfCardsGallery === 'function') renderNfCardsGallery();
         // Busca no servidor o que as outras pessoas já contaram nesta loja
         if (typeof sincronizarInventarioDaLoja === 'function') sincronizarInventarioDaLoja(currentStore);
-        showToast(`Loja ativa alterada para Loja ${currentStore}`, 'info');
+        showToast(`Operação ativa alterada para Operação ${currentStore}`, 'info');
       });
     });
   }
@@ -5490,6 +5463,9 @@ function loadInventoryForCurrentStore() {
               try { invProd = JSON.parse(localData); } catch (e) {}
             }
 
+            // Já creditado e sem linha = baixa dada (ou ainda não veio do servidor): não recriar.
+            if (!invProd && p.stockCreditApplied) return;
+
             if (!invProd) {
               invProd = {
                 code: p.code,
@@ -5733,12 +5709,12 @@ function inicializarScannerInventario() {
     if (scannerContainer.classList.contains('hidden')) {
       // Ativar câmera do inventário
       scannerContainer.classList.remove('hidden');
-      if (scannerBtnText) scannerBtnText.textContent = 'Desativar Câmera';
+      if (scannerBtnText) scannerBtnText.textContent = 'Fechar câmera';
       iniciarScannerInventario();
     } else {
       // Desativar câmera do inventário
       scannerContainer.classList.add('hidden');
-      if (scannerBtnText) scannerBtnText.textContent = 'Ativar Câmera';
+      if (scannerBtnText) scannerBtnText.textContent = 'Ler código de barras';
       pararScannerInventario();
     }
   });
@@ -6235,7 +6211,7 @@ function parseXmlNfe(file, callback) {
     };
 
     if (!storeDetectada) {
-      showToast(`NF-e Nº ${nNF}: loja de destino não identificada pelo destinatário/CNPJ. Alocada à Loja Ativa (${getLojaNomePorCodigo(currentStore)}) — confira antes de conferir.`, 'erro');
+      showToast(`NF-e Nº ${nNF}: operação de destino não identificada pelo destinatário/CNPJ. Alocada à Operação Ativa (${getLojaNomePorCodigo(currentStore)}) — confira antes de conferir.`, 'erro');
     }
 
     const detElements = xmlDoc.querySelectorAll('det');
@@ -6468,9 +6444,9 @@ function backToNfGallery() {
   renderNfCardsGallery();
 }
 
-// Data que conta para arquivar: conclusão pelo botão ou, sem ele, a entrada OK.
+// Data que conta para arquivar: conclusão, entrada OK ou, com falta, a última contagem.
 function dataEntradaNf(nf) {
-  return (nf && nf.info && (nf.info.concluidaEm || nf.info.entradaOkEm)) || null;
+  return (nf && nf.info && (nf.info.concluidaEm || nf.info.entradaOkEm || nf.info.ultimaContagemEm)) || null;
 }
 
 // Notas com entrada dada ficam visíveis na galeria por alguns dias (para revisão rápida
@@ -6537,7 +6513,7 @@ function renderNfCardsGallery() {
   });
 
   if (nfKeysDaLoja.length === 0) {
-    const msgLoja = nfGalleryStoreFilter === 'todas' ? 'qualquer loja' : getLojaNomePorCodigo(nfGalleryStoreFilter);
+    const msgLoja = nfGalleryStoreFilter === 'todas' ? 'qualquer operação' : getLojaNomePorCodigo(nfGalleryStoreFilter);
     grid.innerHTML = `
       <div class="col-span-full py-12 text-center text-ink-muted text-sm glass-card rounded-2xl border border-subtle">
         <svg class="ico-svg text-4xl mb-3 block text-ink-strong" aria-hidden="true"><use href="#ico-boxes-packing"></use></svg>
@@ -6582,7 +6558,7 @@ function renderNfCardsGallery() {
 
     const lojaAlertaHtml = lojaAutoDetectada ? '' : `
       <div class="mb-4">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-warning-soft text-warning border border-warning animate-pulse" title="Loja não identificada na NF-e — confira antes de conferir">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-warning-soft text-warning border border-warning animate-pulse" title="Operação não identificada na NF-e — confira antes de conferir">
           <svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg> ${lojaNome} (${lojaCodigo}) — não confirmada
         </span>
       </div>
@@ -6683,10 +6659,11 @@ function renderNfArquivadasList(filtro) {
     const lojaCodigo = (nf.info && nf.info.targetStore) ? nf.info.targetStore : '';
     const lojaNome = getLojaNomePorCodigo(lojaCodigo);
     const dataConclusao = new Date(dataEntradaNf(nf)).toLocaleDateString('pt-BR');
+    const faltas = (nf.products || []).reduce((s, p) => s + Math.max(0, (Number(p.nfQty) || 0) - (Number(p.countedQty) || 0)), 0);
     return `
       <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-surface-2 border border-subtle text-xs">
         <span class="text-ink-muted font-mono">${dataConclusao}</span>
-        <span class="text-ink-strong font-mono font-bold flex-1 text-center">NF Nº ${numero}</span>
+        <span class="text-ink-strong font-mono font-bold flex-1 text-center">NF Nº ${numero}${faltas ? ` · ${faltas} falta${faltas === 1 ? '' : 's'}` : ''}</span>
         <span class="text-ink-muted"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-store"></use></svg>${lojaNome}</span>
       </div>
     `;
@@ -6714,7 +6691,7 @@ function toggleNfSelection(numNF) {
     // em lote misturando lojas não corresponde a nenhuma carga real.
     const lojaSelecao = selectedNfNumbers.length > 0 ? lojaDaNf(selectedNfNumbers[0]) : null;
     if (lojaSelecao && lojaDaNf(numNF) !== lojaSelecao) {
-      showToast(`Só é possível conferir em lote notas da mesma loja (${nomeLoja(lojaSelecao)}).`, "erro");
+      showToast(`Só é possível conferir em lote notas da mesma operação (${nomeLoja(lojaSelecao)}).`, "erro");
       return;
     }
     selectedNfNumbers.push(numNF);
@@ -6827,12 +6804,12 @@ function notificarGestaoConferencia(tipo, numNF) {
   let mensagem = '';
 
   if (tipo === 'inicio') {
-    assunto = `🚀 Início de Conferência de NF-e - Loja ${lojaNome}`;
-    mensagem = `A colaboradora ${operador} iniciou a conferência física da NF Nº ${nfData.info.numero} (${nfData.info.fornecedor}) na Loja ${lojaNome}. Total de itens: ${totalItens}.`;
+    assunto = `🚀 Início de Conferência de NF-e - Operação ${lojaNome}`;
+    mensagem = `A colaboradora ${operador} iniciou a conferência física da NF Nº ${nfData.info.numero} (${nfData.info.fornecedor}) na Operação ${lojaNome}. Total de itens: ${totalItens}.`;
   } else if (tipo === 'conclusao') {
     const status = (conferidosCount === totalItens && totalItens > 0 && faltasCount === 0) ? '100% OK' : `Pendência (${faltasCount} faltas)`;
-    assunto = `📋 Conferência de NF-e Finalizada (${status}) - Loja ${lojaNome}`;
-    mensagem = `A conferência da NF Nº ${nfData.info.numero} na Loja ${lojaNome} foi concluída por ${operador}.\nStatus: ${status}.\nItens Conferidos: ${conferidosCount}/${totalItens}.`;
+    assunto = `📋 Conferência de NF-e Finalizada (${status}) - Operação ${lojaNome}`;
+    mensagem = `A conferência da NF Nº ${nfData.info.numero} na Operação ${lojaNome} foi concluída por ${operador}.\nStatus: ${status}.\nItens Conferidos: ${conferidosCount}/${totalItens}.`;
   }
 
   const destinatarios = getDestinatariosNotificacao('conferencia_nfe');
@@ -6857,11 +6834,11 @@ function notificarWhatsappGestao() {
   const linkGrupo = WHATSAPP_GRUPOS[storeName];
 
   if (!linkGrupo) {
-    showToast(`Nenhum grupo de WhatsApp configurado para a Loja ${storeName}.`, 'erro');
+    showToast(`Nenhum grupo de WhatsApp configurado para a Operação ${storeName}.`, 'erro');
     return;
   }
 
-  let textoMsg = `*Aviso de Conferência de NF-e - Loja ${storeName}*\n`;
+  let textoMsg = `*Aviso de Conferência de NF-e - Operação ${storeName}*\n`;
   if (activeNfNumbers.length > 0) {
     textoMsg += `Notas Fiscais: ${activeNfNumbers.map(n => n.split('_')[0]).join(', ')}\n`;
     textoMsg += `Operador: ${currentUser ? currentUser.nome : 'Colaboradora'}\n\n`;
@@ -6909,7 +6886,7 @@ function notificarWhatsappGestao() {
       }
     }
   } else {
-    textoMsg += `Conferências em andamento na loja.\n`;
+    textoMsg += `Conferências em andamento na operação.\n`;
   }
 
   const urlWhatsapp = `${linkGrupo}?text=${encodeURIComponent(textoMsg)}`;
@@ -7335,7 +7312,7 @@ function abrirPopupConclusaoNfeMulti(numNFs) {
 
   statusTexto.textContent = temDivergencia ? 'Conferência concluída com divergências' : 'Conferência concluída';
 
-  let textoMsg = `*Aviso de Conferência de NF-e - Loja ${storeName}*\n`;
+  let textoMsg = `*Aviso de Conferência de NF-e - Operação ${storeName}*\n`;
   textoMsg += `Operador: ${currentUser ? currentUser.nome : 'Colaboradora'}\n`;
   textoMsg += `Notas Fiscais: ${numNFs.map(n => n.split('_')[0]).join(', ')}\n\n`;
 
@@ -7449,6 +7426,7 @@ function saveNfQuantity(code, value, targetNfNumber = null) {
 
     // Reset status flags since it has modified content
     currentNf.info.concluidaEm = null;
+    currentNf.info.ultimaContagemEm = new Date().toISOString(); // contando agora: não arquivar
     currentNf._notificadoConclusao = false;
     currentNf._mensagemEnviada = false;
 
@@ -7619,6 +7597,13 @@ function autoCreditNfProductToInventory(nfInfo, p) {
   // concluir de novo (ex: depois de editar a contagem) nunca soma o total inteiro outra vez.
   const previamenteCreditado = p.stockCreditedUnits || 0;
   const deltaUnidades = totalUnits - previamenteCreditado;
+  // Uma linha por produto: se a linha é de um lote vencido, ela passa a valer para o
+  // lote novo (senão a entrada ficaria escondida junto com os vencidos).
+  if (!previamenteCreditado && deltaUnidades > 0 && isVencido(invProd)) {
+    invProd.validade = p.validade && !isVencido(p) ? p.validade : null;
+    invProd.daysRemaining = diasParaVencer(invProd.validade);
+    invProd.countedQty = '';
+  }
   if (deltaUnidades !== 0) {
     const estoqueAtual = invProd.countedQty === '' || invProd.countedQty === undefined || invProd.countedQty === null
       ? 0
@@ -7637,6 +7622,7 @@ function autoCreditNfProductToInventory(nfInfo, p) {
     if (existingIndex > -1) {
       products[existingIndex] = {
         ...products[existingIndex],
+        validade: invProd.validade ? new Date(invProd.validade) : null,
         countedQty: invProd.countedQty,
         dataEntrada: invProd.dataEntrada,
         qtdEntradaUnidades: invProd.qtdEntradaUnidades,
@@ -7848,8 +7834,8 @@ function triggerInventoryStartedNotification() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         destinatarios: ['Bruno', 'Isabella', 'Alexandra'],
-        assunto: `📋 Inventário Iniciado - Loja ${getLojaNomePorCodigo(currentStore)}`,
-        mensagem: `A colaboradora ${currentUser.nome} iniciou a contagem física do Inventário de Estoque na Loja ${getLojaNomePorCodigo(currentStore)}.`,
+        assunto: `📋 Inventário Iniciado - Operação ${getLojaNomePorCodigo(currentStore)}`,
+        mensagem: `A colaboradora ${currentUser.nome} iniciou a contagem física do Inventário de Estoque na Operação ${getLojaNomePorCodigo(currentStore)}.`,
         operador: currentUser.nome
       })
     }).catch(err => console.error('Erro na notificação de início de inventário:', err));
@@ -7870,14 +7856,12 @@ function renderTable() {
   const now = new Date();
   const dToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
+  let vencidosCount = 0;
   products.forEach(p => {
-    if (p.validade && !isNaN(new Date(p.validade).getTime())) {
-      const valDate = new Date(p.validade);
-      const dVal = new Date(valDate.getFullYear(), valDate.getMonth(), valDate.getDate());
-      const diffTime = dVal.getTime() - dToday.getTime();
-      p.daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    } else {
-      p.daysRemaining = null;
+    p.daysRemaining = diasParaVencer(p.validade);
+    if (isVencido(p)) {
+      vencidosCount++;
+      return; // vencido sai da lista e dos contadores; fica no filtro "Vencidos"
     }
 
     totalCount++;
@@ -7910,22 +7894,14 @@ function renderTable() {
   const btnOrange = document.getElementById('filter-orange');
   const btnGreen = document.getElementById('filter-green');
 
-  // Botões sempre com fundo vivo/sólido (pedido do usuário — o estilo antigo
-  // com fundo escuro translúcido lia como "off-white" apagado). O estado
-  // selecionado agora se mostra por um anel branco, não por mudar a cor.
-  const anelAtivo = "filtro-ativo";
-  if (btnAll) {
-    btnAll.className = `px-3 py-2 rounded-xl text-xs font-bold transition bg-accent-soft text-ink shadow-md ${currentFilter === 'all' ? anelAtivo : ''}`;
-  }
-  if (btnRed) {
-    btnRed.className = `px-3 py-2 rounded-xl text-xs font-bold transition bg-danger-soft text-ink shadow-md hover:bg-danger-hover ${currentFilter === 'red' ? anelAtivo : ''}`;
-  }
-  if (btnOrange) {
-    btnOrange.className = `px-3 py-2 rounded-xl text-xs font-bold transition bg-warning-soft text-ink shadow-md hover:bg-warning-hover ${currentFilter === 'orange' ? anelAtivo : ''}`;
-  }
-  if (btnGreen) {
-    btnGreen.className = `px-3 py-2 rounded-xl text-xs font-bold transition bg-success-soft text-ink shadow-md hover:bg-success-hover ${currentFilter === 'green' ? anelAtivo : ''}`;
-  }
+  // O estado selecionado aparece pelo anel, sem mudar a cor do botão.
+  [["filter-all", "all", "bg-accent-soft text-ink"], ["filter-red", "red", "inv-critico"], ["filter-orange", "orange", "inv-alerta"],
+    ["filter-green", "green", "inv-ok"], ["filter-vencidos", "vencidos", "inv-vencido"]].forEach(([id, filtro, cor]) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.className = `px-3 py-2 rounded-xl text-xs font-bold transition shadow-md ${cor} ${currentFilter === filtro ? "filtro-ativo" : ""}`;
+  });
+  const btnVencidos = document.getElementById("filter-vencidos");
+  if (btnVencidos) btnVencidos.textContent = `Vencidos (${vencidosCount})`;
 
   products.sort((a, b) => {
     if (a.daysRemaining === null && b.daysRemaining === null) return 0;
@@ -7943,6 +7919,8 @@ function renderTable() {
       
     if (!matchesSearch) return false;
 
+    if (currentFilter === 'vencidos') return isVencido(p);
+    if (isVencido(p)) return false;
     if (currentFilter === 'all') return true;
     if (currentFilter === 'red') {
       return p.daysRemaining !== null && p.daysRemaining <= 20;
@@ -7955,25 +7933,13 @@ function renderTable() {
   });
 
   filteredProducts.forEach(p => {
-    // Mesma família de cor vivo dos botões de filtro (vermelho/laranja/verde),
-    // não mais o tom escuro/translúcido antigo — pedido explícito pra ficar
-    // intuitivo bater o olho na linha e já saber o status.
-    let rowBorder = 'border-l-4 border-l-green-500 bg-success-soft';
-    let urgentSignal = '';
-
-    if (p.daysRemaining !== null) {
-      if (p.daysRemaining <= 20) {
-        rowBorder = 'border-l-4 border-l-red-500 bg-danger-soft';
-        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-danger-soft text-ink animate-pulse">Crítico</span>`;
-      } else if (p.daysRemaining <= 40) {
-        rowBorder = 'border-l-4 border-l-orange-500 bg-warning-soft';
-        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-warning-soft text-ink">Alerta</span>`;
-      } else {
-        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-success-soft text-ink">No Prazo</span>`;
-      }
-    } else {
-      urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-success-soft text-ink-muted">Sem Validade</span>`;
-    }
+    let status = 'ok';
+    let rotulo = 'No Prazo';
+    if (p.daysRemaining === null) { status = 'semval'; rotulo = 'Sem Validade'; }
+    else if (p.daysRemaining < 0) { status = 'vencido'; rotulo = 'Vencido'; }
+    else if (p.daysRemaining <= 20) { status = 'critico'; rotulo = 'Crítico'; }
+    else if (p.daysRemaining <= 40) { status = 'alerta'; rotulo = 'Alerta'; }
+    const urgentSignal = `<span class="inv-tag inv-${status}">${rotulo}</span>`;
 
     // Buscar o COD_PROD de 7 dígitos vindo dos XMLs das NF-e
     let rawCode = p.code || '';
@@ -7993,7 +7959,7 @@ function renderTable() {
     }
 
     const tr = document.createElement('tr');
-    tr.className = `hover:bg-surface-hover transition-all border-b border-subtle ${rowBorder}`;
+    tr.className = `transition-all border-b border-subtle inv-linha inv-linha-${status}`;
     tr.innerHTML = `
       <td class="py-3 px-4">
         <div class="font-mono text-xs text-ink-muted font-extrabold ">${cod7}</div>
@@ -8004,7 +7970,7 @@ function renderTable() {
       <td class="py-3 px-4 text-center">
         <input type="date" value="${dateToInputVal(p.validade)}" class="validade-input bg-surface-2 border border-subtle rounded px-2 py-1 text-ink text-xs" />
       </td>
-      <td class="py-3 px-4 text-center text-xs font-bold">${p.daysRemaining !== null ? `${p.daysRemaining} dias` : 'N/A'} ${urgentSignal}</td>
+      <td class="py-3 px-4 text-center text-xs font-bold">${p.daysRemaining !== null ? `${p.daysRemaining} dias` : 'N/A'} ${urgentSignal}${status === 'vencido' ? '<button type="button" class="btn-baixa inv-baixa">Dar baixa</button>' : ''}</td>
       <td class="py-3 px-4 text-center">
         <input type="number" value="${p.countedQty}" data-code="${p.code}" placeholder="0" class="qty-input w-20 text-center bg-surface-2 border border-subtle rounded py-1 text-ink font-bold text-sm focus:border-accent focus:ring-2 focus:ring-accent transition-all" />
       </td>
@@ -8020,18 +7986,18 @@ function renderTable() {
     const validadeInput = tr.querySelector('.validade-input');
     validadeInput.addEventListener('change', (e) => {
       const d = e.target.value ? new Date(e.target.value + 'T12:00:00') : null;
+      // O campo dispara "change" no meio da digitação do ano (0002, 0020…).
+      if (d && d.getFullYear() < 2000) return;
+      const eraVencido = isVencido(p);
       p.validade = d;
-      if (d) {
-        const diffTime = d.getTime() - dToday.getTime();
-        p.daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      } else {
-        p.daysRemaining = null;
-      }
+      p.daysRemaining = diasParaVencer(d);
       dbBridge.saveInventoryItem(currentStore, p);
+      if (!eraVencido && isVencido(p)) showToast("Produto movido para Vencidos.", "info");
       triggerInventoryStartedNotification();
       renderTable();
     });
 
+    tr.querySelector('.btn-baixa')?.addEventListener('click', () => darBaixaVencido(p));
     tbody.appendChild(tr);
   });
 
@@ -8054,6 +8020,9 @@ function renderInventoryCards(filteredProducts) {
     if (p.daysRemaining === null) {
       statusClass = 'sem-validade';
       statusLabel = 'Sem Validade';
+    } else if (p.daysRemaining < 0) {
+      statusClass = 'vencido';
+      statusLabel = 'Vencido';
     } else if (p.daysRemaining <= 20) {
       statusClass = 'critico';
       statusLabel = 'Crítico';
@@ -8093,6 +8062,12 @@ function renderInventoryCards(filteredProducts) {
         <label>QTD Inventariada</label>
         <input type="number" value="${p.countedQty}" data-code="${p.code}" placeholder="0" class="qty-input inv-produto-card-input" />
       </div>
+      ${statusClass === 'vencido' ? `
+      <div class="inv-produto-card-qtd">
+        <label>Corrigir validade</label>
+        <input type="date" value="${dateToInputVal(p.validade)}" class="validade-cartao inv-produto-card-input" />
+      </div>
+      <button type="button" class="btn-baixa inv-baixa">Dar baixa</button>` : ''}
     `;
 
     const qtyInput = card.querySelector('.qty-input');
@@ -8102,8 +8077,61 @@ function renderInventoryCards(filteredProducts) {
       triggerInventoryStartedNotification();
     });
 
+    card.querySelector('.btn-baixa')?.addEventListener('click', () => darBaixaVencido(p));
+    card.querySelector('.validade-cartao')?.addEventListener('change', (e) => {
+      const d = e.target.value ? new Date(e.target.value + 'T12:00:00') : null;
+      if (!d || d.getFullYear() < 2000) return;
+      p.validade = d;
+      dbBridge.saveInventoryItem(currentStore, p);
+      renderTable();
+    });
+
     box.appendChild(card);
   });
+}
+
+// As NF-es conferidas realimentam o inventário: marca o item para a baixa não voltar.
+function marcarBaixaNasNfs(loja, code) {
+  Object.keys(importedNfs || {}).forEach(numNF => {
+    const nf = importedNfs[numNF];
+    if (!nf || String((nf.info && nf.info.targetStore) || loja) !== String(loja)) return;
+    const itens = (nf.products || []).filter(x => String(x.code) === String(code) && !x.stockCreditApplied);
+    itens.forEach(x => { x.stockCreditApplied = true; });
+    if (itens.length) {
+      fetch(`${API_BASE}/nfs/${encodeURIComponent(numNF)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ info: nf.info, products: nf.products })
+      }).catch(err => console.error("Erro ao registrar a baixa na NF-e:", err));
+    }
+  });
+  localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
+}
+
+// Baixa de um produto vencido: apaga a linha do inventário da loja (sem volta).
+async function darBaixaVencido(p) {
+  if (!API_ONLINE) { showToast("Sem conexão: não é possível dar baixa agora.", "warning"); return; }
+  const loja = currentStore;
+  const ok = await showConfirm(`Dar baixa em "${p.description}"? O registro é apagado do inventário desta operação e não dá para desfazer.`,
+    { title: "Dar baixa", confirmText: "Dar baixa" });
+  if (!ok) return;
+  clearTimeout(dbBridge.enviosPendentes.get(`${loja}_${p.code}`)); // um envio atrasado recriaria o item
+  try {
+    const usuario = encodeURIComponent(currentUser ? currentUser.nome : "");
+    const clientId = encodeURIComponent((window.RT && window.RT.clientId) || "");
+    const res = await fetch(`${API_BASE}/inventario/${encodeURIComponent(loja)}/${encodeURIComponent(p.code)}?usuario=${usuario}&clientId=${clientId}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  } catch (e) {
+    console.error("Erro ao dar baixa:", e);
+    showToast("Não foi possível dar baixa. Tente de novo.", "erro");
+    return;
+  }
+  localStorage.removeItem(`cacaushow_db_inventory_${loja}_${p.code}`);
+  marcarBaixaNasNfs(loja, p.code);
+  const i = products.findIndex(x => String(x.code) === String(p.code));
+  if (i > -1) products.splice(i, 1);
+  renderTable();
+  agendarAtualizacaoAvisos();
 }
 
 function exportExcel() {
@@ -8116,7 +8144,7 @@ function exportExcel() {
   const header = ['COD_PROD', 'QTDE_INV'];
   const rows = [header];
 
-  products.forEach(p => {
+  products.filter(p => !isVencido(p)).forEach(p => {
     // Buscar código de 7 dígitos extraído da NF-e (XML) por EAN/Barras ou Descrição do produto
     let rawCode = p.code || '';
     if (p.barras && localStorage.getItem(`nfe_cprod_${p.barras}`)) {
@@ -8158,7 +8186,7 @@ function exportExcel() {
     concluidoEm: new Date().toISOString(),
     operador: currentUser.nome,
     loja: currentStore,
-    totalItens: products.length
+    totalItens: products.filter(p => !isVencido(p)).length
   }));
 
   const lojasRequeridas = ['9175', '4304'];
@@ -8166,7 +8194,7 @@ function exportExcel() {
     return localStorage.getItem(`inv_completed_${ano}_${mes}_${lj}`) !== null;
   });
 
-  showToast(`Inventário da Loja ${currentStore} concluído e exportado com sucesso!`, 'success');
+  showToast(`Inventário da Operação ${currentStore} concluído e exportado com sucesso!`, 'success');
 
   // Notificar conclusão da loja individual (apenas uma vez por loja/mês, mesmo que o
   // arquivo seja reexportado várias vezes — evita o disparo de dezenas de e-mails duplicados)
@@ -8176,8 +8204,8 @@ function exportExcel() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         destinatarios: ['Bruno', 'Isabella', 'Alexandra'],
-        assunto: `🎉 Inventário Finalizado - Loja ${getLojaNomePorCodigo(currentStore)}`,
-        mensagem: `O Inventário de Estoque da Loja ${getLojaNomePorCodigo(currentStore)} foi concluído e exportado por ${currentUser.nome}. Total de itens inventariados: ${products.length}.`,
+        assunto: `🎉 Inventário Finalizado - Operação ${getLojaNomePorCodigo(currentStore)}`,
+        mensagem: `O Inventário de Estoque da Operação ${getLojaNomePorCodigo(currentStore)} foi concluído e exportado por ${currentUser.nome}. Total de itens inventariados: ${products.length}.`,
         operador: currentUser.nome
       })
     }).catch(err => console.error('Erro na notificação de conclusão individual:', err));
@@ -8195,14 +8223,14 @@ function exportExcel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           destinatarios: ['Bruno', 'Isabella', 'Alexandra'],
-          assunto: `🎉 INVENTÁRIO MENSAL CONCLUÍDO - TODAS AS LOJAS (${mesNome.toUpperCase()}/${ano})`,
-          mensagem: `Todas as 2 lojas (Marambaia - 9175 e Icoaraci - 4304) concluíram o Inventário Mensal Obrigatório! Os arquivos de exportação no padrão COD_PROD / QTDE_INV foram gerados com sucesso.`,
+          assunto: `🎉 INVENTÁRIO MENSAL CONCLUÍDO - TODAS AS OPERAÇÕES (${mesNome.toUpperCase()}/${ano})`,
+          mensagem: `Todas as 2 operações (Marambaia - 9175 e Icoaraci - 4304) concluíram o Inventário Mensal Obrigatório! Os arquivos de exportação no padrão COD_PROD / QTDE_INV foram gerados com sucesso.`,
           operador: currentUser.nome
         })
       }).catch(err => console.error('Erro na notificação de conclusão total:', err));
 
       showModal(
-        `🎉 PARABÉNS!\n\nTodas as lojas (Marambaia e Icoaraci) concluíram o Inventário Mensal Obrigatório!\n\nNotificação enviada com sucesso para Bruno, Isabella e Alexandra.`,
+        `🎉 PARABÉNS!\n\nTodas as operações (Marambaia e Icoaraci) concluíram o Inventário Mensal Obrigatório!\n\nNotificação enviada com sucesso para Bruno, Isabella e Alexandra.`,
         {
           icon: "🚀",
           title: "Inventário Mensal Finalizado",
@@ -9328,7 +9356,7 @@ function ativarGPSPonto() {
       const storeLoc = LOJAS_GEOLOC[storeName] || LOJAS_GEOLOC["Marambaia"];
       const dist = calcularDistanciaHaversine(pos.coords.latitude, pos.coords.longitude, storeLoc.lat, storeLoc.lng);
 
-      gpsDist.textContent = `Distância da Loja: ${dist.toFixed(1)}m`;
+      gpsDist.textContent = `Distância da Operação: ${dist.toFixed(1)}m`;
 
       // Verificação de GPS/geofencing desativada: status é apenas informativo,
       // não bloqueia a marcação de ponto.
@@ -10472,7 +10500,7 @@ function atualizarPendenciasHoje(loja) {
     { tab: "conferencia-nfe", icon: "fa-file-lines", bg: "var(--tone-info-soft)", fg: "var(--tone-info-ink)",
       titulo: "Conferência de NF-e", sub: "Confira os produtos recebidos contra a nota" },
     { tab: "inventario-estoque", icon: "fa-barcode", bg: "var(--tone-success-soft)", fg: "var(--tone-success-ink)",
-      titulo: "Inventário", sub: "Contagem de estoque desta loja" }
+      titulo: "Inventário", sub: "Contagem de estoque desta operação" }
   ].filter(Boolean);
 
   box.innerHTML = itens.map(item => `
@@ -10507,6 +10535,75 @@ function atualizarPendenciasHoje(loja) {
 // antes: é por dispositivo, não por conta, mas é o que já existia e migrar
 // pra um estado no servidor é fora do escopo desta tela.
 // ==========================================================================
+// --- Validade do inventário ---
+// Dias inteiros até a validade (0 = vence hoje, negativo = vencido); null sem data.
+function diasParaVencer(validade) {
+  if (!validade) return null;
+  const v = new Date(validade);
+  if (isNaN(v.getTime())) return null;
+  const hoje = new Date();
+  return Math.round((new Date(v.getFullYear(), v.getMonth(), v.getDate()) - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 86400000);
+}
+
+function isVencido(p) {
+  const dias = diasParaVencer(p && p.validade);
+  return dias !== null && dias < 0;
+}
+
+const DIAS_AVISO_VALIDADE = 40;
+
+function lojaDoOperador() {
+  const unidade = String((currentUser && currentUser.unidade) || "");
+  return /^\d+$/.test(unidade) ? unidade : currentStore;
+}
+
+// Só o operador (consultora) recebe o aviso, com os produtos da própria loja.
+function obterProdutosAVencer() {
+  if (!currentUser || currentUser.role !== "consultora") return [];
+  return dbBridge.getInventarioLoja(lojaDoOperador())
+    .map(i => ({ ...i, dias: diasParaVencer(i.validade) }))
+    .filter(i => i.dias !== null && i.dias >= 0 && i.dias <= DIAS_AVISO_VALIDADE && String(i.countedQty) !== "0")
+    .sort((a, b) => a.dias - b.dias);
+}
+
+// Sino, itens "Avisos" dos menus e faixa do topo.
+function destacarProdutosAVencer(lista) {
+  const n = lista.length;
+  document.querySelectorAll('#btn-notificacoes, .bottom-nav-btn[data-tab="avisos"]').forEach(el => {
+    el.classList.toggle("alerta-vencimento", n > 0);
+    el.dataset.vencendo = n;
+  });
+  const faixa = document.getElementById("faixa-vencimento");
+  if (!faixa) return;
+  faixa.classList.toggle("hidden", !(n > 0 && ["hoje", "registro"].includes(currentActiveTab)));
+  if (n > 0) {
+    const d = lista[0].dias;
+    const quando = d === 0 ? "vence hoje" : `vence em ${d} dia${d === 1 ? "" : "s"}`;
+    document.getElementById("faixa-vencimento-texto").textContent =
+      n === 1 ? `1 produto a vencer · ${quando}` : `${n} produtos a vencer · o primeiro ${quando}`;
+  }
+}
+
+// O inventário muda em rajadas (carga da loja inteira): junta tudo numa atualização só.
+let _avisosVencimentoTimer = null;
+function agendarAtualizacaoAvisos() {
+  clearTimeout(_avisosVencimentoTimer);
+  _avisosVencimentoTimer = setTimeout(() => {
+    if (!currentUser) return;
+    if (currentActiveTab === "avisos") renderAvisos(); else atualizarNotificacoes();
+  }, 200);
+}
+
+function abrirInventarioDoOperador() {
+  const loja = lojaDoOperador();
+  const seletor = document.querySelector(".store-selector, #store-selector");
+  if (seletor && currentStore !== loja) {
+    seletor.value = loja;
+    seletor.dispatchEvent(new Event("change"));
+  }
+  ativarTab("inventario-estoque");
+}
+
 function obterAvisosPendentes() {
   if (!currentUser) return [];
 
@@ -10533,7 +10630,8 @@ function renderAvisos() {
   let lidas = [];
   try { lidas = JSON.parse(localStorage.getItem("notificacoes_lidas")) || []; } catch (e) { lidas = []; }
 
-  if (pendentes.length === 0) {
+  const aVencer = obterProdutosAVencer();
+  if (pendentes.length === 0 && aVencer.length === 0) {
     lista.innerHTML = `
       <div class="glass-card rounded-2xl border border-subtle p-8 flex flex-col items-center gap-2 text-center">
         <svg class="ico-svg text-ink-faint text-2xl" aria-hidden="true"><use href="#ico-bell-slash"></use></svg>
@@ -10548,6 +10646,27 @@ function renderAvisos() {
   // transformaria em string — `lidas.includes(id)` pararia de bater e um
   // aviso marcado como lido voltaria a aparecer como novo a cada render.
   lista.innerHTML = "";
+  if (aVencer.length) {
+    const titulo = document.createElement("h3");
+    titulo.className = "font-bold text-sm text-ink-strong";
+    titulo.textContent = `Produtos a vencer (${aVencer.length})`;
+    lista.appendChild(titulo);
+  }
+  aVencer.forEach(i => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = `aviso-validade ${i.dias <= 20 ? "inv-critico" : "inv-alerta"}`;
+    const nome = document.createElement("span");
+    nome.className = "font-bold text-sm";
+    nome.textContent = i.description || i.code;
+    const detalhe = document.createElement("span");
+    detalhe.className = "text-xs";
+    const qtd = i.countedQty === "" || i.countedQty === undefined ? "não contada" : i.countedQty;
+    detalhe.textContent = `Validade ${new Date(i.validade).toLocaleDateString("pt-BR")} · ${i.dias === 0 ? "vence hoje" : `${i.dias} dia${i.dias === 1 ? "" : "s"}`} · Quantidade: ${qtd}`;
+    item.append(nome, detalhe);
+    item.addEventListener("click", abrirInventarioDoOperador);
+    lista.appendChild(item);
+  });
   pendentes.forEach(p => {
     const naoLida = !lidas.includes(p.id);
     let dataFormatada = p.data;
@@ -10643,7 +10762,7 @@ async function carregarRelatorioPontoOperacao(operacao) {
 const UNIDADE_LABEL_TEXTO = {
   "9175": "9175 - Marambaia",
   "4304": "4304 - Icoaraci",
-  "all": "Todas as Lojas"
+  "all": "Todas as Operações"
 };
 
 // Monta o PDF do Espelho de Ponto e devolve o `doc` do jsPDF (sem salvar) —
@@ -11053,6 +11172,7 @@ function _rtAplicarItemNf(payload, quem) {
   const nf = importedNfs[chave];
   const produto = (nf.products || []).find(p => String(p.code) === String(payload.code));
   if (!produto) return;
+  if (nf.info) nf.info.ultimaContagemEm = payload.conferidoEm || new Date().toISOString();
 
   produto.countedQty = payload.countedQty;
   produto.conferidoPor = payload.conferidoPor || null;
@@ -11131,7 +11251,7 @@ function _rtRegistroCriado(lista, chaveStorage, rota, reg, quem, render) {
   lista.unshift(reg);
   localStorage.setItem(chaveStorage, JSON.stringify(lista));
   render();
-  showToast(`${quem || reg.consultor || "Outro usuário"} registrou ${reg.tipoOperacao || "uma operação"} na loja ${reg.loja || ""}.`, "info");
+  showToast(`${quem || reg.consultor || "Outro usuário"} registrou ${reg.tipoOperacao || "um movimento"} na operação ${reg.loja || ""}.`, "info");
   _rtBuscarFoto(rota, reg);
 }
 
@@ -11173,6 +11293,7 @@ function _rtRegistrarHandlers() {
 
   RT.on("inventario.excluido", (payload) => {
     localStorage.removeItem(`cacaushow_db_inventory_${payload.loja}_${payload.code}`);
+    agendarAtualizacaoAvisos();
     if (String(payload.loja) !== String(currentStore)) return;
     const idx = products.findIndex(p => String(p.code) === String(payload.code));
     if (idx > -1) products.splice(idx, 1);

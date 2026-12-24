@@ -51,7 +51,9 @@ router.get('/nfs', (req, res) => {
         let info = JSON.parse(r.info || '{}');
         const products = JSON.parse(r.products || '[]');
         // Notas que já estavam com entrada OK antes desta regra: os 3 dias contam a partir de agora.
-        if (!info.entradaOkEm && marcarEntrada(info, products).entradaOkEm) {
+        const faltavaEntrada = !info.entradaOkEm && !!marcarEntrada(info, products).entradaOkEm;
+        const faltavaContagem = !info.ultimaContagemEm && !!marcarContagem(info, products, contagens(products), info).ultimaContagemEm;
+        if (faltavaEntrada || faltavaContagem) {
           db.run('UPDATE nfs SET info = ? WHERE id = ?', [JSON.stringify(info), r.id]);
         }
         return { id: r.id, numero: r.numero, info, products, criadoEm: r.criadoEm };
@@ -132,6 +134,22 @@ router.post('/nfs', (req, res) => {
   });
 });
 
+const contagens = produtos => (Array.isArray(produtos) ? produtos : [])
+  .map(p => `${p.code}:${p.countedQty === undefined || p.countedQty === null ? '' : p.countedQty}`).join('|');
+
+/**
+ * Data da última contagem: nota conferida com falta também é arquivada 3 dias depois dela.
+ * Só muda quando alguma quantidade muda (ou na primeira vez).
+ */
+function marcarContagem(info, produtos, antes, gravado) {
+  const temContagem = (Array.isArray(produtos) ? produtos : [])
+    .some(p => p.countedQty !== '' && p.countedQty !== undefined && p.countedQty !== null);
+  if (!temContagem) delete info.ultimaContagemEm;
+  else if (contagens(produtos) !== antes || !(gravado && gravado.ultimaContagemEm)) info.ultimaContagemEm = new Date().toISOString();
+  else info.ultimaContagemEm = gravado.ultimaContagemEm;
+  return info;
+}
+
 router.put('/nfs/:numero', (req, res) => {
   let { numero } = req.params;
   const { info, products } = req.body;
@@ -168,7 +186,7 @@ router.put('/nfs/:numero', (req, res) => {
     }
 
     if (!targetRow) {
-      return res.status(404).json({ error: 'Nota Fiscal correspondente a esta loja não encontrada.' });
+      return res.status(404).json({ error: 'Nota Fiscal correspondente a esta operação não encontrada.' });
     }
 
     const fields = [];
@@ -180,6 +198,7 @@ router.put('/nfs/:numero', (req, res) => {
     try { produtosGravados = JSON.parse(targetRow.products || '[]'); } catch (e) {}
     if (info || products) {
       const novoInfo = marcarEntrada(Object.assign({}, info || gravado), products || produtosGravados, gravado);
+      marcarContagem(novoInfo, products || produtosGravados, contagens(produtosGravados), gravado);
       fields.push('info = ?');
       values.push(JSON.stringify(novoInfo));
     }
@@ -231,7 +250,7 @@ router.patch('/nfs/:numero/item/:code', (req, res) => {
 
   acharLinhaNf(numero, loja, (err, linha) => {
     if (err) return res.status(500).json({ error: err.message });
-    if (!linha) return res.status(404).json({ error: 'Nota Fiscal não encontrada para esta loja.' });
+    if (!linha) return res.status(404).json({ error: 'Nota Fiscal não encontrada para esta operação.' });
 
     let produtos;
     try {
@@ -240,6 +259,7 @@ router.patch('/nfs/:numero/item/:code', (req, res) => {
       return res.status(500).json({ error: 'Não foi possível ler os produtos desta NF-e.' });
     }
 
+    const antes = contagens(produtos);
     const produto = produtos.find(p => String(p.code) === String(code));
     if (!produto) return res.status(404).json({ error: 'Produto não encontrado nesta NF-e.' });
 
@@ -252,6 +272,7 @@ router.patch('/nfs/:numero/item/:code', (req, res) => {
     try { info = JSON.parse(linha.info || '{}'); } catch (e) {}
     info.concluidaEm = null;
     marcarEntrada(info, produtos, info);
+    marcarContagem(info, produtos, antes, info);
 
     db.run('UPDATE nfs SET products = ?, info = ? WHERE id = ?', [JSON.stringify(produtos), JSON.stringify(info), linha.id], (err2) => {
       if (err2) return res.status(500).json({ error: err2.message });
@@ -284,7 +305,7 @@ router.post('/nfs/:numero/concluir', (req, res) => {
 
   acharLinhaNf(numero, loja, (err, linha) => {
     if (err) return res.status(500).json({ error: err.message });
-    if (!linha) return res.status(404).json({ error: 'Nota Fiscal não encontrada para esta loja.' });
+    if (!linha) return res.status(404).json({ error: 'Nota Fiscal não encontrada para esta operação.' });
 
     let info = {};
     try { info = JSON.parse(linha.info || '{}'); } catch (e) {}
