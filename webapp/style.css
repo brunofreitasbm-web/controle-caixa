@@ -382,7 +382,7 @@ html.sidebar-mobile-open body {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: url('icons/icon-192.png?v=4') center/contain no-repeat;
+  background: url('icons/icon-192.png?v=5') center/contain no-repeat;
   box-shadow: var(--shadow-md);
   flex-shrink: 0;
   transition: transform 0.3s ease;
@@ -5044,4 +5044,92 @@ button:disabled:not(._) {
   background: var(--surface-canvas);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+/* ==========================================================================
+   NADA FLUTUANTE SOBRE CONTEÚDO
+   --------------------------------------------------------------------------
+   O indicador de tempo real (realtime.js) e o "+" de novo registro ficam no
+   fluxo da barra superior, onde não cobrem campo nem botão.
+   ========================================================================== */
+#rt-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-1);
+  border: 1px solid var(--edge-default);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+/* No celular só o ponto de status quando está tudo bem; estados degradados
+   continuam escritos, para não dependerem só da cor. */
+.density-compact #rt-indicator { order: 3; }
+.density-compact #rt-indicator[data-estado="ao-vivo"] {
+  padding: 4px;
+  background: transparent;
+  border-color: transparent;
+}
+.density-compact #rt-indicator[data-estado="ao-vivo"] .rt-txt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.density-compact .topbar .fab {
+  position: static;
+  order: 3;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-size: 1.3rem;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   PONTO — grade de 3 colunas no desktop
+   --------------------------------------------------------------------------
+   O painel usa lg:col-span-2, classe que não existe no tailwind-compiled.css:
+   ele caía numa coluna só e o texto quebrava letra a letra.
+   ========================================================================== */
+@media (min-width: 1024px) {
+  #ponto-painel-admin {
+    grid-column: span 2 / span 2;
+    min-width: 0;
+  }
+  #ponto-painel-admin > .grid:first-child {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}
+
+/* ==========================================================================
+   ALVOS DE TOQUE — mínimo de 44px (Lei de Fitts)
+   --------------------------------------------------------------------------
+   Só em tela de toque ou estreita; o desktop com mouse fica como está.
+   ========================================================================== */
+@media (pointer: coarse), (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
+  button,
+  [role="button"]:not(.sync-badge),
+  .bottom-nav .bottom-nav-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    min-height: 44px;
+  }
 }

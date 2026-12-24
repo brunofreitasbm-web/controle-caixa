@@ -154,11 +154,11 @@
   };
 })();
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=4">
-<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=4">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=4">
-<link rel="manifest" href="manifest.json?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=5">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=5">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=5">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=5">
+<link rel="manifest" href="manifest.json?v=4">
 <link rel="stylesheet" href="style.css?v=36">
 <!-- Tailwind CSS estático compilado localmente -->
 <link rel="stylesheet" href="tailwind-compiled.css">
@@ -485,6 +485,8 @@
         <!-- Não existe mais troca de módulo na topbar: o sistema inteiro é o
              Cacau Show e os antigos módulos viraram submenus da sidebar. -->
         <button id="btn-instalar-pwa" class="btn-mini-outline hidden" title="Instalar aplicativo no dispositivo"><svg class="ico-svg" aria-hidden="true"><use href="#ico-mobile-screen-button"></use></svg> Instalar App</button>
+        <!-- Novo registro (casca compacta): na barra, para não cobrir campos. -->
+        <button id="fab-novo-registro" class="fab hidden" aria-label="Novo registro"><svg class="ico-svg" aria-hidden="true"><use href="#ico-plus"></use></svg></button>
         <div class="notifications-wrapper">
           <button id="btn-notificacoes" class="icon-btn hidden" title="Notificações" aria-label="Notificações"><svg class="ico-svg" aria-hidden="true"><use href="#ico-bell"></use></svg><span id="notificacao-badge" class="notificacao-badge hidden">0</span></button>
           <div id="notifications-dropdown" class="notifications-dropdown hidden">
@@ -2720,9 +2722,6 @@
 <!-- Bottom Navigation (Mobile PWA — #7). Conteúdo gerado por renderMenuRapido()
      a partir de QUICK_MENU_POR_ROLE, curado por perfil. -->
 <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Navegação mobile"></nav>
-
-<!-- FAB — Floating Action Button (mobile) -->
-<button id="fab-novo-registro" class="fab hidden" aria-label="Novo registro"><svg class="ico-svg" aria-hidden="true"><use href="#ico-plus"></use></svg></button>
 
 <script src="camera-universal.js?v=2"></script>
 <script src="upload-utils.js?v=1"></script>
