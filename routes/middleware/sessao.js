@@ -8,6 +8,9 @@ const { db } = require('../../config/database');
 // banco (colaboradores), nunca do cliente. Nada aqui lê, grava ou apaga PIN.
 const SESSAO_TTL_MS = 24 * 60 * 60 * 1000;
 
+// Papel do extinto módulo FaçaAmigos: a linha continua no banco, mas não dá acesso a nada.
+const PAPEL_EXTINTO = 'consultora_fa';
+
 const hashToken = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
 
 function criarSessao(usuario, cb) {
@@ -35,6 +38,7 @@ function lerSessao(req, cb) {
       if (err) return cb(err);
       if (!row || new Date(row.expira_em).getTime() < Date.now()) return cb(null, null);
       if (row.ativo !== null && row.ativo !== undefined && Number(row.ativo) === 0) return cb(null, null); // desligado pelo Hub: a sessão deixa de valer
+      if (row.role === PAPEL_EXTINTO) return cb(null, null);
       cb(null, { usuario: row.usuario, role: row.role || null });
     },
   );
@@ -75,4 +79,4 @@ function exigirSessaoTransicao(roles) {
   };
 }
 
-module.exports = { criarSessao, lerSessao, exigirSessao, exigirSessaoTransicao };
+module.exports = { PAPEL_EXTINTO, criarSessao, lerSessao, exigirSessao, exigirSessaoTransicao };

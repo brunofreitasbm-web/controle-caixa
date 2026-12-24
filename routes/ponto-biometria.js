@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../config/database');
-const { exigirSessaoTransicao } = require('./middleware/sessao');
+const { PAPEL_EXTINTO, exigirSessaoTransicao } = require('./middleware/sessao');
 
 // Espelha FACE_DETECTION_MIN_CONFIDENCE do frontend (webapp/app.js) — o
 // servidor não roda o modelo, mas exige que o score reportado pelo cliente
@@ -31,10 +31,10 @@ router.post('/biometria', (req, res) => {
     return res.status(400).json({ error: 'Usuário e embedding são obrigatórios.' });
   }
 
-  db.get('SELECT nome, ativo FROM colaboradores WHERE nome = ?', [usuario], (errColab, colab) => {
+  db.get('SELECT nome, role, ativo FROM colaboradores WHERE nome = ?', [usuario], (errColab, colab) => {
     if (errColab) return res.status(500).json({ error: errColab.message });
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado para cadastrar biometria.' });
-    if (colab.ativo !== null && colab.ativo !== undefined && Number(colab.ativo) === 0) {
+    if (colab.ativo !== null && colab.ativo !== undefined && Number(colab.ativo) === 0 || colab.role === PAPEL_EXTINTO) {
       return res.status(403).json({ error: 'Acesso desativado. Fale com a gestão.' });
     }
 

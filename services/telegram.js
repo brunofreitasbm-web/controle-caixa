@@ -66,7 +66,7 @@ const EMOJI_CAMPO = [
   [/sistema|unidade/i, '🏬']
 ];
 
-const RE_LOJA = /^(marambaia|icoaraci|havan|gr[aã]o par[aá]|parque ?shopping|parque circuito)$/i;
+const RE_LOJA = /^(marambaia|icoaraci|havan)$/i;
 
 function emojiCampo(label) {
   if (RE_LOJA.test(String(label).trim())) return '📍';

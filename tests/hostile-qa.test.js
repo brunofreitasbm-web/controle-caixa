@@ -22,6 +22,7 @@ before(() => {
         const app = express();
         app.use(express.json({ limit: '15mb' }));
         app.use('/api', caixaRouter);
+        app.use('/api', require('../routes/retiradas'));
         app.use('/api/nfe', nfeRouter);
         app.use('/api/ponto', pontoRouter);
 
@@ -235,49 +236,17 @@ test('Persistência de Retirada #7.1 - Marcação de envelope como retirado via 
 });
 
 // --------------------------------------------------------------------------
-// 7.2. FAÇAAMIGOS: Endpoints CRUD e Marcação de Retirada
+// 7.2. Módulo FaçaAmigos desativado
 // --------------------------------------------------------------------------
-test('FaçaAmigos #7.2 - Criar, atualizar retirada e listar registros-fa', async () => {
-  const faId = `fa_retirada_test_${Date.now()}`;
-  // 1. Criar registro FA
-  const postRes = await request('/registros-fa?usuario=Isabella', {
+test('FaçaAmigos desativado #7.2 - rotas removidas e retirada tipo fa recusada', async () => {
+  assert.equal((await fetch(`${baseUrl}/registros-fa`)).status, 404);
+
+  const res = await request('/solicitacoes-retirada', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      id: faId,
-      consultor: 'Consultor FA',
-      loja: 'Circuito',
-      tipoOperacao: 'Fechamento',
-      dataOperacao: new Date().toISOString().split('T')[0],
-      fundoCaixa: 100,
-      valorEnvelope: 500.00,
-      status: 'aguardando_retirada',
-      criadoEm: new Date().toISOString()
-    })
+    body: JSON.stringify({ id: `fa_${Date.now()}`, tipo: 'fa', registroIds: ['x'], actorUsuario: 'Alexandra', responsavel: 'T', dataRetirada: new Date().toISOString() })
   });
-  assert.equal(postRes.status, 200);
-
-  // 2. Atualizar status FA para retirado
-  const dataRetirada = new Date().toISOString();
-  const putRes = await request(`/registros-fa/${faId}?usuario=Isabella`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      status: 'retirado',
-      dataRetirada: dataRetirada,
-      retiradoPor: 'Isabella',
-      confirmadoPorApp: 'Isabella'
-    })
-  });
-  assert.equal(putRes.status, 200);
-  assert.equal(putRes.body.success, true);
-
-  // 3. Consultar via GET /registros-fa e verificar persistência
-  const getRes = await request('/registros-fa');
-  assert.equal(getRes.status, 200);
-  const regFaAtualizado = getRes.body.find(r => r.id === faId);
-  assert.ok(regFaAtualizado, 'Registro FA deve existir na listagem');
-  assert.equal(regFaAtualizado.status, 'retirado', 'Status FA deve ser persistido como retirado');
+  assert.equal(res.status, 400);
 });
 
 // --------------------------------------------------------------------------
@@ -402,16 +371,7 @@ test('Upload #4 - POST /registros valida fotoEnvelope', async () => {
   assert.equal(putRuim.status, 400);
 });
 
-test('Upload #5 - POST /registros-fa valida fotoEnvelope', async () => {
-  const res = await request('/registros-fa', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id: `up_fa_${Date.now()}`, consultor: 'T', loja: 'Marambaia', tipoOperacao: 'Abertura', fotoEnvelope: 'data:application/pdf;base64,' + b64(PDF_BYTES) })
-  });
-  assert.equal(res.status, 400);
-});
-
-test('Upload #6 - /ponto/sync e /ponto/ajuste validam fotos/comprovantes', async () => {
+test('Upload #5 - /ponto/sync e /ponto/ajuste validam fotos/comprovantes', async () => {
   const headers = { 'Content-Type': 'application/json' };
   const sync = await fetch(`${baseUrl}/ponto/sync`, {
     method: 'POST', headers,

@@ -199,7 +199,7 @@ function dbRunAsync(sql, params = []) {
 // em 2 meses. Cada rodada executa centenas de CREATE/ALTER/DROP, e cada DDL dispara o recarregamento
 // do cache de schema do PostgREST (a cada ~2 min), trava tabelas com ALTER TABLE e invalida o cache
 // de catálogo de todas as conexões do banco.
-const SCHEMA_VERSION = '2026-10-01.1';
+const SCHEMA_VERSION = '2026-12-24.1';
 
 function initDb(onSuccess) {
   // SQLite local (desenvolvimento): mantém o comportamento de sempre.
@@ -221,6 +221,25 @@ function initDb(onSuccess) {
           if (onSuccess) onSuccess();
         }
       );
+    });
+  });
+}
+
+function excluirColaboradores(chave, nomes) {
+  const run = (sql, params) => new Promise((resolve, reject) => db.run(sql, params, (err) => (err ? reject(err) : resolve())));
+  const marcas = nomes.map(() => '?').join(', ');
+  return new Promise(resolve => {
+    db.get('SELECT valor FROM configuracoes WHERE chave = ?', [chave], async (err, row) => {
+      if (err || row) return resolve();
+      try {
+        for (const [tabela, coluna] of [['pins', 'usuario'], ['sessoes_auth', 'usuario'], ['push_subscriptions', 'usuario'], ['colaboradores', 'nome']]) {
+          await run(`DELETE FROM ${tabela} WHERE ${coluna} IN (${marcas})`, nomes);
+        }
+        await run('INSERT INTO configuracoes (chave, valor) VALUES (?, ?)', [chave, new Date().toISOString()]);
+      } catch (e) {
+        console.error('Falha ao excluir colaboradores:', e.message);
+      }
+      resolve();
     });
   });
 }
@@ -1033,15 +1052,8 @@ function runInitDdl(onSuccess) {
         return new Promise(resolve => {
           db.get('SELECT COUNT(*) as count FROM colaboradores', [], (err3, row) => {
             const defaultUsers = [
-              { nome: "Ana Júlia", role: "consultora" },
-              { nome: "Vitória", role: "consultora" },
-              { nome: "Débora", role: "consultora" },
               { nome: "Alexandra", role: "consultora_dashboard" },
               { nome: "Janine", role: "consultora" },
-              { nome: "Estheffany", role: "consultora" },
-              { nome: "Sabrina", role: "consultora" },
-              { nome: "Alice", role: "consultora_fa" },
-              { nome: "Alessandra", role: "consultora_fa" },
               { nome: "Isabella", role: "owner" },
               { nome: "Bruno", role: "owner" }
             ];
@@ -1142,6 +1154,11 @@ function runInitDdl(onSuccess) {
           });
         });
       });
+
+      // Exclusão definitiva pedida pela gestão (12/2026). Roda uma única vez, marcada em
+      // `configuracoes`, para não apagar quem for cadastrado depois com o mesmo nome.
+      // Lançamentos de caixa e ponto continuam guardados com o nome.
+      promise = promise.then(() => excluirColaboradores('exclusao_2026_12', ["Ana Júlia", "Vitória", "Sabrina", "Débora", "Estheffany"]));
 
       promise.then(() => {
         console.log('Banco de dados inicializado com sucesso.');

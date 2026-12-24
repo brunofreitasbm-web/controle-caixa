@@ -1,12 +1,12 @@
 {
   "name": "HuB Operações",
   "short_name": "HuB Operações",
-  "description": "HuB Operações - Cacau Show (Módulos Financeiro e Logístico) e FaçaAmigos",
+  "description": "HuB Operações - Cacau Show (Módulos Financeiro e Logístico)",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#533927",
-  "theme_color": "#F5EAD8",
+  "background_color": "#F7F6F2",
+  "theme_color": "#F7F6F2",
   "orientation": "portrait",
   "icons": [
     {
