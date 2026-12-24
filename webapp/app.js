@@ -10569,7 +10569,7 @@ function obterProdutosAVencer() {
 // Sino, itens "Avisos" dos menus e faixa do topo.
 function destacarProdutosAVencer(lista) {
   const n = lista.length;
-  document.querySelectorAll('#btn-notificacoes, .tab-btn[data-tab="avisos"], .bottom-nav-btn[data-tab="avisos"]').forEach(el => {
+  document.querySelectorAll('#btn-notificacoes, .bottom-nav-btn[data-tab="avisos"]').forEach(el => {
     el.classList.toggle("alerta-vencimento", n > 0);
     el.dataset.vencendo = n;
   });

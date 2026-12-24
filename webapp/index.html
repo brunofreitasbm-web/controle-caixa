@@ -345,19 +345,15 @@
     <nav class="sidebar-nav" role="tablist" aria-label="Navegação principal">
 
       <!-- ===================== NÍVEL 1: ITENS DIRETOS =====================
-           "Hoje" e "Avisos" são transversais a todos os módulos — não moram
-           em nenhum acordeão de propósito, para continuarem a um clique de
-           qualquer tela. A visibilidade de cada botão é decidida do mesmo
+           "Hoje" é transversal a todos os módulos — não mora em nenhum
+           acordeão, para ficar a um clique de qualquer tela. "Avisos" abre
+           pelo sino do topo e pela barra de baixo. A visibilidade de cada botão é decidida do mesmo
            jeito que a de qualquer outro tab-btn: por tabsPermitidas,
            calculado a partir de TABS_POR_ROLE. -->
       <div class="sidebar-group-content" style="margin-bottom: 8px;">
         <button class="tab-btn hidden" id="tab-btn-hoje" data-tab="hoje" role="tab" aria-selected="false" aria-controls="tab-hoje" data-tip="Meta do dia, check-in da hora e pendências — resumo rápido pra quem opera uma operação só">
           <span class="tab-icon"><svg class="ico-svg" aria-hidden="true"><use href="#ico-bullseye"></use></svg></span>
           <span class="tab-text">Hoje</span>
-        </button>
-        <button class="tab-btn hidden" id="tab-btn-avisos" data-tab="avisos" role="tab" aria-selected="false" aria-controls="tab-avisos" data-tip="Central de pendências: envelopes aguardando retirada e outros avisos do seu perfil">
-          <span class="tab-icon"><svg class="ico-svg" aria-hidden="true"><use href="#ico-bell"></use></svg></span>
-          <span class="tab-text">Avisos</span>
         </button>
       </div>
 
@@ -2659,6 +2655,6 @@
 <script src="modules/meta-hora-hora.js?v=1"></script>
 <script src="modules/colaboradores.js?v=3"></script>
 <script src="back-handler.js?v=1"></script>
-<script src="app.js?v=69"></script>
+<script src="app.js?v=70"></script>
 </body>
 </html>
