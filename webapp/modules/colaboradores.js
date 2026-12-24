@@ -199,7 +199,10 @@ if (btnAdminPinSalvar) {
       showToast("O PIN deve conter exatamente 4 dígitos.", "erro");
       return;
     }
-    await salvarPinAPI(usuarioPinAdminEmEdicao, pinDigitado);
+    if ((await salvarPinAPI(usuarioPinAdminEmEdicao, pinDigitado)) === null) {
+      showToast("O servidor recusou a troca do PIN.", "erro");
+      return;
+    }
     pins[usuarioPinAdminEmEdicao] = '****';
     localStorage.setItem(PIN_KEY, JSON.stringify(pins));
     showToast(`PIN de ${usuarioPinAdminEmEdicao} alterado com sucesso!`, "sucesso");
@@ -222,8 +225,13 @@ if (btnAdminPinResetar) {
 
     if (API_ONLINE) {
       try {
-        await fetch(`${API_BASE}/pins/${encodeURIComponent(usuarioPinAdminEmEdicao)}`, { method: "DELETE" });
-      } catch (e) { console.error(e); }
+        const res = await fetch(`${API_BASE}/pins/${encodeURIComponent(usuarioPinAdminEmEdicao)}`, { method: "DELETE" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } catch (e) {
+        console.error(e);
+        showToast("Não foi possível remover o PIN.", "erro");
+        return;
+      }
     }
     delete pins[usuarioPinAdminEmEdicao];
     localStorage.setItem(PIN_KEY, JSON.stringify(pins));
@@ -375,7 +383,10 @@ if (formCadastrarColab) {
           return;
         }
         if (pin) {
-          await salvarPinAPI(nome, pin);
+          if ((await salvarPinAPI(nome, pin)) === null) {
+            showToast("Cadastro salvo, mas o servidor recusou o PIN.", "erro");
+            return;
+          }
           pins[nome] = '****';
           localStorage.setItem(PIN_KEY, JSON.stringify(pins));
         }

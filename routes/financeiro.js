@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { db } = require('../config/database');
 const requireOwner = require('./middleware/requireOwner');
+const { exigirLogin, autor } = require('./middleware/sessao');
 const { marcarEntrada, marcarContagem, contagens } = require('../services/nf-datas');
 
 /**
@@ -30,7 +31,7 @@ function acharLinhaNf(numero, loja, cb) {
 // busca/filtro no cliente (não é paginada). Hoje a tabela tem poucas dezenas
 // de linhas — o LIMIT é só uma trava pra não deixar a query virar um scan
 // sem fim se isso crescer muito antes de existir paginação de verdade.
-router.get('/nfs', (req, res) => {
+router.get('/nfs', exigirLogin(), (req, res) => {
   db.all('SELECT * FROM nfs ORDER BY criadoEm DESC LIMIT 2000', [], (err, rows) => {
     if (err) return res.status(500).json({ error: err.message });
     try {
@@ -48,7 +49,7 @@ router.get('/nfs', (req, res) => {
   });
 });
 
-router.post('/nfs', (req, res) => {
+router.post('/nfs', exigirLogin(), (req, res) => {
   const { numero, info, products } = req.body;
   if (!numero) return res.status(400).json({ error: 'Número da NF-e é obrigatório.' });
 
@@ -114,7 +115,7 @@ router.post('/nfs', (req, res) => {
   });
 });
 
-router.put('/nfs/:numero', (req, res) => {
+router.put('/nfs/:numero', exigirLogin(), (req, res) => {
   let { numero } = req.params;
   const { info, products } = req.body;
 
@@ -201,9 +202,10 @@ router.put('/nfs/:numero', (req, res) => {
  * a chegar levava consigo a cópia desatualizada da outra). Aqui o merge é feito
  * no servidor: lê a linha, altera só o produto informado e regrava.
  */
-router.patch('/nfs/:numero/item/:code', (req, res) => {
+router.patch('/nfs/:numero/item/:code', exigirLogin(), (req, res) => {
   let { numero, code } = req.params;
-  const { countedQty, usuario } = req.body || {};
+  const { countedQty } = req.body || {};
+  const usuario = autor(req, req.body && req.body.usuario);
   let loja = (req.body && req.body.loja) || '';
 
   if (numero.includes('_')) {
@@ -248,9 +250,9 @@ router.patch('/nfs/:numero/item/:code', (req, res) => {
 });
 
 /** Marca a conferência como concluída. */
-router.post('/nfs/:numero/concluir', (req, res) => {
+router.post('/nfs/:numero/concluir', exigirLogin(), (req, res) => {
   let { numero } = req.params;
-  const { usuario } = req.body || {};
+  const usuario = autor(req, req.body && req.body.usuario);
   let loja = (req.body && req.body.loja) || '';
 
   if (numero.includes('_')) {
@@ -295,9 +297,10 @@ function acharProduto(produtos, item, itens) {
  * uma leitura e uma gravação (contagens, crédito de estoque e conclusão).
  * Reenviar o mesmo pacote (fila offline) não muda datas já gravadas.
  */
-router.post('/nfs/:numero/conferencia', (req, res) => {
+router.post('/nfs/:numero/conferencia', exigirLogin(), (req, res) => {
   let { numero } = req.params;
-  const { usuario, itens } = req.body || {};
+  const { itens } = req.body || {};
+  const usuario = autor(req, req.body && req.body.usuario);
   let loja = (req.body && req.body.loja) || '';
 
   if (numero.includes('_')) {

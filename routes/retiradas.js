@@ -5,6 +5,7 @@ const { db, normalizeRow } = require('../config/database');
 const { registrarLog } = require('../config/logger');
 const { enviarNotificacaoRetiradaSolicitada } = require('../config/notifications');
 const requireOwner = require('./middleware/requireOwner');
+const { exigirLogin, autor } = require('./middleware/sessao');
 
 const BCRYPT_ROUNDS = 10;
 
@@ -75,8 +76,9 @@ function verificarPin(usuario, pin) {
 // Cria uma solicitação de retirada: a Líder de Operações propõe a retirada de
 // um ou mais envelopes, e Bruno/Isabella recebem push + um modal que abre
 // sozinho para autorizar com o PIN deles (não o dela).
-router.post('/solicitacoes-retirada', (req, res) => {
-  const { id, tipo, registroIds, loja, valorTotal, responsavel, dataRetirada, actorUsuario } = req.body;
+router.post('/solicitacoes-retirada', exigirLogin(), (req, res) => {
+  const { id, tipo, registroIds, loja, valorTotal, responsavel, dataRetirada } = req.body;
+  const actorUsuario = autor(req, req.body.actorUsuario);
 
   if (!id || !tipo || !Array.isArray(registroIds) || registroIds.length === 0 || !actorUsuario) {
     return res.status(400).json({ error: 'id, tipo, registroIds e actorUsuario são obrigatórios.' });
@@ -111,7 +113,7 @@ router.post('/solicitacoes-retirada', (req, res) => {
 
 // Lista solicitações (uso: Bruno/Isabella buscam pendentes ao abrir o app;
 // a Líder de Operações acompanha o status das que ela mesma criou).
-router.get('/solicitacoes-retirada', (req, res) => {
+router.get('/solicitacoes-retirada', exigirLogin(), (req, res) => {
   const { status } = req.query;
   const sql = status
     ? 'SELECT * FROM solicitacoes_retirada WHERE status = ? ORDER BY criadoEm DESC'

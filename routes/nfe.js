@@ -2,10 +2,14 @@ const express = require('express');
 const router = express.Router();
 const { db, normalizeRow } = require('../config/database');
 const { registrarLog } = require('../config/logger');
+const { exigirLogin, autor } = require('./middleware/sessao');
+
+// A tela destes registros é só do owner.
+const soOwner = exigirLogin(['owner']);
 const { enviarNotificacaoNfePendente, enviarNotificacaoNfeConferida } = require('../config/notifications');
 
 // 1. Listar todas as NFEs para conferência
-router.get('/', (req, res) => {
+router.get('/', soOwner, (req, res) => {
   const { loja, status, data } = req.query;
   let sql = 'SELECT * FROM nfe_conferencia WHERE 1=1';
   const params = [];
@@ -33,7 +37,7 @@ router.get('/', (req, res) => {
 });
 
 // 2. Registrar nova NFE para conferência
-router.post('/', (req, res) => {
+router.post('/', soOwner, (req, res) => {
   const { loja, numeroNfe, chaveAcesso, dataEmissao, valor, observacoes } = req.body;
 
   if (!loja || !valor) {
@@ -66,7 +70,7 @@ router.post('/', (req, res) => {
 
       enviarNotificacaoNfePendente(loja, numeroNfe, valorNum);
 
-      const usuarioLog = req.query.usuario || 'Sistema';
+      const usuarioLog = autor(req, req.query.usuario) || 'Sistema';
       registrarLog(id, 'NFE_CREATE', `NFE registrada para conferência: ${loja} - R$ ${valorNum}`, usuarioLog);
 
       res.json({ success: true, id });
@@ -75,7 +79,7 @@ router.post('/', (req, res) => {
 });
 
 // 3. Atualizar status de conferência da NFE
-router.put('/:id/status', (req, res) => {
+router.put('/:id/status', soOwner, (req, res) => {
   const { id } = req.params;
   const { status, observacoes, conferidoPor } = req.body;
 
@@ -84,7 +88,7 @@ router.put('/:id/status', (req, res) => {
   }
 
   const agora = new Date().toISOString();
-  const usuarioLog = conferidoPor || req.query.usuario || 'Owner';
+  const usuarioLog = autor(req, conferidoPor || req.query.usuario) || 'Owner';
 
   db.run(
     `UPDATE nfe_conferencia SET status = ?, observacoes = COALESCE(?, observacoes), conferidoPor = ?, atualizadoEm = ? WHERE id = ?`,
@@ -107,9 +111,9 @@ router.put('/:id/status', (req, res) => {
 });
 
 // 4. Remover registro de NFE
-router.delete('/:id', (req, res) => {
+router.delete('/:id', soOwner, (req, res) => {
   const { id } = req.params;
-  const usuarioLog = req.query.usuario || 'Desconhecido';
+  const usuarioLog = autor(req, req.query.usuario) || 'Desconhecido';
 
   db.run('DELETE FROM nfe_conferencia WHERE id = ?', [id], function(err) {
     if (err) return res.status(500).json({ error: err.message });

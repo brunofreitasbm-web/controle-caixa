@@ -5,8 +5,13 @@ const { enviarEmailGenerico } = require('../config/notifications');
 const { registrarLog } = require('../config/logger');
 const { validarDataUrl } = require('../config/data-url');
 const { nomesInativos } = require('./middleware/ativo');
+const { exigirLogin, sessaoObrigatoria, autor } = require('./middleware/sessao');
 
-router.post('/sync', (req, res) => {
+const ehGestor = (role) => role === 'owner' || role === 'consultora_dashboard';
+
+// O `usuario` de cada batida NÃO é trocado pelo da sessão: num aparelho compartilhado a fila
+// offline de uma pessoa pode subir depois que outra entrou.
+router.post('/sync', exigirLogin(), (req, res) => {
   const records = req.body.records || [];
   if (!Array.isArray(records)) {
     return res.status(400).json({ error: 'Registros inválidos.' });
@@ -91,8 +96,9 @@ router.post('/sync', (req, res) => {
   }
 });
 
-router.post('/ajuste', (req, res) => {
-  const { id, usuario, data, tipo, motivo, comprovante } = req.body;
+router.post('/ajuste', exigirLogin(), (req, res) => {
+  const { id, data, tipo, motivo, comprovante } = req.body;
+  const usuario = autor(req, req.body.usuario);
   if (comprovante) {
     const v = validarDataUrl(comprovante, { permitirPdf: true });
     if (!v.ok) return res.status(400).json({ error: `comprovante: ${v.error}` });
@@ -116,10 +122,14 @@ router.post('/ajuste', (req, res) => {
   });
 });
 
-router.get('/historico', (req, res) => {
-  const { usuario } = req.query;
+// Cada um vê o próprio ponto; gestor (owner / Líder de Operações) vê o de qualquer pessoa.
+router.get('/historico', exigirLogin(), (req, res) => {
+  const usuario = req.query.usuario || (req.sessao && req.sessao.usuario);
   if (!usuario) {
     return res.status(400).json({ error: 'Usuário é obrigatório.' });
+  }
+  if (sessaoObrigatoria() && !ehGestor(req.sessao.role) && usuario !== req.sessao.usuario) {
+    return res.status(403).json({ error: 'Acesso negado.' });
   }
 
   db.all('SELECT * FROM ponto_registros WHERE usuario = ? ORDER BY timestamp ASC', [usuario], (err, rows) => {
@@ -132,51 +142,40 @@ router.get('/historico', (req, res) => {
   });
 });
 
-// Relatório administrativo: todas as colaboradoras se for gestor/owner, ou filtrado pelo próprio usuário.
-router.get('/relatorio', (req, res) => {
-  const { operacao, usuario } = req.query;
-  const userTrim = (usuario || '').trim();
+// Relatório administrativo: gestor (owner / Líder de Operações) vê todos; os demais, só o
+// próprio. Quem pede e o papel vêm da sessão.
+router.get('/relatorio', exigirLogin(), (req, res) => {
+  const { operacao } = req.query;
 
-  if (!userTrim) {
-    const sql = operacao && operacao !== 'todas'
-      ? 'SELECT * FROM ponto_registros WHERE operacao = ? ORDER BY timestamp DESC LIMIT 5000'
-      : 'SELECT * FROM ponto_registros ORDER BY timestamp DESC LIMIT 5000';
-    const params = operacao && operacao !== 'todas' ? [operacao] : [];
-    return db.all(sql, params, (err, rows) => {
+  const listar = (somenteDe) => {
+    const filtros = [];
+    const params = [];
+    if (somenteDe) { filtros.push('usuario = ?'); params.push(somenteDe); }
+    if (operacao && operacao !== 'todas') { filtros.push('operacao = ?'); params.push(operacao); }
+    const onde = filtros.length ? ` WHERE ${filtros.join(' AND ')}` : '';
+    db.all(`SELECT * FROM ponto_registros${onde} ORDER BY timestamp DESC LIMIT 5000`, params, (err, rows) => {
       if (err) return res.status(500).json({ error: err.message });
       res.json({ registros: rows || [] });
     });
-  }
+  };
 
+  if (sessaoObrigatoria()) return listar(ehGestor(req.sessao.role) ? null : req.sessao.usuario);
+
+  // Modo de emergência: comportamento antigo, pelo ?usuario= (sem ele, devolve tudo).
+  const userTrim = (req.query.usuario || '').trim();
+  if (!userTrim) return listar(null);
   db.get('SELECT role FROM colaboradores WHERE nome = ?', [userTrim], (err, colab) => {
     if (err) return res.status(500).json({ error: err.message });
-    const isGestor = colab && (colab.role === 'owner' || colab.role === 'consultora_dashboard');
-    
-    let sql, params;
-    if (isGestor) {
-      sql = operacao && operacao !== 'todas'
-        ? 'SELECT * FROM ponto_registros WHERE operacao = ? ORDER BY timestamp DESC LIMIT 5000'
-        : 'SELECT * FROM ponto_registros ORDER BY timestamp DESC LIMIT 5000';
-      params = operacao && operacao !== 'todas' ? [operacao] : [];
-    } else {
-      sql = operacao && operacao !== 'todas'
-        ? 'SELECT * FROM ponto_registros WHERE usuario = ? AND operacao = ? ORDER BY timestamp DESC LIMIT 5000'
-        : 'SELECT * FROM ponto_registros WHERE usuario = ? ORDER BY timestamp DESC LIMIT 5000';
-      params = operacao && operacao !== 'todas' ? [userTrim, operacao] : [userTrim];
-    }
-
-    db.all(sql, params, (err2, rows) => {
-      if (err2) return res.status(500).json({ error: err2.message });
-      res.json({ registros: rows || [] });
-    });
+    listar(colab && ehGestor(colab.role) ? null : userTrim);
   });
 });
 
 // Envio da Folha de Ponto (PDF) para o contador. O PDF é gerado no cliente
 // (jsPDF, mesma função do download) e chega aqui já em base64 — assim não
 // precisamos duplicar a montagem do layout no servidor.
-router.post('/folha-email', (req, res) => {
-  const { email, assunto, mensagem, pdfBase64, nomeArquivo, remetente } = req.body;
+router.post('/folha-email', exigirLogin(), (req, res) => {
+  const { email, assunto, mensagem, pdfBase64, nomeArquivo } = req.body;
+  const remetente = autor(req, req.body.remetente);
 
   if (!email || !pdfBase64) {
     return res.status(400).json({ error: 'E-mail do contador e o PDF são obrigatórios.' });

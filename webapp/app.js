@@ -25,20 +25,38 @@ const PIN_KEY = "cacaushow_pins_v1";
 const CONFIG_KEY = "cacaushow_config";
 const THEME_KEY = "cacaushow_theme";
 // Token de sessão do servidor (emitido em /auth/verify e /auth/sso). Vai como Bearer em
-// toda chamada à própria API; as rotas de PIN e de papéis dependem dele no servidor.
+// toda chamada à própria API; sem ele o servidor responde 401 a quase tudo e o
+// app pede o PIN de novo (ver aoRejeitarSessao).
 (function instalarTokenNaApi() {
   const fetchOriginal = window.fetch.bind(window);
   window.fetch = function (input, init) {
+    let daApi = false;
+    let url = "";
+    let token = null;
     try {
-      const url = typeof input === "string" ? input : (input && input.url) || "";
-      const token = localStorage.getItem(AUTH_TOKEN_KEY);
-      if (token && url.startsWith(API_BASE)) {
+      url = typeof input === "string" ? input : (input && input.url) || "";
+      daApi = url.startsWith(API_BASE);
+      token = localStorage.getItem(AUTH_TOKEN_KEY);
+      if (token && daApi) {
         const headers = new Headers((init && init.headers) || (typeof input !== "string" && input.headers) || {});
         if (!headers.has("Authorization")) headers.set("Authorization", "Bearer " + token);
         init = { ...(init || {}), headers };
       }
     } catch (_e) { /* sem token: segue como antes */ }
-    return fetchOriginal(input, init);
+    const pedido = fetchOriginal(input, init);
+    if (!daApi || url.startsWith(API_BASE + "/auth/")) return pedido;
+    return pedido.then(async res => {
+      if (res.status !== 401) return res;
+      // Resposta atrasada de um token já trocado não derruba a sessão nova.
+      if (localStorage.getItem(AUTH_TOKEN_KEY) !== token) return res;
+      // Em "autorizar retirada", 401 também quer dizer PIN digitado errado.
+      if (/\/autorizar(\?|$)/.test(url)) {
+        const corpo = await res.clone().json().catch(() => ({}));
+        if (/PIN/.test(corpo.error || "")) return res;
+      }
+      aoRejeitarSessao();
+      return res;
+    });
   };
 })();
 function guardarTokenSessao(token) {
@@ -48,6 +66,38 @@ function guardarTokenSessao(token) {
 }
 function limparTokenSessao() {
   try { localStorage.removeItem(AUTH_TOKEN_KEY); } catch (_e) {}
+}
+function temTokenSessao() {
+  try { return !!localStorage.getItem(AUTH_TOKEN_KEY); } catch (_e) { return false; }
+}
+
+// O servidor recusou a sessão (401). Pede o PIN uma vez só; nada é descartado:
+// fila offline, contagem pendente, rascunhos de NF-e e de formulário ficam, e
+// são reenviados depois de entrar.
+let sessaoRecusada = false;
+function aoRejeitarSessao() {
+  if (!currentUser || sessaoRecusada) return;
+  sessaoRecusada = true;
+  // Se o app ainda não abriu, renderApp()/entrarNoApp() mostram a tela de PIN.
+  if (dadosCarregados && loginOverlay.classList.contains("hidden")) pedirPinDeNovo();
+}
+
+function pedirPinDeNovo() {
+  const overlay = document.getElementById("session-overlay");
+  overlay.style.zIndex = "100000"; // acima de qualquer modal aberto
+  overlay.querySelector("#session-title").textContent = "Entre novamente";
+  overlay.querySelector(".modal-sub").textContent = `${currentUser.nome}, digite seu PIN para continuar. O que não foi enviado está salvo neste aparelho.`;
+  lockSession();
+}
+
+// Some com o pedido de PIN e devolve o texto da pausa por inatividade.
+function fecharPedidoDePin() {
+  sessaoRecusada = false;
+  const overlay = document.getElementById("session-overlay");
+  overlay.classList.add("hidden");
+  overlay.style.zIndex = "";
+  overlay.querySelector("#session-title").textContent = "Sessão pausada";
+  overlay.querySelector(".modal-sub").textContent = "Você ficou inativo(a). Digite seu PIN para continuar.";
 }
 const RISCO_DIAS = 2; // envelope aguardando retirada por mais de N dias = alerta
 
@@ -598,7 +648,10 @@ function garantirHistoricoCompleto() {
   if (historicoCompleto) return Promise.resolve(false);
   if (!API_ONLINE) return Promise.resolve(false);
   if (_historicoCompletoPromise) return _historicoCompletoPromise;
-  _historicoCompletoPromise = fetch(`${API_BASE}/registros`).then(r => r.json()).then(reg => {
+  _historicoCompletoPromise = fetch(`${API_BASE}/registros`).then(r => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  }).then(reg => {
     if (Array.isArray(reg)) { registros = reg; salvarCacheLocal(STORAGE_KEY, registros); }
     historicoCompleto = true;
     return true;
@@ -783,93 +836,114 @@ async function consumirTicketHubGestao() {
   }
 }
 
+// Antes do login só vem o que é público (quem tem PIN e a lista de nomes).
 async function inicializarDados() {
   await checkApiConnection();
+  carregarDadosLocais();
 
   if (API_ONLINE) {
     try {
-      const [resReg, resPins, resConfig] = await Promise.all([
-        fetch(`${API_BASE}/registros?desde=${desdeJanelaRegistros()}`),
-        fetch(`${API_BASE}/pins`),
-        fetch(`${API_BASE}/config`)
-      ]);
-
-      const dataReg = await resReg.json();
-      registros = Array.isArray(dataReg) ? dataReg : [];
-      salvarCacheLocal(STORAGE_KEY, registros);
-
       // GET /api/pins agora retorna apenas quais usuários têm PIN (sem os PINs reais)
-      const pinsMap = await resPins.json();
-      // Marcar quais usuários têm PIN configurado
-      Object.keys(pinsMap).forEach(u => { pins[u] = pins[u] || '****'; });
-      // Manter pins locais para fallback offline
-      if (Object.keys(pins).length) localStorage.setItem(PIN_KEY, JSON.stringify(pins));
-
-      config = await resConfig.json();
-      if (!config.linkGrupo) config.linkGrupo = "";
-
-      // Sincronizar preferências de notificação do servidor para local
-      if (config.notificacoes_config) {
-        try {
-          const serverPrefs = JSON.parse(config.notificacoes_config);
-          localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(serverPrefs));
-        } catch (e) {
-          console.error("Erro ao sincronizar notificacoes_config do servidor:", e);
-        }
+      const resPins = await fetch(`${API_BASE}/pins`);
+      if (resPins.ok) {
+        const pinsMap = await resPins.json();
+        // Marcar quais usuários têm PIN configurado
+        Object.keys(pinsMap).forEach(u => { pins[u] = pins[u] || '****'; });
+        // Manter pins locais para fallback offline
+        if (Object.keys(pins).length) localStorage.setItem(PIN_KEY, JSON.stringify(pins));
       }
-
-      // Localização (geofencing), horário e meta das operações: cadastro
-      // centralizado no servidor (tabela `configuracoes`), para que a cerca
-      // virtual valha igual em qualquer dispositivo/colaboradora — não só no
-      // navegador de quem configurou. Strings JSON, mesmo padrão do
-      // notificacoes_config acima.
-      if (config.operacoesGeoloc) {
-        try {
-          Object.assign(LOJAS_GEOLOC, JSON.parse(config.operacoesGeoloc));
-        } catch (e) {
-          console.error("Erro ao sincronizar operacoesGeoloc do servidor:", e);
-        }
-      }
-      if (config.operacoesConfig) {
-        try {
-          Object.assign(OPERACOES_CONFIG, JSON.parse(config.operacoesConfig));
-        } catch (e) {
-          console.error("Erro ao sincronizar operacoesConfig do servidor:", e);
-        }
-      }
-      descartarOperacoesRemovidas();
-      if (config.geofenceRaioMetros !== undefined) {
-        GEOFENCE_RAIO_METROS = parseInt(config.geofenceRaioMetros) || 50;
-      }
-
-      // Chave mestra de notificações de eventos (default: desativada)
-      localStorage.setItem(NOTIF_MASTER_KEY, notifMasterFromValue(config.notificacoes_eventos_ativas) ? "1" : "0");
-      renderNotificationTable();
-
-      // Carregar lista de colaboradores cadastrados
-      await carregarColaboradores();
     } catch (e) {
       console.error("Erro ao puxar dados da API:", e);
-      carregarDadosLocais();
     }
-
-  } else {
-    carregarDadosLocais();
-    carregarColaboradores();
   }
+  await carregarColaboradores();
 
   await consumirTicketHubGestao();
+  // Entrada direta (Owner/Líder) com token salvo: lê os dados antes de abrir.
+  // Token vencido responde 401 e renderApp() manda para a tela de PIN.
+  if (currentUser && PERFIS_ENTRADA_DIRETA.includes(currentUser.role) && temTokenSessao()) {
+    await carregarDadosDaSessao();
+  }
   renderApp();
   if (mensagemEntradaHub) showToast(mensagemEntradaHub, "erro");
-  // Depois do login liberado, e fora do try/catch acima: mesmo que
-  // registros/pins/config tenham falhado, a conferência de NF-e sincroniza.
-  if (API_ONLINE) await sincronizarNfsDoServidor();
-  aposCargaInicial();
-  // Sinaliza que os dados do servidor foram carregados — DOMContentLoaded vai renderizar
+  if (!API_ONLINE) aposCargaInicial(); // agenda o reenvio quando a conexão voltar
+  // Sinaliza que a carga inicial terminou — DOMContentLoaded vai renderizar
   window._nfsServerLoaded = true;
+}
+
+function aplicarConfigDoServidor(dados) {
+  config = dados;
+  if (!config.linkGrupo) config.linkGrupo = "";
+
+  // Sincronizar preferências de notificação do servidor para local
+  if (config.notificacoes_config) {
+    try {
+      const serverPrefs = JSON.parse(config.notificacoes_config);
+      localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(serverPrefs));
+    } catch (e) {
+      console.error("Erro ao sincronizar notificacoes_config do servidor:", e);
+    }
+  }
+
+  // Localização (geofencing), horário e meta das operações: cadastro
+  // centralizado no servidor (tabela `configuracoes`), para que a cerca
+  // virtual valha igual em qualquer dispositivo/colaboradora — não só no
+  // navegador de quem configurou. Strings JSON, mesmo padrão do
+  // notificacoes_config acima.
+  if (config.operacoesGeoloc) {
+    try {
+      Object.assign(LOJAS_GEOLOC, JSON.parse(config.operacoesGeoloc));
+    } catch (e) {
+      console.error("Erro ao sincronizar operacoesGeoloc do servidor:", e);
+    }
+  }
+  if (config.operacoesConfig) {
+    try {
+      Object.assign(OPERACOES_CONFIG, JSON.parse(config.operacoesConfig));
+    } catch (e) {
+      console.error("Erro ao sincronizar operacoesConfig do servidor:", e);
+    }
+  }
+  descartarOperacoesRemovidas();
+  if (config.geofenceRaioMetros !== undefined) {
+    GEOFENCE_RAIO_METROS = parseInt(config.geofenceRaioMetros) || 50;
+  }
+
+  // Chave mestra de notificações de eventos (default: desativada)
+  localStorage.setItem(NOTIF_MASTER_KEY, notifMasterFromValue(config.notificacoes_eventos_ativas) ? "1" : "0");
+  renderNotificationTable();
+}
+
+// Dados da operação: só depois do login, com o token da sessão.
+async function carregarDadosDaSessao() {
+  if (!API_ONLINE || !currentUser) return;
+  const lerConfig = async () => {
+    const res = await fetch(`${API_BASE}/config`);
+    if (res.ok) aplicarConfigDoServidor(await res.json());
+  };
+  // atualizarRegistros() mantém na tela o que ainda está na fila offline.
+  const resultados = await Promise.allSettled([atualizarRegistros(), lerConfig()]);
+  resultados.forEach(r => { if (r.status === "rejected") console.error("Erro ao puxar dados da API:", r.reason); });
+  if (sessaoRecusada) return;
+  await carregarColaboradores(); // com sessão vêm também os campos do cadastro
+  // Fora do bloco acima: mesmo que registros/config tenham falhado, a
+  // conferência de NF-e sincroniza.
+  await sincronizarNfsDoServidor();
+  aposCargaInicial();
   if (typeof renderNfCardsGallery === 'function') {
     try { renderNfCardsGallery(); } catch(e) { /* DOM pode não estar pronto ainda */ }
   }
+}
+
+// Depois de um novo PIN: relê tudo e reenvia o que ficou guardado.
+async function retomarAposLogin() {
+  if (_filaEmCurso) await _filaEmCurso.catch(() => {});
+  if (dbBridge.envioEmCurso) await dbBridge.envioEmCurso.catch(() => {});
+  await carregarDadosDaSessao();
+  if (sessaoRecusada) return;
+  renderizarRegistrosDaTela(currentActiveTab);
+  if (currentActiveTab && FONTES_POR_TELA[currentActiveTab]) atualizarAoAbrir(currentActiveTab);
+  if (currentUser && currentUser.role === "owner") atualizarSolicitacoes().catch(e => console.error(e));
 }
 
 /**
@@ -1127,7 +1201,9 @@ async function excluirRegistroAPI(id) {
   return false;
 }
 
+let motivoRecusaPin = ""; // texto do servidor quando recusa criar/trocar PIN
 async function salvarPinAPI(usuario, pin) {
+  motivoRecusaPin = "";
   if (API_ONLINE) {
     try {
       const res = await fetch(`${API_BASE}/pins`, {
@@ -1135,10 +1211,17 @@ async function salvarPinAPI(usuario, pin) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ usuario, pin })
       });
-      if (res.ok) return true;
+      // No primeiro acesso o servidor já devolve o token. Quem chama decide se o usa:
+      // um owner criando o PIN de outra pessoa não pode trocar a própria sessão.
+      if (res.ok) return (await res.json().catch(() => ({}))).token || true;
       // Servidor recusou (sem sessão / sem permissão): não guarda o PIN novo só no
       // aparelho, senão a tela diria "alterado" com o servidor ainda no PIN antigo.
-      if (res.status === 401 || res.status === 403) return null;
+      if (res.status === 403) {
+        const motivo = (await res.json().catch(() => ({}))).error;
+        motivoRecusaPin = motivo || "";
+        return null;
+      }
+      if (res.status === 401) return null;
     } catch (e) {
       console.error("Erro ao salvar PIN na API:", e);
     }
@@ -1477,9 +1560,31 @@ loginEntrarBtn.addEventListener("click", async () => {
     const confirma = loginPinConfirmInput.value.trim();
     if (!pinValido(pinDigitado)) { mostrarErroLogin("O PIN deve ter exatamente 4 dígitos."); return; }
     if (pinDigitado !== confirma) { mostrarErroLogin("Os PINs não conferem."); return; }
-    await salvarPinAPI(nome, pinDigitado);
-    pins[nome] = '****';
-    localStorage.setItem(PIN_KEY, JSON.stringify(pins));
+    const salvo = await salvarPinAPI(nome, pinDigitado);
+    if (salvo === null) {
+      // O servidor recusou a criação: o mais provável é o nome já ter PIN.
+      pins[nome] = '****';
+      atualizarModoPin();
+      mostrarErroLogin(motivoRecusaPin || "Não foi possível criar o PIN. Se este nome já tem um, digite-o para entrar; senão, fale com um owner.");
+      return;
+    }
+    if (salvo) {
+      pins[nome] = '****';
+      localStorage.setItem(PIN_KEY, JSON.stringify(pins));
+      if (typeof salvo === "string") guardarTokenSessao(salvo);
+      else try {
+        const res = await fetch(`${API_BASE}/auth/verify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usuario: nome, pin: pinDigitado })
+        });
+        const result = await res.json();
+        if (result.valid) guardarTokenSessao(result.token);
+      } catch (e) {
+        console.error("Não foi possível abrir a sessão:", e);
+      }
+    }
+    // Sem conexão o PIN fica no aparelho e o servidor pede o PIN na sincronização.
   } else {
     // Autenticação com PIN existente
     if (API_ONLINE) {
@@ -1500,7 +1605,7 @@ loginEntrarBtn.addEventListener("click", async () => {
           return;
         }
         if (!result.valid) {
-          mostrarErroLogin(result.inativo ? "Acesso desativado. Fale com um owner." : "PIN incorreto.");
+          mostrarErroLogin(result.inativo ? "Acesso desativado. Fale com um owner." : (result.error || "PIN incorreto."));
           return;
         }
         guardarTokenSessao(result.token);
@@ -1521,6 +1626,22 @@ loginEntrarBtn.addEventListener("click", async () => {
   currentUser = user;
   localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
   localStorage.setItem("ultimo_usuario_login", user.nome);
+  sessaoRecusada = false;
+  // Lê os dados antes de abrir o app (o resumo matinal usa os registros).
+  loginEntrarBtn.disabled = true;
+  loginEntrarBtn.textContent = "Carregando…";
+  try {
+    await carregarDadosDaSessao();
+  } finally {
+    loginEntrarBtn.disabled = false;
+    loginEntrarBtn.textContent = "Entrar";
+  }
+  if (!currentUser) return;
+  if (sessaoRecusada) {
+    sessaoRecusada = false;
+    mostrarErroLogin("Não foi possível abrir a sessão. Digite o PIN de novo.");
+    return;
+  }
   resetLoginForm();
   entrarNoApp();
 });
@@ -1534,6 +1655,7 @@ document.getElementById("btn-trocar-usuario").addEventListener("click", () => {
   currentUser = null;
   localStorage.removeItem(USER_KEY);
   limparTokenSessao();
+  fecharPedidoDePin();
   resetLoginForm();
   appEl.classList.add("hidden");
   loginOverlay.classList.remove("hidden");
@@ -1577,7 +1699,8 @@ function escopoDoUsuario() {
 
 function entrarNoApp() {
   loginOverlay.classList.add("hidden");
-  document.getElementById("session-overlay").classList.add("hidden");
+  if (sessaoRecusada) pedirPinDeNovo();
+  else fecharPedidoDePin();
 
   // Atualizar dados de Perfil (BlueDox style) na Topbar
   if (currentUser) {
@@ -1875,9 +1998,13 @@ function renderApp() {
   }
   if (loginUsuarioSelecionado && !USERS.some(u => u.nome === loginUsuarioSelecionado)) resetLoginForm();
   appEl.classList.remove("app-carregando");
-  if (!currentUser || !PERFIS_ENTRADA_DIRETA.includes(currentUser.role)) appEl.classList.add("hidden");
+  // Online, sessão salva sem token válido não entra direto: pede o PIN.
+  const entraDireto = !!currentUser && PERFIS_ENTRADA_DIRETA.includes(currentUser.role) &&
+    (!API_ONLINE || (temTokenSessao() && !sessaoRecusada));
+  sessaoRecusada = false;
+  if (!entraDireto) appEl.classList.add("hidden");
   if (loginUsuarioSelecionado) atualizarModoPin();
-  if (currentUser && PERFIS_ENTRADA_DIRETA.includes(currentUser.role)) {
+  if (entraDireto) {
     // Sessão salva de Owner/Líder de Operações: pula o login e cai direto
     // no menu principal, sem passar pela tela de PIN.
     entrarNoApp();
@@ -3976,7 +4103,9 @@ document.getElementById("session-unlock").addEventListener("click", async () => 
 
   if (!currentUser) return;
 
+  const eraPedidoDoServidor = sessaoRecusada;
   let pinCorreto = false;
+  let aviso = "PIN incorreto. Tente novamente.";
 
   if (API_ONLINE) {
     try {
@@ -3988,6 +4117,17 @@ document.getElementById("session-unlock").addEventListener("click", async () => 
       const result = await res.json();
       pinCorreto = result.valid;
       if (result.valid) guardarTokenSessao(result.token);
+      else if (result.inativo) aviso = "Acesso desativado. Fale com um owner.";
+      else if (result.error) aviso = result.error;
+      if (result.hasPin === false) {
+        // PIN removido (ou criado só no aparelho): volta à tela de entrada para criar.
+        const nome = currentUser.nome;
+        delete pins[nome];
+        localStorage.setItem(PIN_KEY, JSON.stringify(pins));
+        document.getElementById("session-logout").click();
+        selecionarUsuarioLogin(nome);
+        return;
+      }
     } catch (_e) {
       // Fallback local
       pinCorreto = pins[currentUser.nome] && (pins[currentUser.nome] === '****' || pinDigitado === pins[currentUser.nome]);
@@ -3997,12 +4137,13 @@ document.getElementById("session-unlock").addEventListener("click", async () => 
   }
 
   if (pinCorreto) {
-    document.getElementById("session-overlay").classList.add("hidden");
+    fecharPedidoDePin();
     msg.classList.add("hidden");
     resetSessionTimer();
     showToast("Sessão desbloqueada!", "sucesso");
+    if (eraPedidoDoServidor) retomarAposLogin();
   } else {
-    msg.textContent = "PIN incorreto. Tente novamente.";
+    msg.textContent = aviso;
     msg.classList.remove("hidden");
   }
 });
@@ -4013,7 +4154,7 @@ document.getElementById("session-logout").addEventListener("click", () => {
   localStorage.removeItem(USER_KEY);
   limparTokenSessao();
   resetLoginForm();
-  document.getElementById("session-overlay").classList.add("hidden");
+  fecharPedidoDePin();
   appEl.classList.add("hidden");
   loginOverlay.classList.remove("hidden");
 });
@@ -4164,7 +4305,7 @@ function processarFilaSync(opcoes = {}) {
 }
 
 async function enviarFilaSync({ silencioso = false } = {}) {
-  if (!API_ONLINE) return;
+  if (!API_ONLINE || !currentUser || sessaoRecusada) return;
   let queue = getSyncQueue();
   // Módulo FaçaAmigos removido: lançamentos que ficaram sem envio neste
   // aparelho são guardados à parte, para não se perderem nem travarem a fila.
@@ -4182,6 +4323,7 @@ async function enviarFilaSync({ silencioso = false } = {}) {
   const tentados = new Set();
   const lojasLidas = new Set(); // estoque já relido nesta passada
   let creditou = false;
+  const deOutros = new Set(); // autores diferentes de quem está logado
   let enviados = 0;
   let falhas = 0;
 
@@ -4190,6 +4332,7 @@ async function enviarFilaSync({ silencioso = false } = {}) {
   do {
     _filaDeNovo = false;
     for (const item of getSyncQueue()) {
+      if (sessaoRecusada || !currentUser) break; // o resto fica para depois do PIN
       if (tentados.has(idNaFila(item))) continue;
       tentados.add(idNaFila(item));
       try {
@@ -4257,6 +4400,8 @@ async function enviarFilaSync({ silencioso = false } = {}) {
         } else {
           removerDaFila(item);
           enviados++;
+          const autor = item.usuario || (item.data && item.data.usuario);
+          if (autor && currentUser && autor !== currentUser.nome) deOutros.add(autor);
         }
       } catch (_e) {
         falhas++;
@@ -4266,12 +4411,20 @@ async function enviarFilaSync({ silencioso = false } = {}) {
 
   if (creditou) await dbBridge.enviarPendentes(); // um pacote de estoque por operação
   if (falhas > 0) agendarReenvio();
-  if (silencioso) return;
+  avisarEnvioDeOutros(deOutros);
+  if (silencioso || sessaoRecusada) return;
   if (falhas === 0 && enviados > 0) {
     showToast(`${enviados} registro(s) sincronizado(s) com sucesso!`, "sucesso");
   } else if (falhas > 0) {
     showToast(`${enviados} sincronizado(s), ${falhas} pendente(s).`, "info");
   }
+}
+
+// Quem entra num aparelho envia também o que outra pessoa deixou nele. O servidor
+// registra o nome da sessão (quem enviou), então isso é avisado na tela.
+function avisarEnvioDeOutros(nomes) {
+  if (!nomes.size) return;
+  showToast(`Enviado o que ${[...nomes].join(", ")} deixou neste aparelho. No servidor pode ficar registrado no seu nome.`, "info");
 }
 
 // Conferência aceita pelo servidor: a nota deixa de estar pendente, a menos que
@@ -4625,6 +4778,7 @@ class CacauShowControlBoxBridge {
   enviarPendentes({ keepalive = false } = {}) {
     if (this.envioEmCurso) return this.envioEmCurso.then(() => this.enviarPendentes({ keepalive }));
     if (!this.temPendentes() || this.emTreinamento()) return Promise.resolve(true);
+    if (!currentUser || sessaoRecusada) return Promise.resolve(false); // espera o login
     if (!API_ONLINE) { agendarReenvio(); return Promise.resolve(false); }
     clearTimeout(this.timerEnvio);
     this.envioEmCurso = this.enviarLotes(keepalive).finally(() => { this.envioEmCurso = null; });
@@ -4634,11 +4788,13 @@ class CacauShowControlBoxBridge {
   async enviarLotes(keepalive) {
     const usuario = (currentUser && currentUser.nome) || '';
     const inicial = this.lerPendentes();
+    const deOutros = new Set();
     let tudoOk = true;
 
     for (const loja of Object.keys(inicial)) {
       const entradas = Object.entries(inicial[loja]);
       for (let i = 0; i < entradas.length; i += 100) {
+        if (sessaoRecusada) return false;
         const lote = entradas.slice(i, i + 100);
         const itens = [];
         lote.forEach(([code, meta]) => {
@@ -4666,6 +4822,7 @@ class CacauShowControlBoxBridge {
             if (atual[loja] && atual[loja][code] && atual[loja][code].versao === meta.versao) delete atual[loja][code];
           });
           this.gravarPendentes(atual);
+          lote.forEach(([, meta]) => { if (meta.usuario && meta.usuario !== usuario) deOutros.add(meta.usuario); });
         } catch (e) {
           console.error('[Inventário] Falha ao enviar contagem, fica pendente:', e);
           tudoOk = false;
@@ -4673,13 +4830,14 @@ class CacauShowControlBoxBridge {
       }
     }
 
+    avisarEnvioDeOutros(deOutros);
     if (!tudoOk) agendarReenvio();
     return tudoOk;
   }
 
   // Traz o inventário da loja do servidor e atualiza o cache local.
   async carregarDoServidor(storeId, { timeoutMs = 15000 } = {}) {
-    if (!API_ONLINE) return null;
+    if (!API_ONLINE || !currentUser) return null;
     try {
       const antes = this.codigosNaoEnviados(storeId);
       const controller = new AbortController();
@@ -4722,6 +4880,7 @@ class CacauShowControlBoxBridge {
   async migrarLocalParaServidor() {
     const FLAG = 'cacaushow_inv_migrado_v1';
     if (localStorage.getItem(FLAG) === '1' || !API_ONLINE || this.emTreinamento()) return;
+    if (!currentUser || sessaoRecusada) return;
 
     const porLoja = {};
     const prefixo = 'cacaushow_db_inventory_';
@@ -9129,6 +9288,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const backupData = {};
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i);
+          if (key === AUTH_TOKEN_KEY) continue; // a sessão não vai para o arquivo
           backupData[key] = localStorage.getItem(key);
         }
         
@@ -9168,6 +9328,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (!confirmar) return;
 
           Object.keys(imported).forEach(key => {
+            if (key === AUTH_TOKEN_KEY) return;
             localStorage.setItem(key, imported[key]);
           });
           
@@ -9555,6 +9716,7 @@ function iniciarDeteccaoFacial() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ usuario: currentUser.nome, embedding: descriptor, detectionScore: deteccao.detection.score })
         });
+        if (res.status === 401 || res.status === 403) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
         if (data.status === "ENROLLED") {
@@ -9822,6 +9984,7 @@ async function processarFilaOfflinePonto() {
     return;
   }
 
+  if (!currentUser || sessaoRecusada) return;
   inicializarPontoDb();
   const pendingItems = await pontoDb.time_records.where("syncStatus").equals("PENDING").toArray();
   if (pendingItems.length === 0) {
@@ -11240,7 +11403,8 @@ async function excluirMetaImportada(id) {
   const ok = await showConfirm("Excluir esta meta importada?", { confirmText: "Excluir", confirmClass: "btn-danger" });
   if (!ok) return;
   try {
-    await fetch(`${API_BASE}/metas/${id}`, { method: "DELETE" });
+    const res = await fetch(`${API_BASE}/metas/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     showToast("Meta removida.", "sucesso");
     renderImportarMeta();
   } catch (e) {
@@ -11451,7 +11615,7 @@ function atualizarDados(opcoes = {}) {
 }
 
 async function relerTudo({ manual = false }) {
-  if (!currentUser) return;
+  if (!currentUser || sessaoRecusada) return;
   if (!API_ONLINE) {
     if (manual && !(await checkApiConnection())) showToast("Sem conexão: não foi possível atualizar.", "warning");
     if (!API_ONLINE) return;
@@ -11487,6 +11651,8 @@ function aposCargaInicial() {
   _ultimaAtualizacaoGeral = Date.now();
   if (getSyncQueue().length > 0) processarFilaSync();
   iniciarSincronizacaoDoInventario();
+  // Ponto batido sem sessão fica no aparelho até alguém entrar.
+  if (typeof Dexie !== "undefined") processarFilaOfflinePonto().catch(e => console.error("Fila do ponto:", e));
 }
 
 document.getElementById("btn-atualizar-dados").addEventListener("click", async () => {

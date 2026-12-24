@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../config/database');
+const { exigirLogin, autor } = require('./middleware/sessao');
 
 const JANELA_ABERTURA_ANTES_MIN = 5;
 const JANELA_FECHAMENTO_DEPOIS_MIN = 20;
@@ -31,8 +32,9 @@ function formatBRL(valor) {
   return (Number(valor) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-router.post('/registrar', (req, res) => {
-  const { operacao, usuario, data, horaSlot, valor } = req.body;
+router.post('/registrar', exigirLogin(), (req, res) => {
+  const { operacao, data, horaSlot, valor } = req.body;
+  const usuario = autor(req, req.body.usuario);
   if (!operacao || !usuario || !data || !horaSlot || valor === undefined || valor === null) {
     return res.status(400).json({ error: 'Parâmetros obrigatórios ausentes.' });
   }
@@ -112,7 +114,7 @@ router.post('/registrar', (req, res) => {
   );
 });
 
-router.get('/hoje', (req, res) => {
+router.get('/hoje', exigirLogin(), (req, res) => {
   const { operacao, data } = req.query;
   if (!operacao || !data) {
     return res.status(400).json({ error: 'Operação e data são obrigatórias.' });

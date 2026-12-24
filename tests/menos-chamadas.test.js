@@ -6,13 +6,17 @@ const express = require('express');
 process.env.DATABASE_URL = '';
 const { db, initDb, dbGetAsync, dbRunAsync } = require('../config/database');
 const { apagarFotosAntigas } = require('../services/limpeza-fotos');
+const { logar, deslogar, bearer } = require('./helpers/login');
 
 let server;
 let url;
+let auth;
 const numero = `pacote-${Date.now()}`;
 
 before(async () => {
   await new Promise(ok => initDb(ok));
+  // A autoria gravada é a da sessão.
+  auth = { Teste: bearer(await logar('Teste', 'consultora')), Outra: bearer(await logar('Outra', 'consultora')) };
   const app = express();
   app.use(express.json());
   app.use('/api', require('../routes/financeiro'));
@@ -25,11 +29,13 @@ after(async () => {
   await dbRunAsync('DELETE FROM nfs WHERE numero LIKE ?', [`${numero}%`]);
   await dbRunAsync("DELETE FROM registros WHERE id LIKE 'foto-teste-%'");
   await dbRunAsync("DELETE FROM registros_fa WHERE id LIKE 'foto-teste-%'");
+  await deslogar('Teste', 'Outra');
   server.close();
 });
 
 const enviar = async (method, caminho, body) => {
-  const res = await fetch(url + caminho, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const headers = { 'Content-Type': 'application/json', ...auth[(body && body.usuario) || 'Teste'] };
+  const res = await fetch(url + caminho, { method, headers, body: body && JSON.stringify(body) });
   return { status: res.status, body: await res.json() };
 };
 const linha = async (n) => {

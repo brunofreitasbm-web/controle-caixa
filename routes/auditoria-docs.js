@@ -14,6 +14,7 @@ const { dbGetAsync, dbAllAsync, dbRunAsync, normalizeRow } = require('../config/
 const { registrarLog } = require('../config/logger');
 const requireOwner = require('./middleware/requireOwner');
 const { validarDataUrl } = require('../config/data-url');
+const { exigirLogin, autor } = require('./middleware/sessao');
 
 const NEGOCIOS_VALIDOS = ['cacau-show'];
 const CATEGORIAS_VALIDAS = ['CNPJ', 'Contrato Social', 'Alvará', 'Habite-se', 'Seguro', 'Contrato Trabalhista', 'Outro'];
@@ -57,10 +58,10 @@ function decodificarDataUrl(dataUrl) {
 // GET / — lista documentos (sem o conteúdo) filtrados por negócio/unidade/
 // categoria/vencimento. Consultoras só enxergam o negócio da própria unidade.
 // --------------------------------------------------------------------------
-router.get('/', async (req, res) => {
+router.get('/', exigirLogin(), async (req, res) => {
   try {
-    const { actorUsuario, unidade, categoria, vencimento } = req.query;
-    const { negocioForcado } = await resolverAcesso(actorUsuario);
+    const { unidade, categoria, vencimento } = req.query;
+    const { negocioForcado } = await resolverAcesso(autor(req, req.query.actorUsuario));
 
     const negocioSolicitado = req.query.negocio;
     if (negocioForcado && negocioSolicitado && negocioSolicitado !== negocioForcado) {
@@ -104,9 +105,9 @@ router.get('/', async (req, res) => {
 // GET /:id/arquivo — devolve o arquivo (data URL base64) de um documento.
 // Só busca o conteúdo pesado sob demanda, nunca na listagem.
 // --------------------------------------------------------------------------
-router.get('/:id/arquivo', async (req, res) => {
+router.get('/:id/arquivo', exigirLogin(), async (req, res) => {
   try {
-    const { negocioForcado } = await resolverAcesso(req.query.actorUsuario);
+    const { negocioForcado } = await resolverAcesso(autor(req, req.query.actorUsuario));
 
     const linha = await dbGetAsync('SELECT * FROM documentos_auditoria WHERE id = ?', [req.params.id]);
     if (!linha) return res.status(404).json({ error: 'Documento não encontrado.' });
@@ -128,9 +129,10 @@ router.get('/:id/arquivo', async (req, res) => {
 // podem enviar; se vier PDF sem dataVencimento, a IA tenta sugerir uma data
 // (o humano confirma/edita depois — nunca é gravado como definitivo).
 // --------------------------------------------------------------------------
-router.post('/', async (req, res) => {
+router.post('/', exigirLogin(), async (req, res) => {
   try {
     const r = req.body || {};
+    r.actorUsuario = autor(req, r.actorUsuario);
     const { negocioForcado } = await resolverAcesso(r.actorUsuario);
 
     if (negocioForcado && r.negocio && r.negocio !== negocioForcado) {

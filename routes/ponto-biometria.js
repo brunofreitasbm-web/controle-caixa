@@ -1,7 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../config/database');
-const { PAPEL_EXTINTO, exigirSessaoTransicao } = require('./middleware/sessao');
+const { PAPEL_EXTINTO, exigirLogin } = require('./middleware/sessao');
+
+// O vetor facial é dado biométrico: só o próprio colaborador (ou um owner) lê e grava.
+const deOutraPessoa = (req, usuario) => !!req.sessao && req.sessao.role !== 'owner'
+  && req.sessao.usuario.trim().toLowerCase() !== String(usuario).trim().toLowerCase();
 
 // Espelha FACE_DETECTION_MIN_CONFIDENCE do frontend (webapp/app.js) — o
 // servidor não roda o modelo, mas exige que o score reportado pelo cliente
@@ -10,14 +14,9 @@ const FACE_DETECTION_MIN_CONFIDENCE = 0.85;
 const MAX_TENTATIVAS = 3;
 const BLOQUEIO_HORAS = 24;
 
-// O vetor facial é dado biométrico: com sessão, só o próprio colaborador (ou um owner) lê. O
-// aparelho só pede o do usuário logado. Sem sessão só passa no modo de transição
-// (CACAU_EXIGIR_SESSAO=1 fecha de vez).
-router.get('/biometria/:usuario', exigirSessaoTransicao(), (req, res) => {
+router.get('/biometria/:usuario', exigirLogin(), (req, res) => {
   const { usuario } = req.params;
-  if (req.sessao && req.sessao.role !== 'owner' && req.sessao.usuario.trim().toLowerCase() !== String(usuario).trim().toLowerCase()) {
-    return res.status(403).json({ error: 'Acesso negado.' });
-  }
+  if (deOutraPessoa(req, usuario)) return res.status(403).json({ error: 'Acesso negado.' });
 
   db.get('SELECT embedding FROM ponto_biometria WHERE usuario = ?', [usuario], (err, row) => {
     if (err) return res.status(500).json({ error: err.message });
@@ -25,11 +24,12 @@ router.get('/biometria/:usuario', exigirSessaoTransicao(), (req, res) => {
   });
 });
 
-router.post('/biometria', (req, res) => {
+router.post('/biometria', exigirLogin(), (req, res) => {
   const { usuario, embedding, detectionScore } = req.body;
   if (!usuario || !Array.isArray(embedding)) {
     return res.status(400).json({ error: 'Usuário e embedding são obrigatórios.' });
   }
+  if (deOutraPessoa(req, usuario)) return res.status(403).json({ error: 'Acesso negado.' });
 
   db.get('SELECT nome, role, ativo FROM colaboradores WHERE nome = ?', [usuario], (errColab, colab) => {
     if (errColab) return res.status(500).json({ error: errColab.message });

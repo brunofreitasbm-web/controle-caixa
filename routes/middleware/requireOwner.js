@@ -1,14 +1,10 @@
 const { db } = require('../../config/database');
-const { lerSessao } = require('./sessao');
+const { lerSessao, sessaoObrigatoria } = require('./sessao');
 
-// Com sessão do servidor (Bearer emitido em /auth/verify ou /auth/sso), quem
-// chama e o papel vêm do servidor e actorUsuario é sobrescrito — não dá para
-// agir "como Bruno" só mandando o nome dele.
-//
-// Sem token, cai no comportamento antigo (confia no actorUsuario, lendo só o
-// papel do banco) para não derrubar quem já estava logado no navegador quando
-// isto foi publicado. Definir CACAU_EXIGIR_SESSAO=1 na Vercel desliga esse
-// caminho legado e passa a exigir sessão em todas as rotas de owner.
+// Quem chama e o papel vêm da sessão do servidor (Bearer emitido em /auth/verify ou
+// /auth/sso) e actorUsuario é sobrescrito — não dá para agir "como Bruno" só mandando o nome.
+// Só com CACAU_EXIGIR_SESSAO=0 (emergência) volta o caminho antigo, que confia no
+// actorUsuario sem token e lê só o papel do banco.
 function requireOwner(req, res, next) {
   lerSessao(req, (errSessao, sessao) => {
     if (errSessao) return res.status(500).json({ error: errSessao.message });
@@ -23,7 +19,7 @@ function requireOwner(req, res, next) {
       return next();
     }
 
-    if (process.env.CACAU_EXIGIR_SESSAO === '1') {
+    if (sessaoObrigatoria()) {
       return res.status(401).json({ error: 'Sessão expirada. Entre novamente.' });
     }
 

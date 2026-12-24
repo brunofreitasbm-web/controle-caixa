@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { db, normalizeRow } = require('../config/database');
 const { registrarLog } = require('../config/logger');
+const { exigirLogin, autor } = require('./middleware/sessao');
 
 /**
  * INVENTÁRIO DE ESTOQUE COMPARTILHADO
@@ -79,7 +80,7 @@ function paraFormatoClient(row) {
 }
 
 // --- Listar o inventário de uma loja ---
-router.get('/inventario', (req, res) => {
+router.get('/inventario', exigirLogin(), (req, res) => {
   const { loja } = req.query;
   if (!loja) return res.status(400).json({ error: 'Parâmetro "loja" é obrigatório.' });
 
@@ -90,9 +91,9 @@ router.get('/inventario', (req, res) => {
 });
 
 // --- Gravar/atualizar um item (uma digitação de quantidade ou validade) ---
-router.put('/inventario/:loja/:cod', (req, res) => {
+router.put('/inventario/:loja/:cod', exigirLogin(), (req, res) => {
   const { loja, cod } = req.params;
-  const { usuario } = req.query;
+  const usuario = autor(req, req.query.usuario);
   const item = { ...(req.body || {}), code: cod };
 
   const atualizadoEm = new Date().toISOString();
@@ -107,8 +108,9 @@ router.put('/inventario/:loja/:cod', (req, res) => {
 // --- Gravar vários itens de uma vez ---
 // Usado pela migração inicial (dados que já estavam no localStorage dos
 // aparelhos) e pelo crédito automático de produtos de NF-e conferida.
-router.post('/inventario/bulk', (req, res) => {
-  const { loja, itens, usuario, origem } = req.body || {};
+router.post('/inventario/bulk', exigirLogin(), (req, res) => {
+  const { loja, itens, origem } = req.body || {};
+  const usuario = autor(req, req.body && req.body.usuario);
   if (!loja || !Array.isArray(itens)) {
     return res.status(400).json({ error: 'Envie { loja, itens: [] }.' });
   }
@@ -128,7 +130,8 @@ router.post('/inventario/bulk', (req, res) => {
     // Migração respeita o carimbo que veio do aparelho; o resto usa a hora do servidor.
     const usarCarimboDoCliente = origem === 'migracao' && (item.lastUpdated || item.atualizadoEm);
     const atualizadoEm = usarCarimboDoCliente ? String(item.lastUpdated || item.atualizadoEm) : agora;
-    const valores = montarValores(loja, item, item.atualizadoPor || usuario, atualizadoEm);
+    const valores = montarValores(loja, item,
+      (origem === 'migracao' || !req.sessao) ? (item.atualizadoPor || usuario) : usuario, atualizadoEm);
     (usarCarimboDoCliente ? comGuarda : semGuarda).set(valores[1], valores);
   });
 
@@ -160,9 +163,9 @@ router.post('/inventario/bulk', (req, res) => {
 });
 
 // --- Remover um item do inventário ---
-router.delete('/inventario/:loja/:cod', (req, res) => {
+router.delete('/inventario/:loja/:cod', exigirLogin(), (req, res) => {
   const { loja, cod } = req.params;
-  const { usuario } = req.query;
+  const usuario = autor(req, req.query.usuario);
 
   db.run('DELETE FROM inventario_itens WHERE loja = ? AND codProduto = ?', [String(loja), String(cod)], (err) => {
     if (err) return res.status(500).json({ error: err.message });

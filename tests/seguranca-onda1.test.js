@@ -10,9 +10,11 @@ const { initDb, db } = require('../config/database');
 const authRouter = require('../routes/auth');
 const caixaRouter = require('../routes/caixa');
 const retiradasRouter = require('../routes/retiradas');
+const { logar, deslogar, bearer } = require('./helpers/login');
 
 let server;
 let baseUrl;
+let auth;
 let vapidOriginal;
 const run = (sql, params = []) => new Promise((resolve, reject) => db.run(sql, params, (e) => (e ? reject(e) : resolve())));
 const get = (sql, params = []) => new Promise((resolve, reject) => db.get(sql, params, (e, r) => (e ? reject(e) : resolve(r))));
@@ -20,7 +22,7 @@ const get = (sql, params = []) => new Promise((resolve, reject) => db.get(sql, p
 async function api(method, path, body) {
   const res = await fetch(`${baseUrl}${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...auth },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return { status: res.status, body: await res.json().catch(() => ({})) };
@@ -29,7 +31,7 @@ async function api(method, path, body) {
 before(() => new Promise((resolve) => {
   initDb(() => {
     setTimeout(async () => {
-      await run("INSERT OR REPLACE INTO colaboradores (nome, role, criadoEm) VALUES ('SegOwner', 'owner', 'x')");
+      auth = bearer(await logar('SegOwner', 'owner'));
       vapidOriginal = await get("SELECT valor FROM configuracoes WHERE chave = 'vapid_keys'");
       await run("INSERT INTO configuracoes (chave, valor) VALUES ('vapid_keys', '{\"publicKey\":\"pub\",\"privateKey\":\"SEGREDO\"}') ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor");
       await run("INSERT INTO configuracoes (chave, valor) VALUES ('seg_teste_publica', 'ok') ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor");
@@ -49,7 +51,7 @@ before(() => new Promise((resolve) => {
 }));
 
 after(async () => {
-  await run("DELETE FROM colaboradores WHERE nome = 'SegOwner'");
+  await deslogar('SegOwner');
   await run("DELETE FROM pins WHERE usuario = 'SegOwner'");
   await run("DELETE FROM configuracoes WHERE chave = 'seg_teste_publica'");
   // Devolve o par VAPID que o banco local tinha antes do teste.

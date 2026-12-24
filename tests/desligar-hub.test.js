@@ -47,7 +47,9 @@ before(() => new Promise((resolve) => {
       server.listen(0, '127.0.0.1', async () => {
         baseUrl = `http://127.0.0.1:${server.address().port}/api`;
         for (const [u, p] of [['TDOwner', '1111'], ['TDCons', '2222'], ['TDOutro', '3333']]) {
-          assert.equal((await api('POST', '/pins', { usuario: u, pin: p })).status, 200);
+          // O primeiro PIN de owner exige sessão de owner (na vida real, a do Hub).
+          const sessao = await new Promise((ok, no) => require('../routes/middleware/sessao').criarSessao(u, (e, t) => (e ? no(e) : ok(t))));
+          assert.equal((await api('POST', '/pins', { usuario: u, pin: p }, sessao)).status, 200);
         }
         resolve();
       });

@@ -46,7 +46,9 @@ before(() => new Promise((resolve) => {
       server.listen(0, '127.0.0.1', async () => {
         baseUrl = `http://127.0.0.1:${server.address().port}/api`;
         for (const [u, p] of [['UFOwner', '1111'], ['UFCons', '2222'], ['UFOutro', '3333']]) {
-          assert.equal((await api('POST', '/pins', { usuario: u, pin: p })).status, 200);
+          // O primeiro PIN de owner exige sessão de owner (na vida real, a do Hub).
+          const sessao = await new Promise((ok, no) => require('../routes/middleware/sessao').criarSessao(u, (e, t) => (e ? no(e) : ok(t))));
+          assert.equal((await api('POST', '/pins', { usuario: u, pin: p }, sessao)).status, 200);
         }
         tokOwner = await entrar('UFOwner', '1111');
         tokCons = await entrar('UFCons', '2222');
@@ -73,7 +75,7 @@ after(async () => {
 
 test('DELETE /colaboradores só desativa: exige owner e mantém PIN, biometria e a pessoa', async () => {
   // Sem sessão e sem owner informado: recusa. Com sessão de não-owner: recusa.
-  assert.equal((await api('DELETE', '/colaboradores/UFCons')).status, 400);
+  assert.equal((await api('DELETE', '/colaboradores/UFCons')).status, 401);
   assert.equal((await api('DELETE', '/colaboradores/UFCons', undefined, tokOutro)).status, 403);
   assert.equal((await get("SELECT ativo FROM colaboradores WHERE nome = 'UFCons'")).ativo === 0, false);
 
@@ -118,34 +120,28 @@ test('reset de biometria em massa não existe mais', async () => {
   assert.ok(await get("SELECT embedding FROM ponto_biometria WHERE usuario = 'UFCons'"), 'vetor facial intacto');
 });
 
-test('GET /ponto/biometria/:usuario: só o próprio ou owner; sem sessão cai no modo de transição', async () => {
+test('GET /ponto/biometria/:usuario: só o próprio ou owner; sem sessão 401', async () => {
   assert.equal((await api('GET', '/ponto/biometria/UFCons', undefined, tokOutro)).status, 403);
   const proprio = await api('GET', '/ponto/biometria/UFCons', undefined, tokCons);
   assert.equal(proprio.status, 200);
   assert.deepEqual(proprio.body.embedding, [0.1, 0.2]);
   assert.equal((await api('GET', '/ponto/biometria/UFCons', undefined, tokOwner)).status, 200);
-
-  process.env.CACAU_EXIGIR_SESSAO = '1';
-  try {
-    assert.equal((await api('GET', '/ponto/biometria/UFCons')).status, 401);
-  } finally {
-    delete process.env.CACAU_EXIGIR_SESSAO;
-  }
+  assert.equal((await api('GET', '/ponto/biometria/UFCons')).status, 401);
 });
 
-test('com CACAU_EXIGIR_SESSAO=1, /config, /notificar-gestao e /logs pedem sessão', async () => {
-  process.env.CACAU_EXIGIR_SESSAO = '1';
+test('/config, /notificar-gestao e /logs pedem sessão; o nome na URL não vale', async () => {
+  assert.equal((await api('GET', '/config')).status, 401);
+  assert.equal((await api('POST', '/config', { chave: 'x', valor: 'y' })).status, 401);
+  assert.equal((await api('POST', '/notificar-gestao', { destinatarios: [] })).status, 401);
+  assert.equal((await api('GET', '/logs?usuario=Bruno')).status, 401);
+  // Sessão de não-owner não lê logs fingindo ser Bruno pela URL.
+  assert.equal((await api('GET', '/logs?usuario=Bruno', undefined, tokOutro)).status, 403);
+  // A lista de quem lê logs (Bruno, Isabella, Alexandra) segue valendo, agora pelo nome da sessão.
+  assert.equal((await api('GET', '/logs?usuario=Bruno', undefined, tokOwner)).status, 403);
   try {
-    assert.equal((await api('POST', '/config', { chave: 'x', valor: 'y' })).status, 401);
-    assert.equal((await api('POST', '/notificar-gestao', { destinatarios: [] })).status, 401);
-    assert.equal((await api('GET', '/logs?usuario=Bruno')).status, 401);
-    // Sessão de não-owner não lê logs fingindo ser Bruno pela URL.
-    assert.equal((await api('GET', '/logs?usuario=Bruno', undefined, tokOutro)).status, 403);
-    // A lista de quem lê logs (Bruno, Isabella, Alexandra) segue valendo, agora pelo nome da sessão.
-    assert.equal((await api('GET', '/logs?usuario=Bruno', undefined, tokOwner)).status, 403);
-    assert.equal((await api('POST', '/config', { chave: 'uf_teste', valor: '1' }, tokOutro)).status, 200);
+    assert.equal((await api('POST', '/config', { chave: 'uf_teste', valor: '1' }, tokOutro)).status, 403);
+    assert.equal((await api('POST', '/config', { chave: 'uf_teste', valor: '1' }, tokOwner)).status, 200);
   } finally {
-    delete process.env.CACAU_EXIGIR_SESSAO;
     await run("DELETE FROM configuracoes WHERE chave = 'uf_teste'");
   }
 });
@@ -155,24 +151,25 @@ test('colaborador desativado não registra ponto, ajuste nem biometria; os demai
   const agora = new Date().toISOString();
   const reg = (id, usuario) => ({ id, usuario, timestamp: agora, tipo: 'ENTRADA', gps: '0,0', accuracy: 10, photo: null, hash: 'h' });
 
-  const soDesligado = await api('POST', '/ponto/sync', { records: [reg('uf_r1', 'UFCons')] });
+  const soDesligado = await api('POST', '/ponto/sync', { records: [reg('uf_r1', 'UFCons')] }, tokOutro);
   assert.equal(soDesligado.status, 403);
   assert.equal(await get("SELECT id FROM ponto_registros WHERE id = 'uf_r1'"), undefined);
 
-  const misto = await api('POST', '/ponto/sync', { records: [reg('uf_r2', 'UFCons'), reg('uf_r3', 'UFOutro')] });
+  const misto = await api('POST', '/ponto/sync', { records: [reg('uf_r2', 'UFCons'), reg('uf_r3', 'UFOutro')] }, tokOutro);
   assert.equal(misto.status, 200);
   assert.deepEqual(misto.body.bloqueados, ['uf_r2']);
   assert.equal(misto.body.count, 1);
   assert.equal(await get("SELECT id FROM ponto_registros WHERE id = 'uf_r2'"), undefined);
   assert.ok(await get("SELECT id FROM ponto_registros WHERE id = 'uf_r3'"));
 
-  assert.equal((await api('POST', '/ponto/ajuste', { id: 'uf_a1', usuario: 'UFCons', data: '2026-10-26', tipo: 'ENTRADA', motivo: 'x' })).status, 403);
-  assert.equal((await api('POST', '/ponto/biometria', { usuario: 'UFCons', embedding: [0.1], detectionScore: 0.99 })).status, 403);
+  // A sessão antiga da pessoa desativada caiu; e um owner também não grava por ela.
+  assert.equal((await api('POST', '/ponto/ajuste', { id: 'uf_a1', usuario: 'UFCons', data: '2026-10-26', tipo: 'ENTRADA', motivo: 'x' }, tokCons)).status, 401);
+  assert.equal((await api('POST', '/ponto/biometria', { usuario: 'UFCons', embedding: [0.1], detectionScore: 0.99 }, tokOwner)).status, 403);
 
   // Nada foi apagado e reativar libera de novo.
   assert.ok(await get("SELECT embedding FROM ponto_biometria WHERE usuario = 'UFCons'"));
   await api('POST', '/colaboradores/UFCons/ativo', { ativo: true }, tokOwner);
-  assert.equal((await api('POST', '/ponto/sync', { records: [reg('uf_r4', 'UFCons')] })).status, 200);
+  assert.equal((await api('POST', '/ponto/sync', { records: [reg('uf_r4', 'UFCons')] }, await entrar('UFCons', '2222'))).status, 200);
 });
 
 test('perfil do extinto FaçaAmigos não entra, não é listado e não se recria', async () => {

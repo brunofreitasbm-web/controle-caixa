@@ -57,7 +57,9 @@ before(() => new Promise((resolve) => {
         baseUrl = `http://127.0.0.1:${server.address().port}/api`;
         // Primeiro acesso: criar PIN de quem ainda não tem continua livre.
         for (const [u, p] of [['TOwner', '1111'], ['TCons', '2222'], ['TDash', '3333']]) {
-          assert.equal((await api('POST', '/pins', { usuario: u, pin: p })).status, 200);
+          // O primeiro PIN de owner exige sessão de owner (na vida real, a do Hub).
+          const sessao = await new Promise((ok, no) => require('../routes/middleware/sessao').criarSessao(u, (e, t) => (e ? no(e) : ok(t))));
+          assert.equal((await api('POST', '/pins', { usuario: u, pin: p }, sessao)).status, 200);
         }
         resolve();
       });
@@ -100,6 +102,9 @@ test('o próprio usuário troca o seu PIN, e o owner troca o de outro', async ()
   const tokenOwner = await login('TOwner', '1111');
   assert.equal((await api('POST', '/pins', { usuario: 'TCons', pin: '2222' }, tokenOwner)).status, 200);
   assert.equal((await verify('TCons', '2222')).body.valid, true);
+  // A troca feita pelo owner derruba a sessão que TCons tinha.
+  assert.equal((await api('POST', '/pins', { usuario: 'TCons', pin: '7777' }, tokenCons)).status, 401);
+  tokens.delete('TCons');
 });
 
 test('criar PIN de quem ainda não tem continua livre; PIN inválido é recusado', async () => {
@@ -131,18 +136,18 @@ test('POST /colaboradores: sem sessão 401; consultora 403; dashboard não mexe 
   assert.equal((await api('POST', '/colaboradores', { nome: 'TNovo', role: 'owner' }, await login('TOwner', '1111'))).status, 200);
 });
 
-test('requireOwner: com token o nome do corpo não vale; sem token segue o modo legado', async () => {
+test('requireOwner: o nome do corpo não vale; sem token 401; =0 reabre o modo antigo', async () => {
   const tokenCons = await login('TCons', '2222');
   const falso = await api('GET', '/_so-owner?actorUsuario=TOwner', undefined, tokenCons);
   assert.equal(falso.status, 403);
   const real = await api('GET', '/_so-owner?actorUsuario=TCons', undefined, await login('TOwner', '1111'));
   assert.equal(real.status, 200);
   assert.equal(real.body.ator, 'TOwner');
-  assert.equal((await api('GET', '/_so-owner?actorUsuario=TOwner')).status, 200);
+  assert.equal((await api('GET', '/_so-owner?actorUsuario=TOwner')).status, 401);
 
-  process.env.CACAU_EXIGIR_SESSAO = '1';
+  process.env.CACAU_EXIGIR_SESSAO = '0';
   try {
-    assert.equal((await api('GET', '/_so-owner?actorUsuario=TOwner')).status, 401);
+    assert.equal((await api('GET', '/_so-owner?actorUsuario=TOwner')).status, 200);
   } finally {
     delete process.env.CACAU_EXIGIR_SESSAO;
   }
