@@ -858,10 +858,6 @@ async function inicializarDados() {
       carregarDadosLocais();
     }
 
-    // Fora do try/catch acima de propósito (ver comentário em
-    // sincronizarNfsDoServidor): mesmo que registros/pins/config tenham
-    // falhado, a conferência de NF-e ainda tenta sincronizar sozinha.
-    await sincronizarNfsDoServidor();
   } else {
     carregarDadosLocais();
     carregarColaboradores();
@@ -870,6 +866,9 @@ async function inicializarDados() {
   await consumirTicketHubGestao();
   renderApp();
   if (mensagemEntradaHub) showToast(mensagemEntradaHub, "erro");
+  // Depois do login liberado, e fora do try/catch acima: mesmo que
+  // registros/pins/config tenham falhado, a conferência de NF-e sincroniza.
+  if (API_ONLINE) await sincronizarNfsDoServidor();
   // Sinaliza que os dados do servidor foram carregados — DOMContentLoaded vai renderizar
   window._nfsServerLoaded = true;
   if (typeof renderNfCardsGallery === 'function') {
@@ -1309,7 +1308,31 @@ function renderLoginUserGrid() {
     loginUserGrid.appendChild(card);
   });
 }
+const usuariosEmCache = carregarJSON("cacaushow_users_cache", null);
+if (Array.isArray(usuariosEmCache) && usuariosEmCache.length) USERS = usuariosEmCache;
 renderLoginUserGrid();
+
+// Até o servidor responder não se sabe quem já tem PIN: o campo fica travado
+// para ninguém receber "Crie seu PIN" por engano.
+let dadosCarregados = false;
+
+function atualizarModoPin() {
+  loginPinInput.disabled = loginPinConfirmInput.disabled = loginEntrarBtn.disabled = !dadosCarregados;
+  if (!dadosCarregados) {
+    loginPinConfirmWrap.classList.add("hidden");
+    loginEntrarBtn.textContent = "Carregando…";
+    return;
+  }
+  if (pins[loginUsuarioSelecionado]) {
+    loginPinLabel.textContent = "PIN (4 dígitos)";
+    loginPinConfirmWrap.classList.add("hidden");
+    loginEntrarBtn.textContent = "Entrar";
+  } else {
+    loginPinLabel.textContent = "Crie seu PIN (4 dígitos)";
+    loginPinConfirmWrap.classList.remove("hidden");
+    loginEntrarBtn.textContent = "Criar PIN e Entrar";
+  }
+}
 
 function selecionarUsuarioLogin(nome) {
   loginUsuarioSelecionado = nome;
@@ -1319,15 +1342,7 @@ function selecionarUsuarioLogin(nome) {
   loginPinInput.value = "";
   loginPinConfirmInput.value = "";
 
-  if (pins[nome]) {
-    loginPinLabel.textContent = "PIN (4 dígitos)";
-    loginPinConfirmWrap.classList.add("hidden");
-    loginEntrarBtn.textContent = "Entrar";
-  } else {
-    loginPinLabel.textContent = "Crie seu PIN (4 dígitos)";
-    loginPinConfirmWrap.classList.remove("hidden");
-    loginEntrarBtn.textContent = "Criar PIN e Entrar";
-  }
+  atualizarModoPin();
 
   loginStepCards.classList.remove("slide-out-left");
   loginStepPin.classList.remove("slide-in-right");
@@ -1776,19 +1791,14 @@ function verificarInventarioMensalNotificacao() {
   }, 600);
 }
 
-function esconderBootSplash() {
-  const splash = document.getElementById("boot-splash");
-  if (!splash) return;
-  splash.classList.add("boot-splash-out");
-  setTimeout(() => splash.remove(), 400);
-}
-
 function renderApp() {
+  dadosCarregados = true;
+  document.getElementById("boot-status").classList.add("hidden");
+  if (loginUsuarioSelecionado) atualizarModoPin();
   if (currentUser && PERFIS_ENTRADA_DIRETA.includes(currentUser.role)) {
     // Sessão salva de Owner/Líder de Operações: pula o login e cai direto
     // no menu principal, sem passar pela tela de PIN.
     entrarNoApp();
-    esconderBootSplash();
     return;
   }
 
@@ -1801,11 +1811,11 @@ function renderApp() {
     localStorage.removeItem(USER_KEY);
     limparTokenSessao();
     loginOverlay.classList.remove("hidden");
-    selecionarUsuarioLogin(nomeSalvo);
+    // Quem já escolheu um nome enquanto carregava não perde a escolha.
+    if (!loginUsuarioSelecionado) selecionarUsuarioLogin(nomeSalvo);
   } else {
     loginOverlay.classList.remove("hidden");
   }
-  esconderBootSplash();
 }
 
 // --- Configurações Globais ---
@@ -3869,6 +3879,16 @@ document.getElementById("btn-exportar").addEventListener("click", async () => {
 
 // --- Init & Verificação Periódica de Rede ---
 atualizarCamposPorOperacao();
+function mostrarEntradaImediata() {
+  if (window.location.hash.startsWith("#sso=") ||
+      (currentUser && PERFIS_ENTRADA_DIRETA.includes(currentUser.role))) {
+    document.getElementById("boot-status").classList.remove("hidden");
+    return;
+  }
+  loginOverlay.classList.remove("hidden");
+  if (currentUser) selecionarUsuarioLogin(currentUser.nome);
+}
+mostrarEntradaImediata();
 inicializarDados();
 
 // Polling de conectividade a cada 30s, so com a aba visivel (cada ping e uma invocacao na Vercel)

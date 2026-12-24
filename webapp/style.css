@@ -1,96 +1,73 @@
-@import url('https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 /* ==========================================================================
-   DESIGN SYSTEM — TOKENS SEMÂNTICOS (tema claro único, paleta Organic)
+   DESIGN SYSTEM — TOKENS SEMÂNTICOS (tema claro único, "Moderno suave")
    --------------------------------------------------------------------------
-   Fonte de verdade da paleta do app. A paleta vem do design publicado
-   "Hub Operações Mobile" (design system Organic): fundo bege, cartões em
-   tom terroso e acento marrom-alaranjado. Os NOMES dos tokens não mudaram —
-   só os valores —, então as ~200 regras de componente que os consomem
-   seguiram funcionando sem reescrita.
-
-   Regras mantidas do sistema anterior:
-     · toda superfície é clara (bege, off-white ou areia);
-     · todo texto é escuro, com contraste >= 7:1 (WCAG AAA) sobre a superfície
-       em que assenta — as razões medidas estão anotadas em cada token;
-     · cor de acento nunca vira preenchimento sólido com texto branco: entra
-       como tint claro (--tone-*-soft) + borda/ícone (--tone-*-line) + rótulo
-       escuro (--tone-*-ink).
-
-   Uma diferença de forma em relação ao sistema azul anterior: aqui
-   --surface-2 é MAIS CLARO que --surface-1, e não mais escuro. É de
-   propósito, e é o que o design faz: a página é bege (#F5EAD8), o cartão
-   assenta em areia (#EBDDC5) e o campo de entrada volta ao quase-branco
-   (#F9F4ED). A elevação é lida pelo contraste com o vizinho, não por uma
-   rampa monotônica.
+   Fundo off-white, cartões brancos, destaque caramelo e Inter em tudo.
+   Texto escuro sobre superfícies claras; o único preenchimento sólido com
+   texto branco é o botão principal (--edge-accent, ~6:1).
    ========================================================================== */
 :root {
-  /* --- Tipografia --------------------------------------------------------
-     Caprasimo é uma display de peso único (400). Onde ela entra, o peso é
-     fixado em 400 na própria regra: pedir 700 faria o navegador sintetizar
-     um negrito borrado sobre uma face que já é pesada por desenho.        */
-  --font-display: 'Caprasimo', 'Figtree', system-ui, sans-serif;
-  --font-body:    'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  /* --- Tipografia -------------------------------------------------------- */
+  --font-display: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body:    'Inter', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* --- Superfícies -------------------------------------------------------- */
-  --surface-canvas:   #F5EAD8; /* fundo da página                            */
-  --surface-1:        #EBDDC5; /* cards, modais, topbar, sidebar             */
-  --surface-2:        #F9F4ED; /* painéis de aba, inputs, cabeçalho de tabela*/
-  --surface-3:        #EEE7DB; /* blocos embutidos, chips, trilhas           */
-  --surface-4:        #DCD3C4; /* trilhos de progresso, letterbox de vídeo   */
-  --surface-header:   #FFE1D0; /* banner de cabeçalho de seção               */
-  --surface-hover:    #E1D3BA;
-  --surface-selected: #FFE1D0;
+  --surface-canvas:   #F7F6F2; /* fundo da página                            */
+  --surface-1:        #FFFFFF; /* cards, modais, topbar, sidebar             */
+  --surface-2:        #FCFBF9; /* painéis de aba, inputs, cabeçalho de tabela*/
+  --surface-3:        #F1EFEA; /* blocos embutidos, chips, trilhas           */
+  --surface-4:        #E2DED6; /* trilhos de progresso, letterbox de vídeo   */
+  --surface-header:   #FBEBD9; /* banner de cabeçalho de seção               */
+  --surface-hover:    #F3EFE8;
+  --surface-selected: #FBEBD9;
   --scrim:            rgba(46, 43, 37, 0.55); /* véu de modal/câmera         */
 
   /* --- Tinta (contraste medido sobre --surface-1 / --surface-canvas) ----- */
-  --ink-strong: #201E1D; /* 12,4:1 / 13,9:1 — títulos, números-chave         */
-  --ink:        #2E2B25; /* 10,5:1 / 11,9:1 — corpo, células, rótulos        */
-  --ink-muted:  #474238; /*  7,5:1 /  8,4:1 — legendas, hints, secundário    */
-  --ink-faint:  #645C50; /*  4,9:1 /  5,5:1 — placeholder e desabilitado †   */
-  --ink-accent: #643312; /*  7,7:1 /  8,7:1 — links e ênfase de marca        */
-  /* † --ink-faint não cumpre AAA sobre --surface-1. É usado exclusivamente
-       em ::placeholder e [disabled], que a WCAG 1.4.3 trata como texto
-       incidental. Nenhum texto de conteúdo deve usá-lo.                    */
+  --ink-strong: #16191D;
+  --ink:        #1F2328;
+  --ink-muted:  #454B53;
+  --ink-faint:  #5D636B;
+  --ink-accent: #7F400E;
 
   /* --- Bordas ------------------------------------------------------------
      --edge-strong, --edge-accent e --edge-focus contornam controle
      interativo: as três medem >= 3:1 contra --surface-1, o mínimo da WCAG
      1.4.11 para elemento não textual.                                      */
-  --edge-subtle:  #E1D3BA; /* divisórias decorativas                         */
-  --edge-default: #DCD3C4; /* bordas de card e tabela                        */
-  --edge-strong:  #82796A; /* 3,2:1 — contorno de controle interativo        */
-  --edge-accent:  #B2622D; /* 3,4:1                                          */
-  --edge-focus:   #8C491A; /* 5,1:1                                          */
+  --edge-subtle:  #EEEBE4; /* divisórias decorativas                         */
+  --edge-default: #E9E6DF; /* bordas de card e tabela                        */
+  --edge-strong:  #7C8087;
+  --edge-accent:  #9A4F12;
+  --edge-focus:   #9A4F12;
 
   /* --- Tríades de status: tint / tinta escura / linha de acento ----------
      success e accent saem das rampas do Organic (verde-oliva e marrom).
      danger, warning e info foram afinados à mão: as três precisam continuar
      distinguíveis do acento da marca, que já é laranja-terroso.            */
-  --tone-success-soft: #E1EECC; --tone-success-ink: #272E1B; --tone-success-line: #728157; /* 11,6:1 */
-  --tone-danger-soft:  #FBE6E2; --tone-danger-ink:  #7A1D12; --tone-danger-line:  #B3271A; /*  8,7:1 */
-  --tone-warning-soft: #FBECC9; --tone-warning-ink: #5C3F06; --tone-warning-line: #9C6F0F; /*  8,3:1 */
-  --tone-info-soft:    #E4ECF1; --tone-info-ink:    #17414F; --tone-info-line:    #3D6C80; /*  9,2:1 */
-  --tone-accent-soft:  #FFE1D0; --tone-accent-ink:  #643312; --tone-accent-line:  #B2622D; /*  8,4:1 */
+  --tone-success-soft: #E7F3E8; --tone-success-ink: #1D5B2A; --tone-success-line: #3E7D4A;
+  --tone-danger-soft:  #FCE8E6; --tone-danger-ink:  #8E1A11; --tone-danger-line:  #B3271A;
+  --tone-warning-soft: #FDF1D6; --tone-warning-ink: #6B4400; --tone-warning-line: #9C6F0F;
+  --tone-info-soft:    #E4ECF1; --tone-info-ink:    #17414F; --tone-info-line:    #3D6C80;
+  --tone-accent-soft:  #FBEBD9; --tone-accent-ink:  #6E370C; --tone-accent-line:  #9A4F12;
 
   /* --- Hover das superfícies tonalizadas --------------------------------- */
-  --tone-success-hover: #CCDBB2;
+  --tone-success-hover: #D3E9D6;
   --tone-danger-hover:  #F6D5CF;
   --tone-warning-hover: #F5E0AE;
   --tone-info-hover:    #D5E1E9;
-  --tone-accent-hover:  #FFC6A5;
+  --tone-accent-hover:  #F6DDBF;
 
   /* --- Forma e movimento -------------------------------------------------
      O design arredonda muito mais que o sistema anterior (cartões em 28–32px,
      controles em pílula). 18px é o meio-termo que o app inteiro suporta:
      tabela densa e chip pequeno ainda leem bem, e as peças que o design quer
      redondas (bottom-nav, FAB, cartão) pedem o raio maior na própria regra. */
-  --radius:    18px;
+  --radius:    16px;
   --radius-sm: 10px;
-  --radius-lg: 30px;
-  --shadow-sm: 0 1px 2px rgba(46, 43, 37, 0.08);
-  --shadow-md: 0 3px 10px rgba(46, 43, 37, 0.10);
-  --shadow-lg: 0 12px 32px rgba(46, 43, 37, 0.16);
+  --radius-lg: 24px;
+  --shadow-sm: 0 1px 2px rgba(31, 35, 40, 0.05);
+  --shadow-md: 0 6px 20px rgba(31, 35, 40, 0.06);
+  --shadow-lg: 0 12px 32px rgba(31, 35, 40, 0.12);
   --transition: all 0.25s ease;
 
   /* --- Aliases de compatibilidade -----------------------------------------
@@ -122,7 +99,7 @@
      A lateral e a topbar ficam no tom mais claro (--surface-2), não no tom
      de cartão: elas emolduram a página bege, e usar o areia dos cartões
      faria a moldura competir com o conteúdo.                              */
-  --sidebar-bg:                 var(--surface-2);
+  --sidebar-bg:                 var(--surface-1);
   --sidebar-border:             var(--edge-subtle);
   --sidebar-group-bg:           var(--surface-3);
   --sidebar-group-header-color: var(--ink-muted);
@@ -133,7 +110,7 @@
   --sidebar-active-bg:          var(--surface-selected);
   --sidebar-active-text:        var(--ink-strong);
   --sidebar-active-rail:        var(--edge-accent);
-  --topbar-bg:                  var(--surface-2);
+  --topbar-bg:                  var(--surface-1);
   --topbar-border:              var(--edge-subtle);
 }
 
@@ -218,8 +195,8 @@
    custom properties --tw-gradient-* com a mesma especificidade. */
 /* Os valores ficam literais, e não em var(): `--tw-gradient-from` é lida pelo
    tailwind-compiled.css, que precisa da cor com o sufixo de opacidade
-   (`#F5EAD800`) colado — uma custom property não pode ser concatenada assim. */
-.from-cream { --tw-gradient-from: #F5EAD8 var(--tw-gradient-from-position) !important; --tw-gradient-to: #F5EAD800 var(--tw-gradient-to-position) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; }
+   (`#F7F6F200`) colado — uma custom property não pode ser concatenada assim. */
+.from-cream { --tw-gradient-from: #F7F6F2 var(--tw-gradient-from-position) !important; --tw-gradient-to: #F7F6F200 var(--tw-gradient-to-position) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; }
 .to-paper   { --tw-gradient-to: #EBDDC5 var(--tw-gradient-to-position) !important; }
 
 /* Preenchimento das barras de progresso (Meta Hora a Hora e perfil DISC):
@@ -231,11 +208,7 @@
    COMPONENTES DE ESTRUTURA
    ========================================================================== */
 
-/* Cabeçalho de seção — substitui a sopa de utilitários com gradiente escuro
-   que existia repetida em 16 telas, e o seletor cego
-   `.tab-panel > div:first-child`, que além de posicional atingia por engano
-   os wrappers transparentes de Boletos, Auditoria e Configurações. A faixa de acento à esquerda carrega o sinal de
-   "isto é um cabeçalho" que o gradiente escuro carregava antes. */
+/* Cabeçalho de seção: título solto sobre o fundo, sem caixa nem faixa. */
 .section-header {
   display: flex;
   flex-direction: column;
@@ -243,11 +216,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
-  padding: 1.5rem;
-  border-radius: 16px;
-  background: var(--surface-header);
-  border: 1px solid var(--edge-default);
-  box-shadow: inset 4px 0 0 var(--edge-accent), var(--shadow-md);
+  padding: 0.5rem 0.25rem;
 }
 
 @media (min-width: 768px) {
@@ -852,6 +821,7 @@ main {
   position: relative;
 }
 .card::before {
+  display: none;
   content: '';
   position: absolute;
   top: 0;
@@ -1501,8 +1471,7 @@ tr.selected-row {
 .login-modal {
   text-align: center;
   max-width: 400px;
-  border-top: 6px solid var(--gold);
-}
+  }
 .login-modal.login-modal-wide {
   max-width: 480px;
 }
@@ -1558,7 +1527,7 @@ tr.selected-row {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--gold-light);
+  background: var(--tone-accent-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1595,7 +1564,7 @@ tr.selected-row {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--gold-light);
+  background: var(--tone-accent-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1776,28 +1745,15 @@ tr.selected-row {
   }
 }
 
-/* Splash de abertura — cor de fundo definida inline no HTML (mesma cor
-   predominante do ícone, ver manifest.json). Cobre a tela inteira até o
-   app decidir entrar direto (sessão salva) ou mostrar o login. */
-#boot-splash {
+/* Aviso enquanto os dados chegam para quem entra direto (sem tela de login). */
+.boot-status {
   position: fixed;
   inset: 0;
-  z-index: 2000;
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 1;
-  transition: opacity 0.35s ease;
-}
-#boot-splash img {
-  width: 128px;
-  height: 128px;
-  border-radius: 28px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-}
-#boot-splash.boot-splash-out {
-  opacity: 0;
-  pointer-events: none;
+  color: var(--ink-muted);
+  font-weight: 600;
 }
 
 /* UTILITY CLASSES */
@@ -1944,8 +1900,7 @@ button:focus-visible,
 .modal-confirm {
   text-align: center;
   max-width: 420px;
-  border-top: 6px solid var(--gold);
-}
+  }
 
 .confirm-icon {
   font-size: 3rem;
@@ -3307,17 +3262,8 @@ button:focus-visible,
    BLUEDOX DESIGN SYSTEM LAYOUT & DESIGN SYSTEM SPECIFIC ADDITIONS
    ========================================================================== */
 
-/* Tipografia global — duas famílias, uma decisão por papel.
-   -------------------------------------------------------------------------
-   Este bloco tem `!important` porque precisa vencer o tailwind-compiled.css
-   (congelado, carregado depois). Ele é o motivo de as regras
-   `font-family: var(--font-body)` espalhadas acima nunca terem efeito
-   próprio: sobrevivem como documentação do papel de cada peça, mas quem
-   decide é aqui.
-
-   Corpo, controle e rótulo ficam em Figtree. Título vai para Caprasimo —
-   com o peso fixado em 400, porque a face só existe nesse peso e qualquer
-   valor maior vira negrito sintético. */
+/* Tipografia global — Inter em tudo. O `!important` precisa vencer o
+   tailwind-compiled.css (congelado, carregado depois). */
 body, button, input, select, textarea, .tab-btn {
   font-family: var(--font-body) !important;
   color: var(--ink);
@@ -3325,7 +3271,7 @@ body, button, input, select, textarea, .tab-btn {
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display) !important;
-  font-weight: 400 !important;
+  font-weight: 700 !important;
   letter-spacing: -0.015em;
   color: var(--ink-strong);
 }
@@ -3337,7 +3283,7 @@ h1, h2, h3, h4, h5, h6 {
    também fora de uma heading (um <span> de número grande, por exemplo). */
 .font-display {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 700;
 }
 
 /* Herança de tinta: o conteúdo herda a tinta
@@ -3527,22 +3473,21 @@ button:disabled:not(._) {
   align-items: center;
 }
 
-/* Botões de ação. O preenchimento sólido com rótulo branco saiu: a
-   affordance passa a vir do tint, da borda de acento e do trilho lateral,
-   mantendo o rótulo em tinta escura. */
+/* Botão principal: preenchimento caramelo com rótulo branco. */
 .btn-primary, .btn-submit, button[type="submit"] {
-  background-color: var(--tone-success-soft);
-  color: var(--tone-success-ink);
-  border: 1.5px solid var(--tone-success-line);
-  border-radius: 8px;
-  font-weight: 700;
+  background-color: var(--edge-accent);
+  color: #fff;
+  border: 1px solid var(--edge-accent);
+  border-radius: 12px;
+  font-weight: 600;
   padding: 10px 20px;
-  transition: background-color 0.18s ease, box-shadow 0.18s ease;
-  box-shadow: inset 3px 0 0 var(--tone-success-line);
+  text-transform: none;
+  letter-spacing: 0;
+  transition: background-color 0.18s ease;
 }
 
 .btn-primary:hover, .btn-submit:hover, button[type="submit"]:hover {
-  background-color: var(--tone-success-hover);
+  background-color: var(--ink-accent);
 }
 
 .btn-primary:focus-visible, .btn-submit:focus-visible, button[type="submit"]:focus-visible {
@@ -3554,7 +3499,7 @@ button:disabled:not(._) {
 .card:not(._):not(._),
 .form-card:not(._):not(._),
 .table-wrap:not(._):not(._) {
-  border-radius: 8px !important;
+  border-radius: var(--radius) !important;
   box-shadow: var(--shadow-md) !important;
   border: 1px solid var(--edge-default) !important;
   background-color: var(--surface-1) !important;
@@ -4454,17 +4399,16 @@ button:disabled:not(._) {
 /* ==========================================================================
    TIPOGRAFIA DISPLAY EM PEÇAS QUE NÃO SÃO CABEÇALHO
    --------------------------------------------------------------------------
-   O bloco global acima já manda h1–h6 para a Caprasimo. Estes quatro não são
+   O bloco global acima já manda h1–h6 para a fonte de título. Estes quatro não são
    heading no markup, mas ocupam o mesmo papel visual — nome do produto e
    números-chave —, e é o que o design publicado faz com eles.
-   font-weight: 400 porque a face só existe nesse peso (ver :root).
    ========================================================================== */
 .topbar-title,
 .dash-total,
 .loja-card .valor,
 .stat-card .valor {
   font-family: var(--font-display) !important;
-  font-weight: 400 !important;
+  font-weight: 700 !important;
 }
 
 /* O !important de `.topbar-title { font-weight: 700 }`, lá em cima, é
@@ -5095,23 +5039,9 @@ button:disabled:not(._) {
   border-color: var(--edge-accent);
 }
 
-/* ==========================================================================
-   TELA INICIAL (login) — fundo sólido na cor predominante da logo
-   --------------------------------------------------------------------------
-   #533927 foi extraído por amostragem da própria arte (uploads/logo-...png):
-   média das cores do painel de fundo do ícone, excluindo os cantos claros
-   fora do quadrado arredondado. É a mesma cor de manifest.json
-   (background_color) e do #boot-splash — a tela de login é, na prática, a
-   continuação visual da splash até o app carregar.
-
-   Só #login-overlay, não .modal-overlay inteiro: essa classe é reaproveitada
-   por todo modal do sistema (confirmação, foto, sessão pausada) — trocar o
-   fundo ali afetaria diálogos que abrem por cima do app já carregado, onde o
-   véu translúcido com blur continua fazendo sentido (dá pra ver o que ficou
-   por trás). No login não há nada útil por trás pra ver.
-   ========================================================================== */
+/* Tela de login: fundo sólido do tema (não há nada útil por trás). */
 #login-overlay.modal-overlay {
-  background: #533927;
+  background: var(--surface-canvas);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }

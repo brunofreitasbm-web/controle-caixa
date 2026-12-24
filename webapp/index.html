@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F5EAD8">
+<meta name="theme-color" content="#F7F6F2">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="description" content="HuB Operações - Cacau Show (Módulos Financeiro e Logístico)">
 <meta name="apple-mobile-web-app-title" content="HuB Operações">
@@ -159,7 +159,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=4">
 <link rel="manifest" href="manifest.json?v=3">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 <!-- Tailwind CSS estático compilado localmente -->
 <link rel="stylesheet" href="tailwind-compiled.css">
 <!-- Leaflet (mapa OpenStreetMap, sem chave de API) — usado no picker de localização das operações -->
@@ -195,15 +195,6 @@
 <body>
 <script src="icons.js"></script>
 
-<!-- Splash de abertura: fundo na mesma cor predominante do ícone (ver
-     manifest.json → background_color), para o ícone "colar" no fundo sem
-     nenhuma borda/corte visível enquanto o app carrega. Cor no `style`
-     inline de propósito — pinta já no primeiro paint, antes do style.css
-     terminar de carregar, evitando o mesmo FOUC descrito acima. -->
-<div id="boot-splash" style="background:#533927">
-  <img src="icons/icon-512.png?v=2" alt="" width="128" height="128">
-</div>
-
 <!-- Skip to content (a11y) -->
 <a href="#main-content" class="skip-link">Ir para o conteúdo principal</a>
 
@@ -211,6 +202,8 @@
 <div id="offline-banner" class="offline-banner" role="status" aria-live="polite">
   ⚠️ Servidor offline. Usando persistência local temporária (dados salvos apenas neste navegador).
 </div>
+
+<div id="boot-status" class="boot-status hidden" role="status">Carregando…</div>
 
 <!-- ===================== LOGIN ===================== -->
 <div id="login-overlay" class="modal-overlay hidden" role="dialog" aria-labelledby="login-title" aria-modal="true">
@@ -688,20 +681,20 @@
         <div id="hoje-conteudo" class="hidden space-y-4">
 
           <!-- Anel de progresso da meta -->
-          <div class="rounded-2xl p-5" style="background: var(--ink-strong); color: var(--surface-canvas); box-shadow: var(--shadow-lg);">
+          <div class="rounded-2xl p-5" style="background: var(--surface-1); color: var(--ink); border: 1px solid var(--edge-default); box-shadow: var(--shadow-md);">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-[10px] font-extrabold uppercase tracking-widest" style="color: var(--tone-accent-soft);">Meta de hoje</span>
-              <span id="hoje-ritmo" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest" style="background: rgba(245,234,216,.14); color: var(--tone-accent-soft);">—</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest" style="color: var(--tone-accent-ink);">Meta de hoje</span>
+              <span id="hoje-ritmo" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest" style="background: var(--tone-accent-soft); color: var(--tone-accent-ink);">—</span>
             </div>
             <div style="position: relative; width: 176px; height: 176px; margin: 8px auto 4px;">
               <svg width="176" height="176" viewBox="0 0 196 196" style="transform: rotate(-90deg);">
-                <circle cx="98" cy="98" r="84" fill="none" stroke="rgba(245,234,216,.16)" stroke-width="16"></circle>
+                <circle cx="98" cy="98" r="84" fill="none" stroke="var(--surface-3)" stroke-width="16"></circle>
                 <circle id="hoje-ring-fill" cx="98" cy="98" r="84" fill="none" stroke="var(--tone-accent-line)" stroke-width="16" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="527.8" style="transition: stroke-dashoffset .6s ease;"></circle>
               </svg>
               <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;">
-                <span id="hoje-ring-pct" class="font-display" style="font-size: 34px; line-height: 1; color: var(--tone-accent-soft);">0%</span>
+                <span id="hoje-ring-pct" class="font-display" style="font-size: 34px; line-height: 1; color: var(--tone-accent-ink);">0%</span>
                 <span id="hoje-vendido" style="font-size: 16px; font-weight: 700;">R$ 0,00</span>
-                <span id="hoje-meta" class="text-xs" style="color: var(--tone-accent-soft);">de R$ 0,00</span>
+                <span id="hoje-meta" class="text-xs" style="color: var(--tone-accent-ink);">de R$ 0,00</span>
               </div>
             </div>
           </div>
@@ -2747,6 +2740,6 @@
 <script src="modules/meta-hora-hora.js?v=1"></script>
 <script src="modules/colaboradores.js?v=3"></script>
 <script src="back-handler.js?v=1"></script>
-<script src="app.js?v=62"></script>
+<script src="app.js?v=63"></script>
 </body>
 </html>
