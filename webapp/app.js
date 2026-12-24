@@ -2060,12 +2060,32 @@ document.getElementById("trocar-pin-salvar").addEventListener("click", async () 
 
   function erro(texto) { msg.textContent = texto; msg.classList.remove("hidden"); }
 
-  if (atual !== pins[currentUser.nome]) { erro("PIN atual incorreto."); return; }
   if (!pinValido(novo)) { erro("O novo PIN deve ter exatamente 4 dígitos."); return; }
   if (novo !== confirma) { erro("Os novos PINs não conferem."); return; }
+  if (!API_ONLINE) { erro("Sem conexão. Tente trocar o PIN quando a internet voltar."); return; }
+
+  // O aparelho não guarda o PIN (só "****"): quem confere o atual é o servidor.
+  // Sem PIN gravado no servidor (hasPin false), o novo passa a ser o primeiro.
+  try {
+    const res = await fetch(`${API_BASE}/auth/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ usuario: currentUser.nome, pin: atual })
+    });
+    const conferido = await res.json();
+    if (conferido.hasPin !== false && !conferido.valid) { erro(conferido.error || "PIN atual incorreto."); return; }
+    guardarTokenSessao(conferido.token);
+  } catch (e) {
+    erro("Não foi possível conferir o PIN atual. Tente de novo.");
+    return;
+  }
 
   const salvo = await salvarPinAPI(currentUser.nome, novo);
-  if (salvo === null) { erro("Sessão expirada. Entre novamente com o PIN atual para trocá-lo."); return; }
+  if (salvo === null) { erro(motivoRecusaPin || "Sessão expirada. Entre novamente com o PIN atual para trocá-lo."); return; }
+  if (salvo === false) { erro("Não foi possível gravar o PIN no servidor. Tente de novo."); return; }
+  if (typeof salvo === "string") guardarTokenSessao(salvo);
+  pins[currentUser.nome] = "****";
+  localStorage.setItem(PIN_KEY, JSON.stringify(pins));
   modalTrocarPin.classList.add("hidden");
   showModal("PIN alterado com sucesso!", { icon: "✅", title: "Sucesso", btnText: "Fechar" });
 });
