@@ -159,7 +159,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=5">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=5">
 <link rel="manifest" href="manifest.json?v=4">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 <!-- Tailwind CSS estático compilado localmente -->
 <link rel="stylesheet" href="tailwind-compiled.css">
 <!-- Leaflet (mapa OpenStreetMap, sem chave de API) — usado no picker de localização das operações -->
@@ -1854,17 +1854,6 @@
         <div id="meta-sem-dados-aviso" class="hidden glass-card p-6 rounded-2xl border border-warning bg-warning-soft text-center">
           <svg class="ico-svg text-warning text-2xl mb-2 block" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg>
           <p class="text-sm font-bold text-warning">Sem meta para hoje</p>
-
-          <!-- Preenchimento manual: só Líder de Operações/Owner, para os dias
-               em que a planilha ainda não tem meta diária detalhada. -->
-          <div id="meta-manual-box" class="hidden mt-4">
-            <div class="meta-manual-linha">
-              <input type="number" aria-label="Meta do dia (R$)" id="meta-manual-valor" step="0.01" min="0" placeholder="Meta do dia (R$)" class="bg-surface-1 border border-subtle text-ink rounded-xl p-2.5 text-sm w-full sm:w-56 focus:outline-none focus:border-accent">
-              <button type="button" id="btn-meta-manual-salvar" class="btn-primary rounded-xl text-sm font-bold flex items-center justify-center gap-2">
-                <svg class="ico-svg" aria-hidden="true"><use href="#ico-floppy-disk"></use></svg> Salvar
-              </button>
-            </div>
-          </div>
         </div>
 
         <!-- Conteúdo (só quando há meta diária real para hoje) -->
@@ -2655,6 +2644,6 @@
 <script src="modules/meta-hora-hora.js?v=1"></script>
 <script src="modules/colaboradores.js?v=3"></script>
 <script src="back-handler.js?v=1"></script>
-<script src="app.js?v=70"></script>
+<script src="app.js?v=71"></script>
 </body>
 </html>

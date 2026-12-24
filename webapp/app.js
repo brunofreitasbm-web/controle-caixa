@@ -2529,40 +2529,6 @@ document.getElementById("fundo-caixa").addEventListener("input", function () {
 
 
 // --- Tags de Observação (#14) ---
-const OBS_TAGS = [
-  "Sem ocorrências",
-  "Troco faltando",
-  "Cédula rasgada",
-  "Sistema TEF falhou",
-  "Sangria extra",
-  "Diferença no caixa",
-  "Abertura com atraso"
-];
-
-(function initObsTags() {
-  const obsField = document.getElementById("observacoes").closest(".field");
-  const tagsWrap = document.createElement("div");
-  tagsWrap.className = "obs-tags";
-  OBS_TAGS.forEach(tag => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "obs-tag-btn";
-    btn.textContent = tag;
-    btn.addEventListener("click", () => {
-      const obsInput = document.getElementById("observacoes");
-      const current = obsInput.value.trim();
-      btn.classList.toggle("active");
-      if (btn.classList.contains("active")) {
-        obsInput.value = current ? current + ", " + tag : tag;
-      } else {
-        obsInput.value = current.replace(new RegExp(",?\\s*" + tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), "g"), "").replace(/^,\s*/, "").trim();
-      }
-    });
-    tagsWrap.appendChild(btn);
-  });
-  obsField.insertBefore(tagsWrap, document.getElementById("observacoes"));
-})();
-
 // --- Foto ---
 const fotoInput = document.getElementById("foto-envelope");
 const fotoPreviewWrap = document.getElementById("foto-preview-wrap");
@@ -7859,6 +7825,7 @@ function renderTable() {
   let vencidosCount = 0;
   products.forEach(p => {
     p.daysRemaining = diasParaVencer(p.validade);
+    if (isZerado(p)) return;
     if (isVencido(p)) {
       vencidosCount++;
       return; // vencido sai da lista e dos contadores; fica no filtro "Vencidos"
@@ -7919,6 +7886,7 @@ function renderTable() {
       
     if (!matchesSearch) return false;
 
+    if (isZerado(p)) return false;
     if (currentFilter === 'vencidos') return isVencido(p);
     if (isVencido(p)) return false;
     if (currentFilter === 'all') return true;
@@ -7982,6 +7950,7 @@ function renderTable() {
       dbBridge.saveInventoryItem(currentStore, p);
       triggerInventoryStartedNotification();
     });
+    qtyInput.addEventListener('change', () => ocultarSeZerado(p));
 
     const validadeInput = tr.querySelector('.validade-input');
     validadeInput.addEventListener('change', (e) => {
@@ -8076,6 +8045,7 @@ function renderInventoryCards(filteredProducts) {
       dbBridge.saveInventoryItem(currentStore, p);
       triggerInventoryStartedNotification();
     });
+    qtyInput.addEventListener('change', () => ocultarSeZerado(p));
 
     card.querySelector('.btn-baixa')?.addEventListener('click', () => darBaixaVencido(p));
     card.querySelector('.validade-cartao')?.addEventListener('change', (e) => {
@@ -9978,40 +9948,8 @@ async function salvarMetaLojaComRetry(loja, data, valor) {
   return false;
 }
 
-// Quando não há meta importada para o dia, o Líder de Operações (ou owner)
-// pode digitar a meta manualmente — as colaboradoras não veem esse campo.
-function prepararMetaManual(data) {
-  const box = document.getElementById("meta-manual-box");
-  if (!box) return;
-
-  const podeDefinir = currentUser &&
-    (currentUser.role === "owner" || currentUser.role === "consultora_dashboard");
-  box.classList.toggle("hidden", !podeDefinir);
-  if (!podeDefinir) return;
-
-  const btn = document.getElementById("btn-meta-manual-salvar");
-  const input = document.getElementById("meta-manual-valor");
-  if (!btn || !input) return;
-
-  btn.onclick = async () => {
-    const valor = parseFloat(input.value);
-    if (Number.isNaN(valor) || valor <= 0) {
-      showToast("Informe um valor de meta válido.", "erro");
-      return;
-    }
-    const salvo = await salvarMetaLojaComRetry(metaOperacaoAtiva, data, valor);
-    if (salvo) {
-      input.value = "";
-      showToast("Meta de hoje definida!", "sucesso");
-      carregarMetaHoraHora();
-    } else {
-      showToast("Erro ao salvar a meta. Tente novamente.", "erro");
-    }
-  };
-}
-
 // Meta já lançada (planilha ou manual): permite que Líder de Operações/Owner
-// a corrija sem precisar esperar a lógica de "sem meta ainda" (prepararMetaManual).
+// a corrija.
 function prepararEdicaoMeta(loja, data, valorAtual) {
   const btnEditar = document.getElementById("btn-meta-editar");
   const box = document.getElementById("meta-editar-box");
@@ -10065,7 +10003,6 @@ async function carregarMetaHoraHora() {
   if (!metaHoje || !METAS_VALIDAS.includes(metaHoje.origem)) {
     if (avisoEl) avisoEl.classList.remove("hidden");
     if (conteudoEl) conteudoEl.classList.add("hidden");
-    prepararMetaManual(hoje);
     atualizarPainelHoje(null);
     return;
   }
@@ -10548,6 +10485,23 @@ function diasParaVencer(validade) {
 function isVencido(p) {
   const dias = diasParaVencer(p && p.validade);
   return dias !== null && dias < 0;
+}
+
+// Contagem 0 sai da tela (o item continua guardado e vai na planilha). Vazio = ainda não contado.
+function isZerado(p) {
+  const q = p && p.countedQty;
+  return q !== "" && q !== null && q !== undefined && Number(q) === 0;
+}
+
+// Só ao terminar de digitar, para "05" não perder o campo; devolve o foco ao campo seguinte.
+function ocultarSeZerado(p) {
+  if (!isZerado(p)) return;
+  setTimeout(() => {
+    const code = document.activeElement?.classList.contains("qty-input") ? document.activeElement.dataset.code : null;
+    renderTable();
+    if (code) [...document.querySelectorAll(".qty-input")].find(i => i.dataset.code === code && i.offsetParent)?.focus();
+    showToast("Produto zerado saiu da lista.", "info");
+  }, 0);
 }
 
 const DIAS_AVISO_VALIDADE = 40;
@@ -11146,7 +11100,7 @@ function _rtAplicarItemInventario(loja, item, quem) {
   if (!tbody) return;
 
   const input = tbody.querySelector(`.qty-input[data-code="${normalizado.code}"]`);
-  if (input && !validadeMudou) {
+  if (input && !validadeMudou && !isZerado(normalizado)) {
     const nome = normalizado.description.length > 28 ? normalizado.description.slice(0, 28) + "…" : normalizado.description;
     _rtAplicarValorNoInput(input, normalizado.countedQty, `${quem || "Outro usuário"} contou ${normalizado.countedQty || 0} UN — ${nome}`);
     return;

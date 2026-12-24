@@ -2074,41 +2074,6 @@ button:focus-visible,
 }
 
 /* ==========================================================================
-   OBSERVATION TAGS (#14)
-   ========================================================================== */
-.obs-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.obs-tag-btn {
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 2px solid var(--border);
-  background: var(--paper);
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.obs-tag-btn:hover {
-  border-color: var(--gold);
-  color: var(--ink);
-}
-
-.obs-tag-btn.active {
-  background: var(--tone-accent-soft);
-  color: var(--tone-accent-ink);
-  border-color: var(--edge-accent);
-  box-shadow: inset 0 -3px 0 var(--edge-accent);
-}
-
-/* ==========================================================================
    SYNC BADGE (#16)
    ========================================================================== */
 .sync-badge {
@@ -5103,8 +5068,4 @@ button:disabled:not(._) {
 
 /* ===== Ações principais: alvo grande, largura toda ===== */
 .btn-leitor { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; margin-bottom: 8px; border: 0; border-radius: 16px; background: var(--primary, #9A4F12) !important; color: #fff !important; font-size: 1rem; font-weight: 800; cursor: pointer; }
-.meta-manual-linha { display: flex; flex-direction: column; gap: 8px; max-width: 360px; margin: 0 auto; }
-.meta-manual-linha input, .meta-manual-linha button { width: 100%; min-height: 48px; }
 .btn-leitor span, .btn-leitor .ico-svg { color: #fff !important; }
-.meta-manual-linha button, .meta-manual-linha button * { color: #fff !important; }
-.meta-manual-linha button { background: var(--primary, #9A4F12) !important; border: 0; }
