@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../config/database');
-const { publish } = require('../config/realtime');
 
 const JANELA_ABERTURA_ANTES_MIN = 5;
 const JANELA_FECHAMENTO_DEPOIS_MIN = 20;
@@ -106,8 +105,6 @@ router.post('/registrar', (req, res) => {
         [id, operacao, usuario, valorNum, data, horaSlot, timestamp, timestamp],
         function(insertErr) {
           if (insertErr) return res.status(500).json({ error: insertErr.message });
-          publish('meta.checkin', { id, operacao, usuario, valor: valorNum, data, horaSlot, timestamp },
-            { origem: req.body.clientId, usuario });
           res.json({ success: true, timestamp });
         }
       );

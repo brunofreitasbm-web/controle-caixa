@@ -4,17 +4,7 @@ const router = express.Router();
 const { db, normalizeRow, dbGetAsync } = require('../config/database');
 const { registrarLog } = require('../config/logger');
 const { notificacoesEventosAtivas, obterEmailsDestinatarios, enviarEmailNotificacao, enviarEmailGenerico, enviarNotificacaoPush, enviarNotificacaoAbertura, enviarNotificacaoFechamento, enviarTelegramEvento, normalizarNomeLoja } = require('../config/notifications');
-const { publish } = require('../config/realtime');
 const { aguardarPendentes: aguardarTelegram } = require('../services/telegram');
-
-// A foto do envelope é base64 e pesa MUITO (é por isso que o express.json está
-// com limit de 15mb). Ela nunca vai no evento de tempo real — o cliente que
-// precisar da imagem busca o registro sob demanda.
-function semFoto(registro) {
-  if (!registro || typeof registro !== 'object') return registro;
-  const { fotoEnvelope, ...resto } = registro;
-  return { ...resto, temFoto: !!fotoEnvelope };
-}
 
 function escapeHtml(str) {
   if (typeof str !== 'string') return String(str || '');
@@ -69,8 +59,8 @@ router.get('/registros', (req, res) => {
 });
 
 // Foto de um registro específico.
-// Os eventos de tempo real não carregam a foto (base64 pesado); quem receber um
-// registro novo pelo canal busca a imagem aqui, só daquele registro.
+// A listagem não carrega a foto (base64 pesado); ela é buscada aqui, só do
+// registro que está na tela.
 router.get('/registros/:id/foto', (req, res) => {
   db.get('SELECT fotoEnvelope FROM registros WHERE id = ?', [req.params.id], (err, row) => {
     if (err) return res.status(500).json({ error: err.message });
@@ -217,7 +207,6 @@ router.post('/registros', (req, res) => {
 
       const usuarioLog = req.query.usuario || r.consultor || 'Desconhecido';
       registrarLog(r.id, 'CREATE', `Registro criado: ${r.tipoOperacao} (${r.loja}) - R$ ${r.fundoCaixa}`, usuarioLog);
-      publish('registro.criado', semFoto(r), { origem: req.query.clientId, usuario: usuarioLog });
 
       res.json({ success: true, id: r.id });
     }
@@ -259,7 +248,6 @@ router.put('/registros/:id', (req, res) => {
     
     const usuarioLog = req.query.usuario || 'Desconhecido';
     registrarLog(id, 'UPDATE', `Registro atualizado: ${Object.keys(r).join(', ')}`, usuarioLog);
-    publish('registro.alterado', { id, campos: semFoto(r) }, { origem: req.query.clientId, usuario: usuarioLog });
 
     res.json({ success: true });
   });
@@ -279,7 +267,6 @@ router.delete('/registros/:id', (req, res) => {
     if (err) return res.status(500).json({ error: err.message });
     
     registrarLog(id, 'DELETE', `Registro removido logicamente.`, usuario);
-    publish('registro.excluido', { id, deletadoEm: agora }, { origem: req.query.clientId, usuario });
 
     res.json({ success: true });
   });

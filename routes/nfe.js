@@ -3,7 +3,6 @@ const router = express.Router();
 const { db, normalizeRow } = require('../config/database');
 const { registrarLog } = require('../config/logger');
 const { enviarNotificacaoNfePendente, enviarNotificacaoNfeConferida } = require('../config/notifications');
-const { publish } = require('../config/realtime');
 
 // 1. Listar todas as NFEs para conferência
 router.get('/', (req, res) => {
@@ -69,7 +68,6 @@ router.post('/', (req, res) => {
 
       const usuarioLog = req.query.usuario || 'Sistema';
       registrarLog(id, 'NFE_CREATE', `NFE registrada para conferência: ${loja} - R$ ${valorNum}`, usuarioLog);
-      publish('nfe.criado', { id, loja, numeroNfe, valor: valorNum, status: 'pendente' }, { origem: req.query.clientId, usuario: usuarioLog });
 
       res.json({ success: true, id });
     }
@@ -95,7 +93,6 @@ router.put('/:id/status', (req, res) => {
       if (err) return res.status(500).json({ error: err.message });
 
       registrarLog(id, 'NFE_STATUS', `Status da NFE alterado para ${status} por ${usuarioLog}`, usuarioLog);
-      publish('nfe.alterado', { id, status, conferidoPor: usuarioLog, atualizadoEm: agora }, { origem: req.query.clientId, usuario: usuarioLog });
 
       if (status !== 'pendente' && this.changes !== 0) {
         db.get('SELECT loja, numeroNfe, valor FROM nfe_conferencia WHERE id = ?', [id], (e, row) => {
@@ -118,7 +115,6 @@ router.delete('/:id', (req, res) => {
     if (err) return res.status(500).json({ error: err.message });
 
     registrarLog(id, 'NFE_DELETE', `Registro de NFE excluído por ${usuarioLog}`, usuarioLog);
-    publish('nfe.excluido', { id }, { origem: req.query.clientId, usuario: usuarioLog });
 
     res.json({ success: true });
   });

@@ -159,7 +159,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=5">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=5">
 <link rel="manifest" href="manifest.json?v=4">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 <!-- Tailwind CSS estático compilado localmente -->
 <link rel="stylesheet" href="tailwind-compiled.css">
 <!-- Leaflet (mapa OpenStreetMap, sem chave de API) — usado no picker de localização das operações -->
@@ -479,6 +479,7 @@
         <button id="btn-instalar-pwa" class="btn-mini-outline hidden" title="Instalar aplicativo no dispositivo"><svg class="ico-svg" aria-hidden="true"><use href="#ico-mobile-screen-button"></use></svg> Instalar App</button>
         <!-- Novo registro (casca compacta): na barra, para não cobrir campos. -->
         <button id="fab-novo-registro" class="fab hidden" aria-label="Novo registro"><svg class="ico-svg" aria-hidden="true"><use href="#ico-plus"></use></svg></button>
+        <button id="btn-atualizar-dados" class="btn-mini-outline" title="Atualizar os dados" aria-label="Atualizar"><svg class="ico-svg" aria-hidden="true"><use href="#ico-arrows-rotate"></use></svg> Atualizar</button>
         <div class="notifications-wrapper">
           <button id="btn-notificacoes" class="icon-btn hidden" title="Notificações" aria-label="Notificações"><svg class="ico-svg" aria-hidden="true"><use href="#ico-bell"></use></svg><span id="notificacao-badge" class="notificacao-badge hidden">0</span></button>
           <div id="notifications-dropdown" class="notifications-dropdown hidden">
@@ -2635,15 +2636,12 @@
 
 <script src="camera-universal.js?v=2"></script>
 <script src="upload-utils.js?v=1"></script>
-<!-- realtime.js precisa vir antes do app.js: expõe window.RT, que o app usa
-     para receber as alterações feitas pelos outros usuários logados. -->
-<script src="realtime.js?v=2"></script>
 <!-- Módulos extraídos de app.js (mesmo escopo global de scripts clássicos —
      sem bundler/ES modules; precisam carregar antes de app.js). -->
 <script src="modules/auditoria.js?v=1"></script>
 <script src="modules/meta-hora-hora.js?v=1"></script>
-<script src="modules/colaboradores.js?v=3"></script>
+<script src="modules/colaboradores.js?v=4"></script>
 <script src="back-handler.js?v=1"></script>
-<script src="app.js?v=71"></script>
+<script src="app.js?v=72"></script>
 </body>
 </html>

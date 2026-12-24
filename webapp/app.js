@@ -864,6 +864,7 @@ async function inicializarDados() {
   // Depois do login liberado, e fora do try/catch acima: mesmo que
   // registros/pins/config tenham falhado, a conferência de NF-e sincroniza.
   if (API_ONLINE) await sincronizarNfsDoServidor();
+  aposCargaInicial();
   // Sinaliza que os dados do servidor foram carregados — DOMContentLoaded vai renderizar
   window._nfsServerLoaded = true;
   if (typeof renderNfCardsGallery === 'function') {
@@ -878,7 +879,7 @@ async function inicializarDados() {
  * contagens digitadas offline e ainda não enviadas. Agora o servidor manda na
  * estrutura da nota, mas uma contagem que só existe localmente é preservada.
  */
-function mesclarNfs(locais, doServidor) {
+function mesclarNfs(locais, doServidor, pendentesNoInicio) {
   const resultado = Object.assign({}, locais);
 
   Object.keys(doServidor).forEach(chave => {
@@ -887,6 +888,12 @@ function mesclarNfs(locais, doServidor) {
 
     if (!nfLocal || !Array.isArray(nfLocal.products)) {
       resultado[chave] = nfServidor;
+      return;
+    }
+
+    // Conferência ainda não enviada: a contagem do aparelho vence (uma pessoa por nota).
+    if (nfLocal._pendente || (pendentesNoInicio && pendentesNoInicio.has(chave))) {
+      resultado[chave] = mesclarNfPendente(nfLocal, nfServidor);
       return;
     }
 
@@ -924,6 +931,54 @@ function mesclarNfs(locais, doServidor) {
   return resultado;
 }
 
+function mesclarNfPendente(nfLocal, nfServidor) {
+  const locais = new Map();
+  nfLocal.products.forEach(p => {
+    if (p && !locais.has(String(p.code))) locais.set(String(p.code), p);
+  });
+  const products = (nfServidor.products || []).map(p => {
+    const local = locais.get(String(p.code));
+    if (!local) return p;
+    const junto = { ...p, countedQty: local.countedQty };
+    if (local.stockCreditApplied) {
+      junto.stockCreditApplied = true;
+      junto.stockCreditedUnits = local.stockCreditedUnits;
+      junto.stockCreditedAt = local.stockCreditedAt;
+    }
+    return junto;
+  });
+  const info = {
+    ...nfServidor.info,
+    concluidaEm: nfLocal.info.concluidaEm,
+    ultimaContagemEm: nfLocal.info.ultimaContagemEm
+  };
+  return { ...nfLocal, info, products };
+}
+
+// Chaves ("numero_loja") das notas com conferência ainda não enviada.
+function nfsPendentes() {
+  return Object.keys(importedNfs).filter(k => importedNfs[k] && importedNfs[k]._pendente);
+}
+
+// A sincronização pode terminar antes do DOMContentLoaded carregar o que está no
+// aparelho: sem isto, um rascunho salvo seria sobrescrito ao recarregar a página.
+function carregarNfsLocais() {
+  const salvas = carregarJSON("cacaushow_imported_nfs", {});
+  Object.keys(salvas).forEach(k => {
+    if (!importedNfs[k] && salvas[k] && salvas[k].info) importedNfs[k] = salvas[k];
+  });
+}
+
+function salvarNfsLocais() {
+  localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
+}
+
+// Reimportar o arquivo de uma nota não pode apagar a contagem ainda não enviada.
+function guardarNfImportada(chave, dados) {
+  if (importedNfs[chave] && importedNfs[chave]._pendente) return;
+  importedNfs[chave] = dados;
+}
+
 /**
  * Busca as NF-es no servidor e mescla com o que já está no aparelho.
  *
@@ -933,10 +988,14 @@ function mesclarNfs(locais, doServidor) {
  * dentro do mesmo try/catch de inicializarDados() e uma falha ali (comum em
  * 3G/4G, rara em wifi de desktop) fazia a tela de conferência no celular
  * ficar sem notas ou com contagens desatualizadas, mesmo com o servidor no
- * ar. Reaproveitada tanto na carga inicial quanto na reconexão do tempo real.
+ * ar. Reaproveitada tanto na carga inicial quanto na atualização das telas.
  */
 async function sincronizarNfsDoServidor() {
   try {
+    carregarNfsLocais();
+    // Quem estava pendente quando o pedido saiu continua valendo mesmo que o
+    // envio termine antes da resposta (que ainda traz os dados antigos).
+    const pendentesNoInicio = new Set(nfsPendentes());
     const resNfs = await fetch(`${API_BASE}/nfs`);
     if (!resNfs.ok) return false;
     const dataNfs = await resNfs.json();
@@ -957,8 +1016,8 @@ async function sincronizarNfsDoServidor() {
       const key = `${nf.numero.toString().trim()}_${store}`;
       serverNfs[key] = { info: nf.info, products: Array.isArray(nf.products) ? nf.products : [] };
     });
-    importedNfs = mesclarNfs(importedNfs, serverNfs);
-    localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
+    importedNfs = mesclarNfs(importedNfs, serverNfs, pendentesNoInicio);
+    salvarNfsLocais();
     return true;
   } catch (nfErr) {
     console.error("Erro ao sincronizar NF-es do servidor:", nfErr);
@@ -981,8 +1040,7 @@ async function salvarRegistroAPI(reg) {
   }
   if (API_ONLINE) {
     try {
-      const clientId = (window.RT && window.RT.clientId) || "";
-      const res = await fetch(`${API_BASE}/registros?usuario=${encodeURIComponent(currentUser ? currentUser.nome : "")}&clientId=${encodeURIComponent(clientId)}`, {
+      const res = await fetch(`${API_BASE}/registros?usuario=${encodeURIComponent(currentUser ? currentUser.nome : "")}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(reg)
@@ -1867,6 +1925,9 @@ var tabHistoryStack = [];
 var currentActiveTab = null;
 
 function ativarTab(tabName, skipHistory = false) {
+  // Saiu do inventário: manda o que foi contado.
+  if (currentActiveTab === "inventario-estoque" && tabName !== "inventario-estoque") dbBridge.enviarPendentes();
+
   if (currentActiveTab && currentActiveTab !== tabName && !skipHistory) {
     tabHistoryStack.push(currentActiveTab);
     if (tabHistoryStack.length > 30) tabHistoryStack.shift();
@@ -1949,6 +2010,7 @@ function ativarTab(tabName, skipHistory = false) {
   // Fecha a sidebar mobile ao selecionar uma aba
   fecharSidebarMobile();
   observarTituloDaSecao(tabName);
+  atualizarAoAbrir(tabName);
 }
 
 // ==========================================================================
@@ -3829,9 +3891,6 @@ function mostrarEntradaImediata() {
 mostrarEntradaImediata();
 inicializarDados();
 
-// Polling de conectividade a cada 30s, so com a aba visivel (cada ping e uma invocacao na Vercel)
-setInterval(() => { if (!document.hidden) checkApiConnection(); }, 30000);
-
 // ==========================================================================
 // SESSÃO: TIMEOUT POR INATIVIDADE (#17)
 // ==========================================================================
@@ -4010,10 +4069,20 @@ function getSyncQueue() {
   return carregarJSON(SYNC_QUEUE_KEY, []);
 }
 
-function addToSyncQueue(action) {
+function addToSyncQueue(action, { verificar = true } = {}) {
   const queue = getSyncQueue();
-  queue.push({ ...action, timestamp: new Date().toISOString() });
+  queue.push({ ...action, qid: uid(), timestamp: new Date().toISOString() });
   localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(queue));
+  atualizarBadgeSync();
+  // Não há ping periódico: uma gravação que falhou é quem dispara a checagem.
+  if (verificar && API_ONLINE) setTimeout(() => checkApiConnection(), 1500);
+  agendarReenvio();
+}
+
+const idNaFila = item => item.qid || JSON.stringify(item);
+
+function removerDaFila(item) {
+  localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(getSyncQueue().filter(i => idNaFila(i) !== idNaFila(item))));
   atualizarBadgeSync();
 }
 
@@ -4054,7 +4123,17 @@ if (syncBadgeEl) {
   });
 }
 
-async function processarFilaSync() {
+var _filaEmCurso = null;
+var _filaDeNovo = false;
+
+// Um envio por vez: chamadas simultâneas não reenviam o mesmo item.
+function processarFilaSync(opcoes = {}) {
+  if (_filaEmCurso) { _filaDeNovo = true; return _filaEmCurso; }
+  _filaEmCurso = enviarFilaSync(opcoes).finally(() => { _filaEmCurso = null; });
+  return _filaEmCurso;
+}
+
+async function enviarFilaSync({ silencioso = false } = {}) {
   if (!API_ONLINE) return;
   let queue = getSyncQueue();
   // Módulo FaçaAmigos removido: lançamentos que ficaram sem envio neste
@@ -4070,86 +4149,162 @@ async function processarFilaSync() {
   if (queue.length === 0) return;
 
   console.log(`Sincronizando ${queue.length} operação(ões) pendentes...`);
-  const failed = [];
+  const tentados = new Set();
+  let enviados = 0;
+  let falhas = 0;
 
-  for (const item of queue) {
-    try {
-      let res;
-      if (item.type === "CREATE") {
-        res = await fetch(`${API_BASE}/registros?usuario=${encodeURIComponent(item.usuario || "")}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item.data)
-        });
-      } else if (item.type === "UPDATE") {
-        res = await fetch(`${API_BASE}/registros/${item.id}?usuario=${encodeURIComponent(item.usuario || "")}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item.data)
-        });
-      } else if (item.type === "PIN") {
-        res = await fetch(`${API_BASE}/pins`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item.data)
-        });
-      } else if (item.type === "INVENTARIO") {
-        const clientId = (window.RT && window.RT.clientId) || "";
-        res = await fetch(
-          `${API_BASE}/inventario/${encodeURIComponent(item.loja)}/${encodeURIComponent(item.data.code)}` +
-          `?usuario=${encodeURIComponent(item.usuario || "")}&clientId=${encodeURIComponent(clientId)}`,
-          {
+  // Cada item enviado sai da fila na hora; o que entrar durante o envio (ou
+  // falhar) continua guardado.
+  do {
+    _filaDeNovo = false;
+    for (const item of getSyncQueue()) {
+      if (tentados.has(idNaFila(item))) continue;
+      tentados.add(idNaFila(item));
+      try {
+        let res;
+        if (item.type === "CREATE") {
+          res = await fetch(`${API_BASE}/registros?usuario=${encodeURIComponent(item.usuario || "")}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item.data)
+          });
+        } else if (item.type === "UPDATE") {
+          res = await fetch(`${API_BASE}/registros/${item.id}?usuario=${encodeURIComponent(item.usuario || "")}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(item.data)
+          });
+        } else if (item.type === "PIN") {
+          res = await fetch(`${API_BASE}/pins`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item.data)
+          });
+        } else if (item.type === "INVENTARIO") {
+          res = await fetch(
+            `${API_BASE}/inventario/${encodeURIComponent(item.loja)}/${encodeURIComponent(item.data.code)}` +
+            `?usuario=${encodeURIComponent(item.usuario || "")}`,
+            {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(item.data)
+            }
+          );
+        } else if (item.type === "NF_ITEM") {
+          res = await fetch(`${API_BASE}/nfs/${encodeURIComponent(item.nfNum)}/item/${encodeURIComponent(item.code)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item.data)
+          });
+        } else if (item.type === "NF_CONFERENCIA") {
+          res = await fetch(`${API_BASE}/nfs/${encodeURIComponent(item.nfKey.split("_")[0])}/conferencia`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item.data)
+          });
+          if (res.status === 404) {
+            // Reenviar não resolve; a contagem continua guardada no aparelho.
+            removerDaFila(item);
+            showToast(`A NF ${item.nfKey.split("_")[0]} não foi encontrada no servidor. A contagem ficou salva neste aparelho.`, "erro");
+            continue;
           }
-        );
-      } else if (item.type === "NF_ITEM") {
-        res = await fetch(`${API_BASE}/nfs/${encodeURIComponent(item.nfNum)}/item/${encodeURIComponent(item.code)}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item.data)
-        });
-      }
+          if (res.ok) {
+            const resposta = await res.json();
+            if (resposta.success === false) res = null;
+            else confirmarConferencia(item, resposta);
+          }
+        }
 
-      if (!res || !res.ok) {
-        failed.push(item);
+        if (!res || !res.ok) {
+          falhas++;
+        } else {
+          removerDaFila(item);
+          enviados++;
+        }
+      } catch (_e) {
+        falhas++;
       }
-    } catch (_e) {
-      failed.push(item);
     }
-  }
+  } while (_filaDeNovo);
 
-  localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(failed));
-  atualizarBadgeSync();
-
-  if (failed.length === 0 && queue.length > 0) {
-    showToast(`${queue.length} registro(s) sincronizado(s) com sucesso!`, "sucesso");
-  } else if (failed.length > 0) {
-    showToast(`${queue.length - failed.length} sincronizado(s), ${failed.length} pendente(s).`, "info");
+  if (falhas > 0) agendarReenvio();
+  if (silencioso) return;
+  if (falhas === 0 && enviados > 0) {
+    showToast(`${enviados} registro(s) sincronizado(s) com sucesso!`, "sucesso");
+  } else if (falhas > 0) {
+    showToast(`${enviados} sincronizado(s), ${falhas} pendente(s).`, "info");
   }
 }
 
-// Tentar sincronizar quando a API voltar online ou durante verificações
+// Conferência aceita pelo servidor: a nota deixa de estar pendente, a menos que
+// tenha sido editada depois do envio.
+function confirmarConferencia(item, resposta) {
+  carregarNfsLocais();
+  const nf = importedNfs[item.nfKey];
+  if (!nf || nf._rev !== item.rev) return;
+  delete nf._pendente;
+  delete nf._rev;
+  if (resposta.info) {
+    const { targetStore, rawEmissaoDate } = nf.info;
+    delete nf.info.entradaOkEm;
+    nf.info = { ...nf.info, ...resposta.info, targetStore, rawEmissaoDate };
+  }
+  if (resposta.concluidaEm) nf.info.concluidaEm = resposta.concluidaEm;
+  salvarNfsLocais();
+}
+
+// Reconexão: não há ping periódico. Só enquanto estiver sem conexão (ou com
+// envio pendente que falhou) um temporizador tenta de novo.
+var _reenvioTimer = null;
+var _reenvioEspera = 30000;
+var _esteveOffline = false;
+
+function haPendencias() {
+  return getSyncQueue().length > 0 || dbBridge.temPendentes();
+}
+
+function agendarReenvio() {
+  if (_reenvioTimer) return;
+  _reenvioTimer = setTimeout(async () => {
+    _reenvioTimer = null;
+    if (!document.hidden) {
+      if (!API_ONLINE) {
+        await checkApiConnection();
+      } else if (haPendencias()) {
+        await processarFilaSync({ silencioso: true });
+        await dbBridge.enviarPendentes();
+        _reenvioEspera = Math.min(_reenvioEspera * 2, 300000);
+      }
+    }
+    if (!API_ONLINE || haPendencias()) agendarReenvio();
+    else _reenvioEspera = 30000;
+  }, API_ONLINE ? _reenvioEspera : 30000);
+}
+
 const _originalCheckApi = checkApiConnection;
 checkApiConnection = async function () {
   const wasOffline = !API_ONLINE;
   await _originalCheckApi();
-  if (API_ONLINE && getSyncQueue().length > 0) {
-    processarFilaSync();
+  if (!API_ONLINE) {
+    _esteveOffline = true;
+    agendarReenvio();
+    return false;
   }
-  if (wasOffline && API_ONLINE) {
-    if (typeof iniciarSincronizacaoDoInventario === "function") {
-      iniciarSincronizacaoDoInventario();
+  if (getSyncQueue().length > 0) processarFilaSync();
+  if (wasOffline) {
+    if (_esteveOffline && currentUser) {
+      _esteveOffline = false;
+      await dbBridge.migrarLocalParaServidor();
+      atualizarDados(); // envia a contagem pendente e relê tudo
+    } else {
+      await iniciarSincronizacaoDoInventario(); // também envia a contagem pendente
     }
   }
+  return true;
 };
 
-window.addEventListener("online", () => {
-  if (typeof checkApiConnection === "function") {
-    checkApiConnection();
-  }
-});
+window.addEventListener("online", () => checkApiConnection());
+window.addEventListener("offline", () => checkApiConnection());
 
 // Badge de sync pendente
 atualizarBadgeSync();
@@ -4288,13 +4443,15 @@ window.addEventListener("appinstalled", () => {
 /* ==========================================================================
    CACAU SHOW UNIFIED DATABASE BRIDGE - INTEGRAÇÃO APP CONTROLE DE CAIXA & INVENTÁRIO
    ========================================================================== */
+const INV_PENDENTES_KEY = "cacaushow_inv_pendentes";
+const INV_ESPERA_MS = 30000;
+
 class CacauShowControlBoxBridge {
   constructor() {
     this.channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('cacaushow_app_bridge') : null;
-    // Um timer por produto: o campo de quantidade dispara a cada tecla, e sem
-    // isso seria uma requisição por dígito.
-    this.enviosPendentes = new Map();
-    this.DEBOUNCE_MS = 400;
+    // Um timer só: o que foi contado sai num pacote depois de 30s sem digitar.
+    this.timerEnvio = null;
+    this.envioEmCurso = null;
     this.initListeners();
   }
 
@@ -4381,59 +4538,137 @@ class CacauShowControlBoxBridge {
     return payload;
   }
 
-  // Item que chegou de OUTRO usuário pelo canal de tempo real: grava no cache
-  // local sem devolver para o servidor (senão vira ping-pong).
-  aplicarItemRemoto(storeId, item) {
-    return this.gravarLocal(storeId, item);
+  // ---- Itens alterados e ainda não enviados (persistido: sobrevive a recarga) ----
+  lerPendentes() {
+    return carregarJSON(INV_PENDENTES_KEY, {});
+  }
+
+  gravarPendentes(pendentes) {
+    localStorage.setItem(INV_PENDENTES_KEY, JSON.stringify(pendentes));
+  }
+
+  temPendentes() {
+    return Object.values(this.lerPendentes()).some(itens => Object.keys(itens).length > 0);
+  }
+
+  descartarPendente(storeId, code) {
+    const pendentes = this.lerPendentes();
+    if (pendentes[storeId]) delete pendentes[storeId][code];
+    this.gravarPendentes(pendentes);
+  }
+
+  // Códigos que a leitura do servidor não pode sobrescrever.
+  codigosNaoEnviados(storeId) {
+    const codigos = new Set(Object.keys(this.lerPendentes()[storeId] || {}));
+    getSyncQueue().forEach(i => {
+      if (i.type === 'INVENTARIO' && String(i.loja) === String(storeId) && i.data) codigos.add(String(i.data.code));
+    });
+    return codigos;
+  }
+
+  emTreinamento() {
+    return !!(typeof currentUser === 'object' && currentUser && currentUser.nome && currentUser.nome.includes('Treinamento'));
   }
 
   agendarEnvio(storeId, payload) {
-    if (typeof currentUser === 'object' && currentUser && currentUser.nome && currentUser.nome.includes('Treinamento')) {
-      return; // Modo treinamento nunca escreve no banco
-    }
-    const chave = `${storeId}_${payload.code}`;
-    clearTimeout(this.enviosPendentes.get(chave));
-    this.enviosPendentes.set(chave, setTimeout(() => {
-      this.enviosPendentes.delete(chave);
-      this.enviarItem(storeId, payload);
-    }, this.DEBOUNCE_MS));
+    if (this.emTreinamento()) return; // Modo treinamento nunca escreve no banco
+    const pendentes = this.lerPendentes();
+    pendentes[storeId] = pendentes[storeId] || {};
+    pendentes[storeId][payload.code] = {
+      versao: uid(),
+      usuario: (currentUser && currentUser.nome) || ''
+    };
+    this.gravarPendentes(pendentes);
+    clearTimeout(this.timerEnvio);
+    this.timerEnvio = setTimeout(() => this.enviarPendentes(), INV_ESPERA_MS);
   }
 
-  async enviarItem(storeId, payload) {
-    const usuario = (typeof currentUser === 'object' && currentUser && currentUser.nome) ? currentUser.nome : '';
-    const clientId = (window.RT && window.RT.clientId) || '';
+  // Envia o que está pendente: um POST /inventario/bulk por operação.
+  enviarPendentes({ keepalive = false } = {}) {
+    if (this.envioEmCurso) return this.envioEmCurso.then(() => this.enviarPendentes({ keepalive }));
+    if (!this.temPendentes() || this.emTreinamento()) return Promise.resolve(true);
+    if (!API_ONLINE) { agendarReenvio(); return Promise.resolve(false); }
+    clearTimeout(this.timerEnvio);
+    this.envioEmCurso = this.enviarLotes(keepalive).finally(() => { this.envioEmCurso = null; });
+    return this.envioEmCurso;
+  }
 
-    if (!API_ONLINE) {
-      addToSyncQueue({ type: 'INVENTARIO', loja: storeId, data: payload, usuario });
-      return false;
+  async enviarLotes(keepalive) {
+    const usuario = (currentUser && currentUser.nome) || '';
+    const inicial = this.lerPendentes();
+    let tudoOk = true;
+
+    for (const loja of Object.keys(inicial)) {
+      const entradas = Object.entries(inicial[loja]);
+      for (let i = 0; i < entradas.length; i += 100) {
+        const lote = entradas.slice(i, i + 100);
+        const itens = [];
+        lote.forEach(([code, meta]) => {
+          const item = carregarJSON(`cacaushow_db_inventory_${loja}_${code}`, null);
+          if (item) itens.push({ ...item, atualizadoPor: meta.usuario || item.atualizadoPor });
+          else this.descartarPendente(loja, code);
+        });
+        if (!itens.length) continue;
+
+        try {
+          const body = JSON.stringify({ loja, itens, usuario });
+          const res = await fetch(`${API_BASE}/inventario/bulk`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body,
+            // o navegador só aceita keepalive até 64 KB
+            keepalive: keepalive && new Blob([body]).size < 60000
+          });
+          const data = await res.json();
+          // O bulk responde 200 com erros > 0 quando grava só parte.
+          if (!res.ok || data.erros > 0) throw new Error(`Falha no envio (HTTP ${res.status})`);
+          // Só sai da lista quem não foi alterado de novo durante o envio.
+          const atual = this.lerPendentes();
+          lote.forEach(([code, meta]) => {
+            if (atual[loja] && atual[loja][code] && atual[loja][code].versao === meta.versao) delete atual[loja][code];
+          });
+          this.gravarPendentes(atual);
+        } catch (e) {
+          console.error('[Inventário] Falha ao enviar contagem, fica pendente:', e);
+          tudoOk = false;
+        }
+      }
     }
 
-    try {
-      const url = `${API_BASE}/inventario/${encodeURIComponent(storeId)}/${encodeURIComponent(payload.code)}` +
-        `?usuario=${encodeURIComponent(usuario)}&clientId=${encodeURIComponent(clientId)}`;
-      const res = await fetch(url, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return true;
-    } catch (e) {
-      console.error('[Inventário] Falha ao enviar item, indo para a fila offline:', e);
-      addToSyncQueue({ type: 'INVENTARIO', loja: storeId, data: payload, usuario });
-      return false;
-    }
+    if (!tudoOk) agendarReenvio();
+    return tudoOk;
   }
 
   // Traz o inventário da loja do servidor e atualiza o cache local.
-  async carregarDoServidor(storeId) {
+  async carregarDoServidor(storeId, { timeoutMs = 15000 } = {}) {
     if (!API_ONLINE) return null;
     try {
-      const res = await fetch(`${API_BASE}/inventario?loja=${encodeURIComponent(storeId)}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const itens = await res.json();
+      const antes = this.codigosNaoEnviados(storeId);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      let itens;
+      try {
+        const res = await fetch(`${API_BASE}/inventario?loja=${encodeURIComponent(storeId)}`, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        itens = await res.json();
+      } finally {
+        clearTimeout(timeoutId);
+      }
       if (!Array.isArray(itens)) return null;
-      itens.forEach(item => this.gravarLocal(storeId, item));
+
+      const protegidos = new Set([...antes, ...this.codigosNaoEnviados(storeId)]);
+      itens.forEach(item => {
+        if (!protegidos.has(String(item.code))) this.gravarLocal(storeId, item);
+      });
+
+      // Baixa dada em outro aparelho: some daqui o que o servidor tinha e não tem mais.
+      const chaveVistos = `cacaushow_inv_srv_${storeId}`;
+      const agora = new Set(itens.map(item => String(item.code)));
+      carregarJSON(chaveVistos, []).forEach(code => {
+        if (!agora.has(code) && !protegidos.has(code)) localStorage.removeItem(`cacaushow_db_inventory_${storeId}_${code}`);
+      });
+      localStorage.setItem(chaveVistos, JSON.stringify([...agora]));
+      agendarAtualizacaoAvisos();
       return itens;
     } catch (e) {
       console.error('[Inventário] Não foi possível carregar do servidor:', e);
@@ -4448,7 +4683,7 @@ class CacauShowControlBoxBridge {
    */
   async migrarLocalParaServidor() {
     const FLAG = 'cacaushow_inv_migrado_v1';
-    if (localStorage.getItem(FLAG) === '1' || !API_ONLINE) return;
+    if (localStorage.getItem(FLAG) === '1' || !API_ONLINE || this.emTreinamento()) return;
 
     const porLoja = {};
     const prefixo = 'cacaushow_db_inventory_';
@@ -4483,7 +4718,6 @@ class CacauShowControlBoxBridge {
             loja,
             itens: porLoja[loja],
             usuario,
-            clientId: (window.RT && window.RT.clientId) || '',
             origem: 'migracao'
           })
         });
@@ -5395,6 +5629,8 @@ function loadInventoryForCurrentStore() {
       if (!nf) return;
       const targetStore = (nf.info && nf.info.targetStore) ? nf.info.targetStore : currentStore;
       if (targetStore !== currentStore) return;
+      // Contagem ainda em rascunho só entra no estoque ao concluir.
+      if (nf._pendente) return;
 
       const totalItens = nf.products ? nf.products.length : 0;
       let conferidosCount = 0;
@@ -6240,7 +6476,7 @@ function parseXmlNfe(file, callback) {
       })
       .then(res => {
         if (res.status === 409) {
-          importedNfs[nNF + '_' + targetStore] = { info, products: productsList };
+          guardarNfImportada(nNF + '_' + targetStore, { info, products: productsList });
           localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
           activeNfNumber = nNF + '_' + targetStore;
           if (callback) callback('duplicate');
@@ -6252,7 +6488,7 @@ function parseXmlNfe(file, callback) {
       })
       .then(data => {
         if (data) {
-          importedNfs[nNF + '_' + targetStore] = { info, products: productsList };
+          guardarNfImportada(nNF + '_' + targetStore, { info, products: productsList });
           localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
           activeNfNumber = nNF + '_' + targetStore;
           if (callback) callback('success');
@@ -6270,7 +6506,7 @@ function parseXmlNfe(file, callback) {
         else showToast('Erro ao sincronizar NF-e com o servidor.', 'erro');
       });
     } else {
-      importedNfs[nNF + '_' + targetStore] = { info, products: productsList };
+      guardarNfImportada(nNF + '_' + targetStore, { info, products: productsList });
       localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
       activeNfNumber = nNF + '_' + targetStore;
       if (isDuplicate) {
@@ -6365,7 +6601,7 @@ function parseExcelNfe(file, callback) {
       })
       .then(res => {
         if (res.status === 409) {
-          importedNfs[numNfStr + '_' + currentStore] = { info, products: productsList };
+          guardarNfImportada(numNfStr + '_' + currentStore, { info, products: productsList });
           localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
           activeNfNumber = numNfStr + '_' + currentStore;
           if (callback) callback('duplicate');
@@ -6377,7 +6613,7 @@ function parseExcelNfe(file, callback) {
       })
       .then(data => {
         if (data) {
-          importedNfs[numNfStr + '_' + currentStore] = { info, products: productsList };
+          guardarNfImportada(numNfStr + '_' + currentStore, { info, products: productsList });
           localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
           activeNfNumber = numNfStr + '_' + currentStore;
           if (callback) callback('success');
@@ -6390,7 +6626,7 @@ function parseExcelNfe(file, callback) {
         else showToast('Erro ao sincronizar NF-e com o servidor.', 'erro');
       });
     } else {
-      importedNfs[numNfStr + '_' + currentStore] = { info, products: productsList };
+      guardarNfImportada(numNfStr + '_' + currentStore, { info, products: productsList });
       localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
       activeNfNumber = numNfStr + '_' + currentStore;
       if (isDuplicate) {
@@ -7351,19 +7587,7 @@ function abrirPopupConclusaoNfeMulti(numNFs) {
         nf._mensagemEnviada = true;
       }
     });
-    localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
-    
-    // Sync each completed status to the backend
-    numNFs.forEach(numNF => {
-      const currentNf = importedNfs[numNF];
-      if (currentNf && API_ONLINE) {
-        fetch(`${API_BASE}/nfs/${numNF}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ info: currentNf.info, products: currentNf.products })
-        }).catch(err => console.error('Erro ao sincronizar confirmação de envio:', err));
-      }
-    });
+    salvarNfsLocais();
 
     modal.classList.add('hidden');
     showToast('Aviso de conclusão enviado. Retornando à galeria.', 'sucesso');
@@ -7395,60 +7619,45 @@ function saveNfQuantity(code, value, targetNfNumber = null) {
     currentNf.info.ultimaContagemEm = new Date().toISOString(); // contando agora: não arquivar
     currentNf._notificadoConclusao = false;
     currentNf._mensagemEnviada = false;
+    // Fica só no aparelho; o envio é um único, ao concluir.
+    if (!(currentUser && currentUser.nome && currentUser.nome.includes("Treinamento"))) {
+      currentNf._pendente = true;
+      currentNf._rev = uid();
+    }
 
-    localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
+    salvarNfsLocais();
 
-    // Envia SÓ este produto (PATCH), com debounce. Antes daqui saía um PUT com
-    // o array inteiro a cada tecla: duas pessoas conferindo a mesma nota
-    // apagavam a contagem uma da outra, porque cada resposta levava junto uma
-    // cópia desatualizada do resto.
-    enviarItemNfComDebounce(nfNum, code, value);
   }
 }
 
-const _enviosNfPendentes = new Map();
-const DEBOUNCE_NF_MS = 400;
-
-function enviarItemNfComDebounce(nfNum, code, value) {
-  if (currentUser && currentUser.nome && currentUser.nome.includes("Treinamento")) return;
-
-  const chave = `${nfNum}_${code}`;
-  clearTimeout(_enviosNfPendentes.get(chave));
-  _enviosNfPendentes.set(chave, setTimeout(() => {
-    _enviosNfPendentes.delete(chave);
-    enviarItemNf(nfNum, code, value);
-  }, DEBOUNCE_NF_MS));
-}
-
-async function enviarItemNf(nfNum, code, value) {
-  const nf = importedNfs[nfNum];
-  const loja = (nf && nf.info && nf.info.targetStore) ? nf.info.targetStore : currentStore;
-  const corpo = {
-    countedQty: value,
-    usuario: currentUser ? currentUser.nome : '',
-    loja,
-    clientId: (window.RT && window.RT.clientId) || ''
-  };
-
-  if (!API_ONLINE) {
-    addToSyncQueue({ type: 'NF_ITEM', nfNum, code, data: corpo, usuario: corpo.usuario });
-    return;
-  }
-
-  try {
-    const res = await fetch(`${API_BASE}/nfs/${encodeURIComponent(nfNum)}/item/${encodeURIComponent(code)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(corpo)
+// Coloca a conferência inteira na fila (uma entrada por nota, substituindo a anterior).
+function enfileirarConferencia(nfKey) {
+  const nf = importedNfs[nfKey];
+  const itens = (nf.products || []).map(p => {
+    const item = { code: p.code, countedQty: p.countedQty };
+    ["stockCreditedUnits", "stockCreditApplied", "stockCreditedAt"].forEach(campo => {
+      if (p[campo] !== undefined) item[campo] = p[campo];
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  } catch (err) {
-    console.error('Erro ao sincronizar quantidade da NF-e no servidor:', err);
-    addToSyncQueue({ type: 'NF_ITEM', nfNum, code, data: corpo, usuario: corpo.usuario });
-  }
+    return item;
+  });
+  localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(
+    getSyncQueue().filter(i => !(i.type === "NF_CONFERENCIA" && i.nfKey === nfKey))));
+  addToSyncQueue({
+    type: "NF_CONFERENCIA",
+    nfKey,
+    rev: nf._rev,
+    data: {
+      loja: (nf.info && nf.info.targetStore) || currentStore,
+      usuario: currentUser ? currentUser.nome : "",
+      itens
+    }
+  }, { verificar: false });
 }
 
-function concluirConferenciaAtiva() {
+let _concluindoConferencia = false;
+
+async function concluirConferenciaAtiva() {
+  if (_concluindoConferencia) return;
   if (activeNfNumbers.length === 0) {
     showToast("Nenhuma conferência ativa.", "erro");
     return;
@@ -7469,54 +7678,57 @@ function concluirConferenciaAtiva() {
   const msgConfirm = `Deseja concluir a conferência de ${activeNfNumbers.length} nota(s)? (${conferidosCount}/${totalItens} itens informados)`;
   if (!confirm(msgConfirm)) return;
 
-  // Process and save each active NF
-  activeNfNumbers.forEach(numNF => {
-    const currentNf = importedNfs[numNF];
-    if (!currentNf) return;
-
-    // 1. Mark completed (local + servidor, avisando os outros usuários)
-    currentNf.info.concluidaEm = new Date().toISOString();
-    if (API_ONLINE && !(currentUser && currentUser.nome && currentUser.nome.includes("Treinamento"))) {
-      fetch(`${API_BASE}/nfs/${encodeURIComponent(numNF)}/concluir`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          usuario: currentUser ? currentUser.nome : '',
-          loja: (currentNf.info && currentNf.info.targetStore) ? currentNf.info.targetStore : currentStore,
-          clientId: (window.RT && window.RT.clientId) || ''
-        })
-      }).catch(err => console.error('Erro ao marcar conferência como concluída no servidor:', err));
+  const chaves = [...activeNfNumbers];
+  const treinamento = !!(currentUser && currentUser.nome && currentUser.nome.includes("Treinamento"));
+  _concluindoConferencia = true;
+  try {
+    // O crédito soma sobre o estoque atual: relê antes, senão um valor velho
+    // deste aparelho apagaria a contagem feita em outro.
+    if (!treinamento) {
+      const lojas = new Set(chaves.filter(k => importedNfs[k]).map(k => importedNfs[k].info.targetStore || currentStore));
+      await Promise.all([...lojas].map(loja => dbBridge.carregarDoServidor(loja, { timeoutMs: 6000 })));
     }
 
-    // 2. Feed inventory with checked products
-    if (currentNf.products) {
-      currentNf.products.forEach(p => {
-        autoCreditNfProductToInventory(currentNf.info, p);
-      });
-    }
+    chaves.forEach(numNF => {
+      const currentNf = importedNfs[numNF];
+      if (!currentNf) return;
 
-    // 2b. Envia os produtos atualizados (com os flags stockCredited*) para o servidor —
-    // sem isso, o próximo merge (mesclarNfs) pode perder esses flags e recreditar o estoque.
-    if (API_ONLINE) {
-      fetch(`${API_BASE}/nfs/${numNF}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ info: currentNf.info, products: currentNf.products })
-      }).catch(err => console.error('Erro ao sincronizar crédito de estoque da conferência:', err));
-    }
+      currentNf.info.concluidaEm = new Date().toISOString();
 
-    // 3. Notify management of completion
-    if (!currentNf._notificadoConclusao) {
-      currentNf._notificadoConclusao = true;
-      notificarGestaoConferencia('conclusao', numNF);
+      // Credita no estoque os produtos conferidos
+      if (currentNf.products) {
+        currentNf.products.forEach(p => {
+          autoCreditNfProductToInventory(currentNf.info, p);
+        });
+      }
+
+      if (!treinamento) {
+        currentNf._pendente = true;
+        currentNf._rev = currentNf._rev || uid();
+        enfileirarConferencia(numNF);
+      }
+
+      if (!currentNf._notificadoConclusao) {
+        currentNf._notificadoConclusao = true;
+        notificarGestaoConferencia('conclusao', numNF);
+      }
+    });
+
+    salvarNfsLocais();
+  } finally {
+    _concluindoConferencia = false;
+  }
+
+  // Um pacote de estoque por operação e um envio por nota; sem conexão, ficam na fila.
+  dbBridge.enviarPendentes();
+  processarFilaSync({ silencioso: true }).then(() => {
+    if (getSyncQueue().some(i => i.type === "NF_CONFERENCIA" && chaves.includes(i.nfKey))) {
+      showToast("Conferência salva no aparelho. Será enviada quando a conexão voltar.", "info");
+      if (API_ONLINE) checkApiConnection();
     }
   });
 
-  // Save changes locally
-  localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
-
-  // Open WhatsApp report modal
-  abrirPopupConclusaoNfeMulti(activeNfNumbers);
+  abrirPopupConclusaoNfeMulti(chaves);
 }
 
 function autoCreditNfProductToInventory(nfInfo, p) {
@@ -8067,7 +8279,8 @@ function marcarBaixaNasNfs(loja, code) {
     if (!nf || String((nf.info && nf.info.targetStore) || loja) !== String(loja)) return;
     const itens = (nf.products || []).filter(x => String(x.code) === String(code) && !x.stockCreditApplied);
     itens.forEach(x => { x.stockCreditApplied = true; });
-    if (itens.length) {
+    // Nota pendente leva a marca junto na conclusão: não regravar o rascunho.
+    if (itens.length && !nf._pendente && !dbBridge.emTreinamento()) {
       fetch(`${API_BASE}/nfs/${encodeURIComponent(numNF)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -8085,12 +8298,15 @@ async function darBaixaVencido(p) {
   const ok = await showConfirm(`Dar baixa em "${p.description}"? O registro é apagado do inventário desta operação e não dá para desfazer.`,
     { title: "Dar baixa", confirmText: "Dar baixa" });
   if (!ok) return;
-  clearTimeout(dbBridge.enviosPendentes.get(`${loja}_${p.code}`)); // um envio atrasado recriaria o item
+  // Um envio atrasado recriaria o item: tira da fila e espera o que já saiu.
+  dbBridge.descartarPendente(loja, p.code);
+  if (dbBridge.envioEmCurso) await dbBridge.envioEmCurso;
   try {
     const usuario = encodeURIComponent(currentUser ? currentUser.nome : "");
-    const clientId = encodeURIComponent((window.RT && window.RT.clientId) || "");
-    const res = await fetch(`${API_BASE}/inventario/${encodeURIComponent(loja)}/${encodeURIComponent(p.code)}?usuario=${usuario}&clientId=${clientId}`, { method: "DELETE" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!dbBridge.emTreinamento()) {
+      const res = await fetch(`${API_BASE}/inventario/${encodeURIComponent(loja)}/${encodeURIComponent(p.code)}?usuario=${usuario}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    }
   } catch (e) {
     console.error("Erro ao dar baixa:", e);
     showToast("Não foi possível dar baixa. Tente de novo.", "erro");
@@ -10944,114 +11160,32 @@ async function excluirMetaImportada(id) {
 }
 
 /* ==========================================================================
-   SINCRONIZAÇÃO EM TEMPO REAL
-   ==========================================================================
-   O canal (webapp/realtime.js) entrega aqui tudo que qualquer usuário logado
-   grava. Este bloco decide o que fazer com cada evento.
-
-   Regra que vale para a tela inteira: NUNCA sobrescrever um campo que a pessoa
-   está digitando. Se o valor mudou por causa de outra pessoa e o cursor está
-   naquele campo, avisamos com um toast e aplicamos quando ela sair dali.
+   ATUALIZAÇÃO DOS DADOS (sem tempo real)
+   Os dados são relidos ao abrir a tela, ao voltar para o app (no máximo a cada
+   5 minutos) e pelo botão "Atualizar".
    ========================================================================== */
 
-let _rtTabAtual = null;
+const INTERVALO_VOLTA_MS = 5 * 60 * 1000;
+const INTERVALO_TELA_MS = 30 * 1000; // evita reler a mesma coisa ao alternar abas
+var _lidoEm = {};
+var _ultimaAtualizacaoGeral = Date.now();
 
-// Guarda qual aba está aberta, para só atualizar o que está à vista.
-if (typeof ativarTab === "function") {
-  const _ativarTabOriginal = ativarTab;
-  ativarTab = function (tabName) {
-    _rtTabAtual = tabName;
-    return _ativarTabOriginal.apply(this, arguments);
-  };
-}
-
-function _rtPiscar(el) {
-  if (!el) return;
-  const fundoAnterior = el.style.backgroundColor;
-  el.style.transition = "background-color .35s";
-  el.style.backgroundColor = "#065f46";
-  setTimeout(() => { el.style.backgroundColor = fundoAnterior || ""; }, 1200);
-}
-
-function _rtAlgumCampoEmEdicao(container) {
-  const ativo = document.activeElement;
-  if (!ativo || !container) return false;
-  const editavel = ativo.tagName === "INPUT" || ativo.tagName === "TEXTAREA" || ativo.tagName === "SELECT";
-  return editavel && container.contains(ativo);
-}
-
-/**
- * Aplica no input um valor que veio de outra pessoa.
- * Se o campo está em edição, respeita a digitação em curso: avisa quem alterou
- * e só aplica o valor quando o campo perde o foco.
- */
-function _rtAplicarValorNoInput(input, valor, aviso) {
-  if (!input) return;
-
-  if (document.activeElement === input) {
-    input.dataset.valorRemoto = valor;
-    if (aviso) showToast(aviso, "info");
-
-    if (!input.dataset.rtEsperandoSaida) {
-      input.dataset.rtEsperandoSaida = "1";
-
-      // Não dependemos só do evento blur: em celular o campo pode perder o
-      // foco de formas que não disparam blur (teclado fechando, aba trocando,
-      // linha redesenhada). A verificação periódica garante que o valor da
-      // outra pessoa entra assim que a pessoa sai do campo.
-      const aplicar = () => {
-        if (!input.isConnected || input.dataset.valorRemoto === undefined) {
-          delete input.dataset.rtEsperandoSaida;
-          return;
-        }
-        if (document.activeElement === input) {
-          setTimeout(aplicar, 1000);
-          return;
-        }
-        input.value = input.dataset.valorRemoto;
-        delete input.dataset.valorRemoto;
-        delete input.dataset.rtEsperandoSaida;
-        _rtPiscar(input);
-      };
-
-      input.addEventListener("blur", aplicar);
-      setTimeout(aplicar, 1000);
-    }
-    return;
-  }
-
-  input.value = valor;
-  _rtPiscar(input);
-  if (aviso) showToast(aviso, "info");
-}
-
-// Renderiza a tabela inteira só quando ninguém estiver com um campo aberto —
-// um innerHTML no meio da contagem mataria o foco e a posição da rolagem.
-const _rtRendersAguardando = new Set();
-
-function _rtQuandoLivre(idTbody, render) {
+// Redesenha só quando ninguém estiver digitando numa quantidade ou validade.
+const _rendersAguardando = new Set();
+function quandoLivre(chave, render) {
+  if (_rendersAguardando.has(chave)) return;
   const tentar = () => {
-    const tbody = document.getElementById(idTbody);
-    if (!tbody) {
-      _rtRendersAguardando.delete(idTbody);
-      return;
-    }
-    if (_rtAlgumCampoEmEdicao(tbody)) {
-      // Um único laço de espera por tabela — vários eventos seguidos não podem
-      // virar vários timers concorrentes.
-      _rtRendersAguardando.add(idTbody);
+    const ativo = document.activeElement;
+    if (ativo && ativo.matches(".qty-input, .validade-input, .validade-cartao, .nf-qty-input")) {
+      _rendersAguardando.add(chave);
       setTimeout(tentar, 1500);
       return;
     }
-    _rtRendersAguardando.delete(idTbody);
+    _rendersAguardando.delete(chave);
     render();
   };
-
-  if (_rtRendersAguardando.has(idTbody)) return;
   tentar();
 }
-
-// -------------------------------------------------------------- INVENTÁRIO
 
 async function sincronizarInventarioDaLoja(loja) {
   const alvo = loja || currentStore;
@@ -11059,265 +11193,194 @@ async function sincronizarInventarioDaLoja(loja) {
   if (!itens) return false;
   if (String(alvo) !== String(currentStore)) return true;
 
-  loadInventoryForCurrentStore();
-  _rtQuandoLivre("inventory-tbody", () => renderTable());
+  quandoLivre("inventario", () => {
+    loadInventoryForCurrentStore();
+    renderTable();
+  });
   return true;
 }
 
 async function iniciarSincronizacaoDoInventario() {
   await dbBridge.migrarLocalParaServidor();
+  await dbBridge.enviarPendentes();
   await sincronizarInventarioDaLoja(currentStore);
 }
 
-function _rtAplicarItemInventario(loja, item, quem) {
-  dbBridge.aplicarItemRemoto(loja, item);
-  if (String(loja) !== String(currentStore)) return;
+async function atualizarRegistros() {
+  const antes = new Set(registros.map(r => r.id));
+  const url = historicoCompleto ? `${API_BASE}/registros` : `${API_BASE}/registros?desde=${desdeJanelaRegistros()}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const lista = await res.json();
+  if (!Array.isArray(lista)) return;
 
-  const validadeNova = item.validade ? new Date(item.validade) : null;
-  const anterior = products.find(p => String(p.code) === String(item.code));
-  const validadeMudou = !anterior ||
-    String(anterior.validade || "") !== String(validadeNova || "");
+  const locais = new Map(registros.map(r => [r.id, r]));
+  const vindos = new Set(lista.map(r => r.id));
+  lista.forEach(r => {
+    const local = locais.get(r.id);
+    if (local && local.fotoEnvelope && !r.fotoEnvelope) r.fotoEnvelope = local.fotoEnvelope;
+  });
+  // O que ainda está na fila offline (ou foi criado durante a leitura) continua na tela.
+  getSyncQueue().forEach(i => {
+    if (i.type === "CREATE" && i.data && !vindos.has(i.data.id)) { lista.unshift(i.data); vindos.add(i.data.id); }
+    if (i.type === "UPDATE") Object.assign(lista.find(r => r.id === i.id) || {}, i.data);
+  });
+  registros.forEach(r => {
+    if (!antes.has(r.id) && !vindos.has(r.id)) lista.unshift(r);
+  });
+  registros = lista;
+  salvarCacheLocal(STORAGE_KEY, registros);
+}
 
-  const normalizado = {
-    code: item.code,
-    barras: item.barras || "",
-    description: item.description || (anterior ? anterior.description : "Produto"),
-    validade: validadeNova,
-    daysRemaining: anterior ? anterior.daysRemaining : null,
-    countedQty: item.countedQty === undefined || item.countedQty === null ? "" : item.countedQty,
-    dataEntrada: item.dataEntrada || "",
-    qtdEntradaUnidades: item.qtdEntradaUnidades || 0,
-    qtdEntradaCaixas: item.qtdEntradaCaixas || 0
-  };
+async function atualizarNfs() {
+  if (!(await sincronizarNfsDoServidor())) return;
+  quandoLivre("nf", () => {
+    // A galeria fecha a área de conferência: com uma nota aberta, só a tabela.
+    const area = document.getElementById("nf-work-area");
+    if (area && !area.classList.contains("hidden")) {
+      updateNfStats();
+      renderNfTable();
+    } else if (currentActiveTab === "conferencia-nfe") {
+      renderNfCardsGallery();
+    }
+  });
+}
 
-  if (anterior) {
-    Object.assign(anterior, normalizado);
-  } else {
-    products.push(normalizado);
+async function atualizarInventario() {
+  await dbBridge.enviarPendentes();
+  await sincronizarInventarioDaLoja(currentStore);
+  if (currentUser && currentUser.role === "consultora" && lojaDoOperador() !== currentStore) {
+    await dbBridge.carregarDoServidor(lojaDoOperador());
   }
+}
 
-  const tbody = document.getElementById("inventory-tbody");
-  if (!tbody) return;
+// Pedidos de retirada: abre os novos para o owner e fecha os já respondidos.
+async function atualizarSolicitacoes() {
+  if (!souOwnerAutorizador()) return;
+  const res = await fetch(`${API_BASE}/solicitacoes-retirada?status=pendente`);
+  if (!res.ok) return;
+  const pendentes = await res.json();
+  if (!Array.isArray(pendentes)) return;
+  const ids = new Set(pendentes.map(s => s.id));
+  filaAutorizacaoRetirada = filaAutorizacaoRetirada.filter(s => ids.has(s.id));
+  if (solicitacaoRetiradaAtual && !ids.has(solicitacaoRetiradaAtual.id)) {
+    removerSolicitacaoDaFila(solicitacaoRetiradaAtual.id, "Essa solicitação já foi respondida.");
+  }
+  pendentes.forEach(enfileirarSolicitacaoRetirada);
+}
 
-  const input = tbody.querySelector(`.qty-input[data-code="${normalizado.code}"]`);
-  if (input && !validadeMudou && !isZerado(normalizado)) {
-    const nome = normalizado.description.length > 28 ? normalizado.description.slice(0, 28) + "…" : normalizado.description;
-    _rtAplicarValorNoInput(input, normalizado.countedQty, `${quem || "Outro usuário"} contou ${normalizado.countedQty || 0} UN — ${nome}`);
+const FONTES_DE_DADOS = {
+  registros: atualizarRegistros,
+  solicitacoes: atualizarSolicitacoes,
+  nfs: atualizarNfs,
+  inventario: atualizarInventario,
+  colaboradores: () => carregarColaboradores()
+};
+
+// Relê as fontes pedidas; sem "forcar", pula o que foi lido há pouco.
+async function lerFontes(nomes, forcar) {
+  const vencidas = nomes.filter(n => forcar || Date.now() - (_lidoEm[n] || 0) >= INTERVALO_TELA_MS);
+  vencidas.forEach(n => { _lidoEm[n] = Date.now(); });
+  const resultados = await Promise.allSettled(vencidas.map(n => FONTES_DE_DADOS[n]()));
+  resultados.forEach((r, i) => {
+    if (r.status === "rejected") {
+      delete _lidoEm[vencidas[i]];
+      console.error(`Falha ao atualizar ${vencidas[i]}:`, r.reason);
+    }
+  });
+  return { lidas: vencidas, ok: resultados.every(r => r.status === "fulfilled") };
+}
+
+function renderizarRegistrosDaTela(tab) {
+  if (tab === "dashboard") renderDashboard();
+  else if (tab === "historico") renderHistorico();
+  else if (tab === "mensal") renderMensal();
+  atualizarNotificacoes();
+}
+
+const FONTES_POR_TELA = {
+  registro: ["registros"],
+  dashboard: ["registros", "solicitacoes"],
+  historico: ["registros"],
+  mensal: ["registros"],
+  "conferencia-nfe": ["nfs"],
+  "inventario-estoque": ["inventario"],
+  avisos: ["inventario"]
+};
+
+// Chamada por ativarTab(): a tela abre com o que há no aparelho e é relida em seguida.
+async function atualizarAoAbrir(tab) {
+  if (!currentUser) return;
+  if (tab === "nfe-owner") carregarNfesOwner();
+  if (!API_ONLINE || !FONTES_POR_TELA[tab]) return;
+  const { lidas } = await lerFontes(FONTES_POR_TELA[tab], false);
+  if (currentActiveTab !== tab) return;
+  if (lidas.includes("registros")) renderizarRegistrosDaTela(tab);
+  if (tab === "avisos" && lidas.includes("inventario")) renderAvisos();
+}
+
+// Botão "Atualizar", volta ao app e reconexão: relê tudo.
+async function atualizarDados({ manual = false } = {}) {
+  if (!currentUser) return;
+  if (!API_ONLINE) {
+    if (manual && !(await checkApiConnection())) showToast("Sem conexão: não foi possível atualizar.", "warning");
+    if (!API_ONLINE) return;
+  }
+  _ultimaAtualizacaoGeral = Date.now();
+  await processarFilaSync({ silencioso: true }); // o que está na fila sobe antes da leitura
+  const { ok } = await lerFontes(Object.keys(FONTES_DE_DADOS), true);
+
+  const tab = currentActiveTab;
+  renderizarRegistrosDaTela(tab);
+  if (tab === "avisos") renderAvisos();
+  if (tab === "meta-hora-hora" || tab === "hoje") carregarMetaHoraHora();
+  if (tab === "importar-meta") renderImportarMeta();
+  if (tab === "nfe-owner") carregarNfesOwner();
+  if (tab === "auditoria") carregarAuditoria();
+  if (tab === "colaboradores") renderizarColaboradores();
+  if (tab === "controle-ponto") {
+    atualizarHistoricoPonto();
+    const abaAtiva = document.querySelector(".ponto-relatorio-tab.bg-accent-soft");
+    if (abaAtiva) carregarRelatorioPontoOperacao(abaAtiva.dataset.operacao);
+  }
+  if (manual) showToast(ok ? "Dados atualizados." : "Parte dos dados não pôde ser atualizada.", ok ? "sucesso" : "warning");
+}
+
+// Fim da carga inicial (inicializarDados).
+function aposCargaInicial() {
+  if (!API_ONLINE) {
+    _esteveOffline = true;
+    agendarReenvio();
     return;
   }
-
-  // Produto novo na lista ou validade alterada: precisa redesenhar a linha
-  // inteira (dias restantes, cor do alerta, filtros).
-  _rtQuandoLivre("inventory-tbody", () => renderTable());
+  ["registros", "nfs", "colaboradores"].forEach(n => { _lidoEm[n] = Date.now(); });
+  _ultimaAtualizacaoGeral = Date.now();
+  if (getSyncQueue().length > 0) processarFilaSync();
+  iniciarSincronizacaoDoInventario();
 }
 
-// ------------------------------------------------------------- CONFERÊNCIA
-
-function _rtChaveNf(numero, loja) {
-  const direta = `${numero}_${loja}`;
-  if (importedNfs[direta]) return direta;
-  return Object.keys(importedNfs).find(k => k.split("_")[0] === String(numero)) || null;
-}
-
-function _rtAplicarItemNf(payload, quem) {
-  const chave = _rtChaveNf(payload.numero, payload.loja);
-  if (!chave) return; // nota que este aparelho ainda não importou
-
-  const nf = importedNfs[chave];
-  const produto = (nf.products || []).find(p => String(p.code) === String(payload.code));
-  if (!produto) return;
-  if (nf.info) nf.info.ultimaContagemEm = payload.conferidoEm || new Date().toISOString();
-
-  produto.countedQty = payload.countedQty;
-  produto.conferidoPor = payload.conferidoPor || null;
-  if (nf.info) {
-    nf.info.concluidaEm = null;
-    nf._mensagemEnviada = false;
-    nf._notificadoConclusao = false;
-  }
-  localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
-
-  const input = document.querySelector(`.nf-qty-input[data-code="${payload.code}"][data-nf="${chave}"]`);
-  if (input) {
-    const nome = (produto.description || "").length > 28 ? produto.description.slice(0, 28) + "…" : (produto.description || "");
-    _rtAplicarValorNoInput(input, payload.countedQty, `${quem || "Outro usuário"} conferiu ${payload.countedQty || 0} — ${nome}`);
-  }
-
-  if (typeof updateNfStats === "function") updateNfStats();
-  // A coluna de status (Conforme/Falta/Sobra) é recalculada no render.
-  _rtQuandoLivre("nf-inventory-tbody", () => renderNfTable());
-  if (typeof renderNfCardsGallery === "function" && _rtTabAtual === "conferencia-nfe") renderNfCardsGallery();
-}
-
-function _rtNfConcluida(payload, quem) {
-  const chave = _rtChaveNf(payload.numero, payload.loja);
-  if (!chave) return;
-  const nf = importedNfs[chave];
-  if (nf && nf.info) {
-    nf.info.concluidaEm = payload.concluidaEm;
-    nf.info.concluidaPor = payload.concluidaPor || null;
-    localStorage.setItem("cacaushow_imported_nfs", JSON.stringify(importedNfs));
-  }
-  showToast(`${quem || "Outro usuário"} concluiu a conferência da NF ${payload.numero}.`, "info");
-  if (typeof renderNfCardsGallery === "function") renderNfCardsGallery();
-  _rtQuandoLivre("nf-inventory-tbody", () => renderNfTable());
-}
-
-async function _rtRecarregarNfs() {
-  if (!API_ONLINE) return;
-  const ok = await sincronizarNfsDoServidor();
-  if (!ok) return;
-  if (typeof renderNfCardsGallery === "function") renderNfCardsGallery();
-  _rtQuandoLivre("nf-inventory-tbody", () => renderNfTable());
-}
-
-// ---------------------------------------------------------------- REGISTROS
-
-function _rtRenderRegistrosCacau() {
+document.getElementById("btn-atualizar-dados").addEventListener("click", async () => {
+  setLoading("btn-atualizar-dados", true);
   try {
-    if (_rtTabAtual === "dashboard") renderDashboard();
-    else if (_rtTabAtual === "historico") renderHistorico();
-    else if (_rtTabAtual === "mensal") renderMensal();
-  } catch (e) {
-    console.error("[RT] Erro ao atualizar a tela de registros:", e);
+    await atualizarDados({ manual: true });
+  } finally {
+    setLoading("btn-atualizar-dados", false);
   }
-}
+});
 
-// A foto do envelope não trafega no canal (base64 pesado). Quando chega um
-// registro novo que tem foto, buscamos a imagem só daquele registro.
-async function _rtBuscarFoto(rota, registro) {
-  if (!registro || !registro.temFoto || !API_ONLINE) return;
-  try {
-    const res = await fetch(`${API_BASE}/${rota}/${encodeURIComponent(registro.id)}/foto`);
-    if (!res.ok) return;
-    const dados = await res.json();
-    if (dados && dados.fotoEnvelope) {
-      registro.fotoEnvelope = dados.fotoEnvelope;
-      salvarCacheLocal(STORAGE_KEY, registros);
-      _rtRenderRegistrosCacau();
-    }
-  } catch (e) { /* foto é acessório: sem ela a linha ainda aparece */ }
-}
-
-function _rtRegistroCriado(lista, chaveStorage, rota, reg, quem, render) {
-  if (!reg || !reg.id) return;
-  if (lista.some(r => r.id === reg.id)) return;
-  lista.unshift(reg);
-  localStorage.setItem(chaveStorage, JSON.stringify(lista));
-  render();
-  showToast(`${quem || reg.consultor || "Outro usuário"} registrou ${reg.tipoOperacao || "um movimento"} na operação ${reg.loja || ""}.`, "info");
-  _rtBuscarFoto(rota, reg);
-}
-
-function _rtRegistroAlterado(lista, chaveStorage, rota, payload, render) {
-  const reg = lista.find(r => r.id === payload.id);
-  if (!reg) return;
-  const campos = payload.campos || {};
-  Object.keys(campos).forEach(k => {
-    if (k === "temFoto") return;
-    reg[k] = campos[k];
-  });
-  localStorage.setItem(chaveStorage, JSON.stringify(lista));
-  render();
-  if (campos.temFoto && !reg.fotoEnvelope) _rtBuscarFoto(rota, { id: reg.id, temFoto: true });
-}
-
-function _rtRegistroExcluido(lista, chaveStorage, id, render) {
-  const idx = lista.findIndex(r => r.id === id);
-  if (idx === -1) return;
-  lista.splice(idx, 1);
-  localStorage.setItem(chaveStorage, JSON.stringify(lista));
-  render();
-}
-
-// ---------------------------------------------------------------- REGISTRO
-
-function _rtRegistrarHandlers() {
-  RT.on("inventario.item", (payload, evento) => {
-    _rtAplicarItemInventario(payload.loja, payload.item, evento.usuario);
-  });
-
-  RT.on("inventario.bulk", (payload, evento) => {
-    (payload.itens || []).forEach(item => _rtAplicarItemInventario(payload.loja, item, evento.usuario));
-  });
-
-  RT.on("inventario.recarregar", (payload) => {
-    sincronizarInventarioDaLoja(payload.loja);
-  });
-
-  RT.on("inventario.excluido", (payload) => {
-    localStorage.removeItem(`cacaushow_db_inventory_${payload.loja}_${payload.code}`);
-    agendarAtualizacaoAvisos();
-    if (String(payload.loja) !== String(currentStore)) return;
-    const idx = products.findIndex(p => String(p.code) === String(payload.code));
-    if (idx > -1) products.splice(idx, 1);
-    _rtQuandoLivre("inventory-tbody", () => renderTable());
-  });
-
-  RT.on("nf.item", (payload, evento) => _rtAplicarItemNf(payload, evento.usuario));
-  RT.on("nf.concluida", (payload, evento) => _rtNfConcluida(payload, evento.usuario));
-  RT.on("nf.importada", (payload, evento) => {
-    showToast(`${evento.usuario || "Outro usuário"} importou a NF ${payload.numero}.`, "info");
-    _rtRecarregarNfs();
-  });
-  RT.on("nf.excluida", () => _rtRecarregarNfs());
-
-  RT.on("registro.criado", (payload, evento) =>
-    _rtRegistroCriado(registros, STORAGE_KEY, "registros", payload, evento.usuario, _rtRenderRegistrosCacau));
-  RT.on("registro.alterado", (payload) =>
-    _rtRegistroAlterado(registros, STORAGE_KEY, "registros", payload, _rtRenderRegistrosCacau));
-  RT.on("registro.excluido", (payload) =>
-    _rtRegistroExcluido(registros, STORAGE_KEY, payload.id, _rtRenderRegistrosCacau));
-
-  // Autorização remota de retirada: abre o modal sozinho na tela do owner.
-  RT.on("retirada.solicitada", (payload) => {
-    enfileirarSolicitacaoRetirada(payload);
-  });
-  RT.on("retirada.autorizada", (payload) => {
-    removerSolicitacaoDaFila(payload.id, `Solicitação já autorizada por ${payload.autorizadoPor}.`);
-    if (currentUser && currentUser.nome === payload.solicitadoPor) {
-      showToast(`Sua retirada foi autorizada por ${payload.autorizadoPor}!`, "sucesso");
-    }
-  });
-  RT.on("retirada.recusada", (payload) => {
-    removerSolicitacaoDaFila(payload.id, `Solicitação já recusada por ${payload.autorizadoPor}.`);
-    if (currentUser && currentUser.nome === payload.solicitadoPor) {
-      showModal(`Sua solicitação de retirada foi recusada por ${payload.autorizadoPor}.${payload.motivo ? " Motivo: " + payload.motivo : ""}`, { icon: "🚫", title: "Retirada recusada" });
-    }
-  });
-
-  ["venda.horaria", "meta.checkin", "metaLoja.importada"].forEach(tipo => {
-    RT.on(tipo, () => {
-      if (_rtTabAtual === "meta-hora-hora" && typeof carregarMetaHoraHora === "function") carregarMetaHoraHora();
-    });
-  });
-
-  RT.on("meta.importada", () => {
-    if (_rtTabAtual === "importar-meta" && typeof renderImportarMeta === "function") renderImportarMeta();
-  });
-  RT.on("meta.excluida", () => {
-    if (_rtTabAtual === "importar-meta" && typeof renderImportarMeta === "function") renderImportarMeta();
-  });
-
-  ["ponto.registro", "ponto.ajuste"].forEach(tipo => {
-    RT.on(tipo, () => {
-      if (_rtTabAtual !== "controle-ponto") return;
-      // A operação em exibição é a aba destacada no filtro do relatório.
-      const abaAtiva = document.querySelector(".ponto-relatorio-tab.bg-accent-soft");
-      if (abaAtiva && typeof carregarRelatorioPontoOperacao === "function") {
-        carregarRelatorioPontoOperacao(abaAtiva.dataset.operacao);
-      }
-    });
-  });
-
-  ["auditoria.criado", "auditoria.alterado", "auditoria.excluido"].forEach(tipo => {
-    RT.on(tipo, () => {
-      if (_rtTabAtual === "auditoria-docs" && typeof carregarAuditoriaDocs === "function") {
-        carregarAuditoriaDocs();
-      }
-    });
-  });
-}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    dbBridge.enviarPendentes({ keepalive: true });
+    return;
+  }
+  if (!API_ONLINE) {
+    checkApiConnection();
+    return;
+  }
+  dbBridge.enviarPendentes();
+  if (Date.now() - _ultimaAtualizacaoGeral >= INTERVALO_VOLTA_MS) atualizarDados();
+});
+window.addEventListener("pagehide", () => dbBridge.enviarPendentes({ keepalive: true }));
 
 
 // ==========================================================================
@@ -11403,12 +11466,6 @@ function inicializarModuloNfeOwner() {
     });
   }
 
-  // Ouvir eventos realtime de NFE
-  if (window.RT) {
-    window.RT.on("nfe.criado", () => carregarNfesOwner());
-    window.RT.on("nfe.alterado", () => carregarNfesOwner());
-    window.RT.on("nfe.excluido", () => carregarNfesOwner());
-  }
 }
 
 async function carregarNfesOwner() {
@@ -11540,28 +11597,3 @@ window.excluirNfe = excluirNfe;
 document.addEventListener("DOMContentLoaded", () => {
   inicializarModuloNfeOwner();
 });
-
-// Quando o canal não está disponível (rede que bloqueia conexão longa) ou
-// depois de um período longo em segundo plano, buscamos os dados na mão.
-function _rtRecarregarTudoQueEstaAberto() {
-  sincronizarInventarioDaLoja(currentStore);
-  _rtRecarregarNfs();
-  if (_rtTabAtual === "meta-hora-hora" && typeof carregarMetaHoraHora === "function") carregarMetaHoraHora();
-  if (_rtTabAtual === "nfe-owner") carregarNfesOwner();
-  if (_rtTabAtual === "auditoria-docs" && typeof carregarAuditoriaDocs === "function") carregarAuditoriaDocs();
-  if (typeof carregarColaboradores === "function") carregarColaboradores();
-}
-
-
-if (typeof window.RT !== "undefined") {
-  _rtRegistrarHandlers();
-  RT.iniciar({
-    getApiBase: () => API_BASE,
-    getUsuario: () => (currentUser ? currentUser.nome : ""),
-    getLoja: () => currentStore,
-    onFallback: _rtRecarregarTudoQueEstaAberto,
-    onReconectar: _rtRecarregarTudoQueEstaAberto
-  });
-} else {
-  console.warn("[RT] realtime.js não foi carregado — o app continua funcionando, mas sem atualização em tempo real.");
-}

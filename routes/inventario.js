@@ -2,14 +2,13 @@ const express = require('express');
 const router = express.Router();
 const { db, normalizeRow } = require('../config/database');
 const { registrarLog } = require('../config/logger');
-const { publish } = require('../config/realtime');
 
 /**
  * INVENTÁRIO DE ESTOQUE COMPARTILHADO
  * ==========================================================================
  * Antes, o inventário existia só no localStorage do aparelho de quem estava
- * contando. Aqui ele passa a viver no banco, para que todas as pessoas logadas
- * vejam a contagem sendo feita, em tempo real (via canal SSE em /api/events).
+ * contando. Aqui ele passa a viver no banco, para que todas as pessoas
+ * logadas vejam a contagem.
  *
  * Regra de conflito acordada: última digitação vence. O carimbo `atualizadoEm`
  * é gerado NO SERVIDOR nas escritas ao vivo — não dá para confiar no relógio
@@ -93,7 +92,7 @@ router.get('/inventario', (req, res) => {
 // --- Gravar/atualizar um item (uma digitação de quantidade ou validade) ---
 router.put('/inventario/:loja/:cod', (req, res) => {
   const { loja, cod } = req.params;
-  const { usuario, clientId } = req.query;
+  const { usuario } = req.query;
   const item = { ...(req.body || {}), code: cod };
 
   const atualizadoEm = new Date().toISOString();
@@ -101,24 +100,6 @@ router.put('/inventario/:loja/:cod', (req, res) => {
 
   db.run(SQL_UPSERT, valores, function (err) {
     if (err) return res.status(500).json({ error: err.message });
-
-    const payload = {
-      loja: String(loja),
-      item: {
-        code: String(cod),
-        barras: item.barras || '',
-        description: item.description || item.descricao || '',
-        validade: item.validade || null,
-        countedQty: item.countedQty === undefined || item.countedQty === null ? '' : String(item.countedQty),
-        dataEntrada: item.dataEntrada || '',
-        qtdEntradaUnidades: Number(item.qtdEntradaUnidades || 0),
-        qtdEntradaCaixas: Number(item.qtdEntradaCaixas || 0),
-        atualizadoPor: usuario || null,
-        lastUpdated: atualizadoEm
-      }
-    };
-
-    publish('inventario.item', payload, { origem: clientId, usuario });
     res.json({ success: true, atualizadoEm });
   });
 });
@@ -127,7 +108,7 @@ router.put('/inventario/:loja/:cod', (req, res) => {
 // Usado pela migração inicial (dados que já estavam no localStorage dos
 // aparelhos) e pelo crédito automático de produtos de NF-e conferida.
 router.post('/inventario/bulk', (req, res) => {
-  const { loja, itens, usuario, clientId, origem } = req.body || {};
+  const { loja, itens, usuario, origem } = req.body || {};
   if (!loja || !Array.isArray(itens)) {
     return res.status(400).json({ error: 'Envie { loja, itens: [] }.' });
   }
@@ -174,27 +155,6 @@ router.post('/inventario/bulk', (req, res) => {
       registrarLog(null, 'INVENTARIO_MIGRACAO', `Importou ${itens.length} item(ns) do aparelho para a operação ${loja}.`, usuario);
     }
 
-    // Lote grande vira só um aviso: os outros clientes recarregam a loja
-    // inteira em vez de receber centenas de itens no evento.
-    if (itens.length > 100) {
-      publish('inventario.recarregar', { loja: String(loja), total: itens.length }, { origem: clientId, usuario });
-    } else {
-      publish('inventario.bulk', {
-        loja: String(loja),
-        itens: itens.map(i => ({
-          code: String(i.code || i.codProduto || '').trim(),
-          barras: i.barras || '',
-          description: i.description || i.descricao || '',
-          validade: i.validade || null,
-          countedQty: i.countedQty === undefined || i.countedQty === null ? '' : String(i.countedQty),
-          dataEntrada: i.dataEntrada || '',
-          qtdEntradaUnidades: Number(i.qtdEntradaUnidades || 0),
-          qtdEntradaCaixas: Number(i.qtdEntradaCaixas || 0),
-          atualizadoPor: i.atualizadoPor || usuario || null
-        }))
-      }, { origem: clientId, usuario });
-    }
-
     res.json({ success: true, gravados, erros });
   }
 });
@@ -202,12 +162,11 @@ router.post('/inventario/bulk', (req, res) => {
 // --- Remover um item do inventário ---
 router.delete('/inventario/:loja/:cod', (req, res) => {
   const { loja, cod } = req.params;
-  const { usuario, clientId } = req.query;
+  const { usuario } = req.query;
 
   db.run('DELETE FROM inventario_itens WHERE loja = ? AND codProduto = ?', [String(loja), String(cod)], (err) => {
     if (err) return res.status(500).json({ error: err.message });
     registrarLog(null, 'INVENTARIO_EXCLUSAO', `Removeu o produto ${cod} do inventário da operação ${loja}.`, usuario);
-    publish('inventario.excluido', { loja: String(loja), code: String(cod) }, { origem: clientId, usuario });
     res.json({ success: true });
   });
 });
