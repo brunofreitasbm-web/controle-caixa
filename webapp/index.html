@@ -154,12 +154,12 @@
   };
 })();
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=4">
-<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=4">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=4">
-<link rel="manifest" href="manifest.json?v=3">
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=5">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=5">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=5">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=5">
+<link rel="manifest" href="manifest.json?v=4">
+<link rel="stylesheet" href="style.css?v=37">
 <!-- Tailwind CSS estático compilado localmente -->
 <link rel="stylesheet" href="tailwind-compiled.css">
 <!-- Leaflet (mapa OpenStreetMap, sem chave de API) — usado no picker de localização das operações -->
@@ -403,6 +403,10 @@
             <span class="tab-icon"><svg class="ico-svg" aria-hidden="true"><use href="#ico-bullseye"></use></svg></span>
             <span class="tab-text">Meta Hora a Hora</span>
           </button>
+          <button class="tab-btn hidden" data-tab="importar-meta" role="tab" aria-selected="false" data-tip="Importa e confere as metas diárias de cada loja">
+            <span class="tab-icon"><svg class="ico-svg" aria-hidden="true"><use href="#ico-bullseye"></use></svg></span>
+            <span class="tab-text">Metas do Dia</span>
+          </button>
         </div>
       </div>
 
@@ -485,6 +489,8 @@
         <!-- Não existe mais troca de módulo na topbar: o sistema inteiro é o
              Cacau Show e os antigos módulos viraram submenus da sidebar. -->
         <button id="btn-instalar-pwa" class="btn-mini-outline hidden" title="Instalar aplicativo no dispositivo"><svg class="ico-svg" aria-hidden="true"><use href="#ico-mobile-screen-button"></use></svg> Instalar App</button>
+        <!-- Novo registro (casca compacta): na barra, para não cobrir campos. -->
+        <button id="fab-novo-registro" class="fab hidden" aria-label="Novo registro"><svg class="ico-svg" aria-hidden="true"><use href="#ico-plus"></use></svg></button>
         <div class="notifications-wrapper">
           <button id="btn-notificacoes" class="icon-btn hidden" title="Notificações" aria-label="Notificações"><svg class="ico-svg" aria-hidden="true"><use href="#ico-bell"></use></svg><span id="notificacao-badge" class="notificacao-badge hidden">0</span></button>
           <div id="notifications-dropdown" class="notifications-dropdown hidden">
@@ -532,7 +538,7 @@
           <p class="text-xs text-ink-strong mt-1">Insira os dados do movimento de caixa diário e envie as informações de fechamento por envelope.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-surface-2 border border-subtle text-ink uppercase tracking-widest">Caixa Geral</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Caixa Geral</span>
         </div>
       </div>
 
@@ -678,8 +684,8 @@
           <!-- Anel de progresso da meta -->
           <div class="rounded-2xl p-5" style="background: var(--surface-1); color: var(--ink); border: 1px solid var(--edge-default); box-shadow: var(--shadow-md);">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-[10px] font-extrabold uppercase tracking-widest" style="color: var(--tone-accent-ink);">Meta de hoje</span>
-              <span id="hoje-ritmo" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest" style="background: var(--tone-accent-soft); color: var(--tone-accent-ink);">—</span>
+              <span class="text-xs font-extrabold " style="color: var(--tone-accent-ink);">Meta de hoje</span>
+              <span id="hoje-ritmo" class="px-2.5 py-1 rounded-full text-xs font-extrabold " style="background: var(--tone-accent-soft); color: var(--tone-accent-ink);">—</span>
             </div>
             <div style="position: relative; width: 176px; height: 176px; margin: 8px auto 4px;">
               <svg width="176" height="176" viewBox="0 0 196 196" style="transform: rotate(-90deg);">
@@ -806,7 +812,7 @@
           <p class="text-xs text-ink-strong mt-1">Histórico completo e detalhado de todos os envelopes e movimentações enviadas.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-surface-2 border border-subtle text-ink uppercase tracking-widest">Registros</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Registros</span>
         </div>
       </div>
 
@@ -910,7 +916,7 @@
           <p class="text-xs text-ink-strong mt-1">Log completo de modificações de PIN, status e fechamentos do sistema.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-danger-soft border border-danger text-danger uppercase tracking-widest">Acesso Restrito</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-danger-soft border border-danger text-danger ">Acesso Restrito</span>
         </div>
       </div>
 
@@ -937,7 +943,7 @@
           <p class="text-xs text-ink-strong mt-1">Gerenciamento de acessos, criação de novos usuários e alteração de PINs.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-danger-soft border border-danger text-danger uppercase tracking-widest">Acesso Restrito</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-danger-soft border border-danger text-danger ">Acesso Restrito</span>
         </div>
       </div>
 
@@ -945,6 +951,7 @@
         <div class="table-header">
           <div>
             <h2><svg class="ico-svg" aria-hidden="true"><use href="#ico-users-gear"></use></svg> Colaboradores Cadastrados</h2>
+          </div>
           <div style="display: flex; gap: 8px;">
             <button id="btn-atualizar-colaboradores" class="btn-secondary"><svg class="ico-svg" aria-hidden="true"><use href="#ico-arrows-rotate"></use></svg> Atualizar Lista</button>
           </div>
@@ -957,7 +964,7 @@
             <svg class="ico-svg" aria-hidden="true"><use href="#ico-pen"></use></svg> Editando <strong id="colab-edit-indicator-nome"></strong> — o nome não pode ser alterado nesta tela; ajuste os demais dados e clique em "Salvar Alterações".
           </p>
 
-          <h4 style="margin: 0 0 10px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .05em; opacity: .7;">Dados Pessoais</h4>
+          <h4 style="margin: 0 0 10px; font-size: 0.75rem; opacity: .7;">Dados Pessoais</h4>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: end;">
             <div class="field">
               <label for="colab-nome">Nome do Colaborador *</label>
@@ -977,7 +984,7 @@
             </div>
           </div>
 
-          <h4 style="margin: 18px 0 10px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .05em; opacity: .7;">Vínculo &amp; Acesso</h4>
+          <h4 style="margin: 18px 0 10px; font-size: 0.75rem; opacity: .7;">Vínculo &amp; Acesso</h4>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: end;">
             <div class="field">
               <label for="colab-role">Perfil / Função *</label>
@@ -1043,7 +1050,7 @@
           <p class="text-xs text-ink-strong mt-1">Central de carga de arquivos: XMLs de Notas Fiscais e o relatório PDF de Títulos do Cacau Digital.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-surface-2 border border-subtle text-ink uppercase tracking-widest">Entrada de Dados</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Entrada de Dados</span>
         </div>
       </div>
 
@@ -1056,7 +1063,7 @@
               <svg class="ico-svg text-accent" aria-hidden="true"><use href="#ico-file-code"></use></svg>
             </div>
             <div>
-              <h3 class="font-display text-sm font-extrabold text-ink uppercase tracking-wider">Importar Notas Fiscais XML</h3>
+              <h3 class="font-display text-sm font-extrabold text-ink ">Importar Notas Fiscais XML</h3>
               <p class="text-xs text-ink-muted mt-1">Selecione ou arraste os arquivos XML das Notas Fiscais extraídos do Cacau Digital (de 1 a múltiplos arquivos)</p>
             </div>
             <label class="btn-upload-highlight mx-auto">
@@ -1076,7 +1083,7 @@
 
         <!-- Passo a passo: extração e importação de XMLs (visível ao Líder de Operações) -->
         <details id="passo-a-passo-xml" class="passo-a-passo glass-card p-5 rounded-2xl border border-subtle bg-surface-2 shadow-lg hidden">
-          <summary class="passo-a-passo-summary text-xs font-extrabold uppercase text-ink-muted tracking-wider flex items-center gap-1.5">
+          <summary class="passo-a-passo-summary text-xs font-extrabold text-ink-muted flex items-center gap-1.5">
             <svg class="ico-svg text-accent" aria-hidden="true"><use href="#ico-route"></use></svg>
             <span class="flex-1 text-left">Passo a Passo (Extração &amp; Importação de XMLs)</span>
             <span class="passo-a-passo-chevron">▼</span>
@@ -1087,7 +1094,7 @@
               <div class="flex flex-col items-center w-full">
                 <span class="w-7 h-7 rounded-full bg-surface-3 text-ink flex items-center justify-center font-bold mb-2 group-hover:bg-accent-soft transition">1</span>
                 <strong class="text-ink text-sm">Cacau Digital</strong>
-                <p class="text-[11px] text-ink-muted mt-1 leading-relaxed">Acesse o portal da Cacau Show.</p>
+                <p class="text-xs text-ink-muted mt-1 leading-relaxed">Acesse o portal da Cacau Show.</p>
               </div>
               <div class="mt-2 text-accent hidden lg:block"><svg class="ico-svg" aria-hidden="true"><use href="#ico-angles-right"></use></svg></div>
             </div>
@@ -1097,7 +1104,7 @@
               <div class="flex flex-col items-center w-full">
                 <span class="w-7 h-7 rounded-full bg-surface-3 text-ink flex items-center justify-center font-bold mb-2 group-hover:bg-accent-soft transition">2</span>
                 <strong class="text-ink text-sm">Pedidos &gt; Notas Fiscais</strong>
-                <p class="text-[11px] text-ink-muted mt-1 leading-relaxed">Navegue pelo menu de Pedidos e selecione Notas Fiscais.</p>
+                <p class="text-xs text-ink-muted mt-1 leading-relaxed">Navegue pelo menu de Pedidos e selecione Notas Fiscais.</p>
               </div>
               <div class="mt-2 text-accent hidden lg:block"><svg class="ico-svg" aria-hidden="true"><use href="#ico-angles-right"></use></svg></div>
             </div>
@@ -1107,7 +1114,7 @@
               <div class="flex flex-col items-center w-full">
                 <span class="w-7 h-7 rounded-full bg-surface-3 text-ink flex items-center justify-center font-bold mb-2 group-hover:bg-accent-soft transition">3</span>
                 <strong class="text-ink text-sm">Loja &amp; Período</strong>
-                <p class="text-[11px] text-ink-muted mt-1 leading-relaxed">Selecione a loja correspondente e filtre pelo período desejado.</p>
+                <p class="text-xs text-ink-muted mt-1 leading-relaxed">Selecione a loja correspondente e filtre pelo período desejado.</p>
               </div>
               <div class="mt-2 text-accent hidden lg:block"><svg class="ico-svg" aria-hidden="true"><use href="#ico-angles-right"></use></svg></div>
             </div>
@@ -1117,7 +1124,7 @@
               <div class="flex flex-col items-center w-full">
                 <span class="w-7 h-7 rounded-full bg-surface-3 text-ink flex items-center justify-center font-bold mb-2 group-hover:bg-accent-soft transition">4</span>
                 <strong class="text-ink text-sm">Seleciona &amp; Baixar XMLs</strong>
-                <p class="text-[11px] text-ink-muted mt-1 leading-relaxed">Selecione as notas desejadas e clique em Baixar XMLs.</p>
+                <p class="text-xs text-ink-muted mt-1 leading-relaxed">Selecione as notas desejadas e clique em Baixar XMLs.</p>
               </div>
               <div class="mt-2 text-accent hidden lg:block"><svg class="ico-svg" aria-hidden="true"><use href="#ico-angles-right"></use></svg></div>
             </div>
@@ -1127,7 +1134,7 @@
               <div class="flex flex-col items-center w-full">
                 <span class="w-7 h-7 rounded-full bg-accent-soft text-ink-strong flex items-center justify-center font-extrabold mb-2">5</span>
                 <strong class="text-ink-muted text-sm">Extrair &amp; Importar</strong>
-                <p class="text-[11px] text-ink mt-1 leading-relaxed">Extraia o arquivo ZIP baixado e importe as XMLs no botão acima.</p>
+                <p class="text-xs text-ink mt-1 leading-relaxed">Extraia o arquivo ZIP baixado e importe as XMLs no botão acima.</p>
               </div>
               <div class="mt-2 text-accent hidden lg:block"><svg class="ico-svg" aria-hidden="true"><use href="#ico-check-double"></use></svg></div>
             </div>
@@ -1141,11 +1148,11 @@
               <svg class="ico-svg" aria-hidden="true"><use href="#ico-bullseye"></use></svg>
             </div>
             <div>
-              <h3 class="font-display text-sm font-extrabold text-ink uppercase tracking-wider">Importar Metas Diárias (XLSX)</h3>
+              <h3 class="font-display text-sm font-extrabold text-ink ">Importar Metas Diárias (XLSX)</h3>
               <p class="text-xs text-ink-muted mt-1">Selecione a planilha de exportação de metas da loja (coluna "$ Meta Total"). Usado no Meta Hora a Hora.</p>
             </div>
             <div class="inline-flex items-center gap-2 bg-surface-2 px-3 py-2 rounded-xl border border-subtle">
-              <span class="text-xs font-extrabold text-ink-muted uppercase tracking-wider flex items-center gap-1.5">
+              <span class="text-xs font-extrabold text-ink-muted flex items-center gap-1.5">
                 <svg class="ico-svg" aria-hidden="true"><use href="#ico-store"></use></svg> Loja:
               </span>
               <select id="metas-loja-selector" class="bg-surface-1 text-ink-strong border border-subtle rounded-lg px-3 py-1 text-xs font-bold focus:outline-none focus:border-accent cursor-pointer">
@@ -1174,10 +1181,10 @@
           <p class="text-xs text-ink-strong mt-1">Faça a validação física das Notas Fiscais utilizando a câmera do dispositivo. Os arquivos XML são carregados na aba <strong>Importações</strong>.</p>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" id="btn-abrir-nf-arquivadas" class="px-3 py-1.5 bg-surface-2 hover:bg-surface-hover text-ink-muted hover:text-ink-strong rounded-xl text-[11px] font-bold transition border border-subtle flex items-center gap-1.5" data-tip="Notas concluídas há mais de 3 dias saem desta galeria, mas continuam salvas aqui para consulta">
+          <button type="button" id="btn-abrir-nf-arquivadas" class="px-3 py-1.5 bg-surface-2 hover:bg-surface-hover text-ink-muted hover:text-ink-strong rounded-xl text-xs font-bold transition border border-subtle flex items-center gap-1.5" data-tip="Notas concluídas há mais de 3 dias saem desta galeria, mas continuam salvas aqui para consulta">
             <svg class="ico-svg" aria-hidden="true"><use href="#ico-box-archive"></use></svg> Notas Arquivadas
           </button>
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-surface-2 border border-subtle text-ink uppercase tracking-widest">Logística</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Logística</span>
         </div>
       </div>
 
@@ -1229,7 +1236,7 @@
             </div>
             <div class="flex items-center gap-3">
               <div class="inline-flex items-center gap-2 bg-surface-1 px-3 py-1 rounded-xl border border-subtle">
-                <span class="text-xs font-extrabold text-ink-muted uppercase tracking-wider flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-ink-muted flex items-center gap-1.5">
                   <svg class="ico-svg" aria-hidden="true"><use href="#ico-store"></use></svg> Loja:
                 </span>
                 <select class="store-selector bg-surface-2 text-ink-strong border border-subtle rounded-lg px-2.5 py-1 text-xs font-bold focus:outline-none focus:border-accent cursor-pointer">
@@ -1253,7 +1260,7 @@
               </button>
             </div>
             <div id="nf-camera-select-container" class="hidden mb-3 text-left">
-              <label for="nf-camera-select" class="text-[10px] text-ink-muted font-bold uppercase tracking-wider block mb-1">Selecionar Câmera:</label>
+              <label for="nf-camera-select" class="text-xs text-ink-muted font-bold block mb-1">Selecionar Câmera:</label>
               <select id="nf-camera-select" class="w-full bg-surface-1 text-ink-strong border border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-accent cursor-pointer">
               </select>
             </div>
@@ -1288,8 +1295,8 @@
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <svg class="ico-svg text-accent text-base" aria-hidden="true"><use href="#ico-list-check"></use></svg>
-                  <h3 class="font-bold text-xs text-ink uppercase tracking-wider">Lista de Itens da NF-e</h3>
-                  <span id="nf-progress-badge" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-accent-soft text-ink">0% Concluído</span>
+                  <h3 class="font-bold text-xs text-ink ">Lista de Itens da NF-e</h3>
+                  <span id="nf-progress-badge" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-accent-soft text-ink">0% Concluído</span>
                 </div>
                 <div class="flex items-center gap-2 text-xs font-mono">
                   <span class="px-2 py-1 bg-surface-1 rounded border border-subtle text-ink">Itens: <strong id="nf-stat-total-items">0</strong></span>
@@ -1331,7 +1338,7 @@
             <div class="overflow-x-auto hidden md:block">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="bg-surface-2 border-b border-subtle text-ink-muted uppercase tracking-wider font-bold">
+                  <tr class="bg-surface-2 border-b border-subtle text-ink-muted font-bold">
                     <th class="py-3 px-4">Produto (Descrição / Cód / EAN)</th>
                     <th class="py-3 px-4 text-center">Validade</th>
                     <th class="py-3 px-4 text-center">Vencimento</th>
@@ -1366,7 +1373,7 @@
           <p class="text-xs text-ink-strong mt-1">Importe a meta anual/mensal da operação para alimentar o acompanhamento de metas, incluindo a Meta Hora a Hora.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-surface-2 border border-subtle text-ink uppercase tracking-widest">Importações</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Importações</span>
         </div>
       </div>
 
@@ -1387,7 +1394,7 @@
               <svg class="ico-svg" aria-hidden="true"><use href="#ico-file-arrow-up"></use></svg>
             </div>
             <div>
-              <h3 class="font-display text-sm font-extrabold text-ink uppercase tracking-wider">Importar Meta do Ano</h3>
+              <h3 class="font-display text-sm font-extrabold text-ink ">Importar Meta do Ano</h3>
               <p class="text-xs text-muted mt-1">Selecione o arquivo com a meta da loja para o ano (formato a ser definido).</p>
             </div>
             <label class="btn-upload-highlight mx-auto">
@@ -1417,7 +1424,7 @@
           <p class="text-xs text-ink-strong mt-1">Realize a conferência e o inventário cego de validades por loja.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-surface-2 border border-subtle text-ink uppercase tracking-widest">Controle de Validades</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Controle de Validades</span>
         </div>
       </div>
 
@@ -1431,15 +1438,15 @@
             </div>
             <div>
               <div class="flex items-center gap-2">
-                <strong class="text-ink-strong font-display font-extrabold text-sm uppercase tracking-wider">Inventário Mensal Obrigatório</strong>
-                <span id="monthly-deadline-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-surface-3 text-ink border border-subtle">Prazo: Dia 25</span>
+                <strong class="text-ink-strong font-display font-extrabold text-sm ">Inventário Mensal Obrigatório</strong>
+                <span id="monthly-deadline-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-surface-3 text-ink border border-subtle">Prazo: Dia 25</span>
               </div>
               <p class="text-xs text-ink-muted mt-0.5">O inventário cego mensal de validade deve ser realizado no mínimo 1 vez até o <strong>dia 25 de cada mês</strong>.</p>
             </div>
           </div>
           <div class="flex items-center gap-3 shrink-0">
             <div class="inline-flex items-center gap-2 bg-surface-2 px-3 py-1.5 rounded-xl border border-subtle shadow-md">
-              <span class="text-xs font-extrabold text-ink-muted uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap">
+              <span class="text-xs font-extrabold text-ink-muted flex items-center gap-1.5 whitespace-nowrap">
                 <svg class="ico-svg" aria-hidden="true"><use href="#ico-store"></use></svg> Loja Ativa:
               </span>
               <select class="store-selector bg-surface-1 text-ink-strong border border-subtle rounded-lg px-2.5 py-1 text-xs font-bold focus:outline-none focus:border-accent cursor-pointer">
@@ -1460,7 +1467,7 @@
               <span class="text-xs font-bold text-ink flex items-center gap-1.5">
                 <svg class="ico-svg" aria-hidden="true"><use href="#ico-barcode"></use></svg> Leitor de Código de Barras (Inventário)
               </span>
-              <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-surface-3 text-ink-muted border border-subtle uppercase tracking-wider">
+              <span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-surface-3 text-ink-muted border border-subtle ">
                 CodBarra → CodProduto
               </span>
             </div>
@@ -1469,7 +1476,7 @@
             </button>
           </div>
           <!-- Regra de prioridade visível ao operador -->
-          <div class="mb-3 flex flex-wrap justify-center gap-2 text-[10px]">
+          <div class="mb-3 flex flex-wrap justify-center gap-2 text-xs">
             <span class="inline-flex items-center gap-1 bg-surface-1 border border-subtle text-ink-muted px-2.5 py-1 rounded-full font-semibold">
               <svg class="ico-svg text-ink-muted" aria-hidden="true"><use href="#ico-circle-1"></use></svg> 1º Lê o <strong>CodBarra</strong> (EAN do produto)
             </span>
@@ -1501,19 +1508,19 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: flex-end;">
             <div class="field">
-              <label for="inv-manual-codigo" class="block text-[10px] font-bold text-ink-muted uppercase tracking-wider mb-1" style="color: var(--ink-muted);">Código do Produto ou EAN</label>
+              <label for="inv-manual-codigo" class="block text-xs font-bold text-ink-muted mb-1" style="color: var(--ink-muted);">Código do Produto ou EAN</label>
               <input type="text" id="inv-manual-codigo" class="w-full bg-surface-1 border border-subtle rounded-xl px-3 py-2 text-xs text-ink focus:outline-none focus:border-accent" placeholder="Código ou EAN">
             </div>
             <div class="field">
-              <label for="inv-manual-descricao" class="block text-[10px] font-bold text-ink-muted uppercase tracking-wider mb-1" style="color: var(--ink-muted);">Descrição</label>
+              <label for="inv-manual-descricao" class="block text-xs font-bold text-ink-muted mb-1" style="color: var(--ink-muted);">Descrição</label>
               <input type="text" id="inv-manual-descricao" class="w-full bg-surface-1 border border-subtle rounded-xl px-3 py-2 text-xs text-ink-muted focus:outline-none" placeholder="Localizando produto..." readonly style="color: var(--ink-muted);">
             </div>
             <div class="field">
-              <label for="inv-manual-validade" class="block text-[10px] font-bold text-ink-muted uppercase tracking-wider mb-1" style="color: var(--ink-muted);">Validade</label>
+              <label for="inv-manual-validade" class="block text-xs font-bold text-ink-muted mb-1" style="color: var(--ink-muted);">Validade</label>
               <input type="date" id="inv-manual-validade" class="w-full bg-surface-1 border border-subtle rounded-xl px-3 py-2 text-xs text-ink focus:outline-none focus:border-accent" style="height: auto;">
             </div>
             <div class="field">
-              <label for="inv-manual-quantidade" class="block text-[10px] font-bold text-ink-muted uppercase tracking-wider mb-1" style="color: var(--ink-muted);">Quantidade</label>
+              <label for="inv-manual-quantidade" class="block text-xs font-bold text-ink-muted mb-1" style="color: var(--ink-muted);">Quantidade</label>
               <input type="number" id="inv-manual-quantidade" class="w-full bg-surface-1 border border-subtle rounded-xl px-3 py-2 text-xs text-ink focus:outline-none focus:border-accent" placeholder="Qtd">
             </div>
           </div>
@@ -1535,28 +1542,28 @@
             <div class="p-3 bg-surface-1 rounded-xl text-ink-muted text-xl"><svg class="ico-svg" aria-hidden="true"><use href="#ico-boxes-stacked"></use></svg></div>
             <div>
               <div class="text-2xl font-bold text-ink-strong" id="stat-total-products">0</div>
-              <div class="text-xs text-ink-strong uppercase tracking-wider font-bold">Total Produtos</div>
+              <div class="text-xs text-ink-strong font-bold">Total Produtos</div>
             </div>
           </div>
           <div class="glass-card p-4 rounded-xl flex items-center gap-4 bg-danger-soft border-l-4 border-l-red-500 border border-danger shadow-md">
             <div class="p-3 bg-danger-soft rounded-xl text-danger text-xl"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-exclamation"></use></svg></div>
             <div>
               <div class="text-2xl font-black text-danger" id="stat-red">0</div>
-              <div class="text-xs text-danger uppercase tracking-wider font-bold">Crítico (≤ 20 dias)</div>
+              <div class="text-xs text-danger font-bold">Crítico (≤ 20 dias)</div>
             </div>
           </div>
           <div class="glass-card p-4 rounded-xl flex items-center gap-4 bg-warning-soft border-l-4 border-l-orange-500 border border-warning shadow-md">
             <div class="p-3 bg-warning-soft rounded-xl text-warning text-xl"><svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg></div>
             <div>
               <div class="text-2xl font-black text-warning" id="stat-orange">0</div>
-              <div class="text-xs text-warning uppercase tracking-wider font-bold">Alerta (21-40 dias)</div>
+              <div class="text-xs text-warning font-bold">Alerta (21-40 dias)</div>
             </div>
           </div>
           <div class="glass-card p-4 rounded-xl flex items-center gap-4 bg-success-soft border-l-4 border-l-green-500 border border-success shadow-md">
             <div class="p-3 bg-success-soft rounded-xl text-success text-xl"><svg class="ico-svg" aria-hidden="true"><use href="#ico-check-circle"></use></svg></div>
             <div>
               <div class="text-2xl font-black text-success" id="stat-green">0</div>
-              <div class="text-xs text-success uppercase tracking-wider font-bold">No Prazo (> 40 dias)</div>
+              <div class="text-xs text-success font-bold">No Prazo (> 40 dias)</div>
             </div>
           </div>
         </div>
@@ -1595,7 +1602,7 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-surface-2 border-b border-subtle text-ink-muted uppercase tracking-wider font-bold">
+                <tr class="bg-surface-2 border-b border-subtle text-ink-muted font-bold">
                   <th class="py-3 px-4 font-mono text-ink-muted font-extrabold">COD_PROD</th>
                   <th class="py-3 px-4">Produto</th>
                   <th class="py-3 px-4 text-center">Data Entrada NF</th>
@@ -1626,8 +1633,8 @@
           <p class="text-xs text-ink-strong mt-1">Marcações de jornada em conformidade com a Portaria 671/2021 MTP com geofencing.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span id="ponto-offline-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-success-soft border border-success text-success uppercase tracking-widest hidden"><svg class="ico-svg animate-bounce" aria-hidden="true"><use href="#ico-cloud-arrow-up"></use></svg> Offline Activo</span>
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-surface-2 border border-subtle text-ink uppercase tracking-widest">CLT Compliant</span>
+          <span id="ponto-offline-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-success-soft border border-success text-success hidden"><svg class="ico-svg animate-bounce" aria-hidden="true"><use href="#ico-cloud-arrow-up"></use></svg> Offline Activo</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">CLT Compliant</span>
         </div>
       </div>
 
@@ -1652,12 +1659,12 @@
         <!-- Action / Capture Card -->
         <div class="lg:col-span-1 space-y-6">
           <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 shadow-lg flex flex-col items-center">
-            <h3 class="text-xs font-extrabold uppercase text-ink-muted tracking-wider mb-4 self-start"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-video"></use></svg> Identificação Facial</h3>
+            <h3 class="text-xs font-extrabold text-ink-muted mb-4 self-start"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-video"></use></svg> Identificação Facial</h3>
 
             <!-- Operação Ativa: seletor próprio do Ponto (não usa .store-selector, que
                  é compartilhado com NF-e/Inventário e recarregaria essas telas à toa). -->
             <div class="w-full mb-4">
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-ink-muted mb-1">Operação Ativa</label>
+              <label class="block text-xs font-bold text-ink-muted mb-1">Operação Ativa</label>
               <select id="ponto-operacao-selector" class="w-full bg-surface-1 text-ink-strong border border-subtle rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:border-accent cursor-pointer">
                 <option value="Marambaia">🟣 Marambaia (9175)</option>
                 <option value="Icoaraci">🔵 Icoaraci (4304)</option>
@@ -1673,7 +1680,7 @@
               <canvas id="ponto-canvas" class="w-full h-full object-cover hidden"></canvas>
               <div id="ponto-camera-placeholder" class="text-center p-4">
                 <svg class="ico-svg text-3xl text-ink-strong mb-2" aria-hidden="true"><use href="#ico-camera"></use></svg>
-                <p class="text-[11px] text-ink-muted">Ative a câmera para bater ponto</p>
+                <p class="text-xs text-ink-muted">Ative a câmera para bater ponto</p>
               </div>
               <!-- Grade de biometria facial: só aparece com a câmera ligada -->
               <div id="ponto-face-overlay" class="hidden absolute inset-0 pointer-events-none">
@@ -1688,7 +1695,7 @@
             </div>
 
             <!-- Estado da verificação facial -->
-            <div id="ponto-face-banner" class="hidden w-full mb-4 p-2.5 rounded-xl border text-[11px] font-bold text-center transition">
+            <div id="ponto-face-banner" class="hidden w-full mb-4 p-2.5 rounded-xl border text-xs font-bold text-center transition">
               <svg class="ico-svg mr-1" id="ponto-face-banner-icon" aria-hidden="true"><use href="#ico-camera"></use></svg>
               <span id="ponto-face-banner-texto">Coleta de padrão biométrico inicial</span>
             </div>
@@ -1721,11 +1728,11 @@
                  destes elementos e das variáveis pontoGpsCoords/pontoGpsAccuracy), só oculto
                  da tela — a validação de cerca virtual continua ativa nos bastidores. -->
             <div id="ponto-gps-panel" class="hidden w-full mt-4 bg-surface-1 p-3 rounded-xl border border-subtle text-left space-y-2">
-              <div class="flex justify-between items-center text-[10px] font-bold uppercase text-ink-muted">
+              <div class="flex justify-between items-center text-xs font-bold text-ink-muted">
                 <span>Localização GPS</span>
                 <span id="ponto-gps-status" class="text-danger font-black"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-xmark"></use></svg> Pendente</span>
               </div>
-              <div class="text-[11px] text-ink font-mono space-y-1">
+              <div class="text-xs text-ink font-mono space-y-1">
                 <p id="ponto-gps-coords">Coordenadas: --</p>
                 <p id="ponto-gps-accuracy">Precisão: --</p>
                 <p id="ponto-gps-distance">Distância da Loja: --</p>
@@ -1740,7 +1747,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Balance Card -->
             <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 shadow-lg">
-              <h3 class="text-xs font-extrabold uppercase text-ink-muted tracking-wider mb-3"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-chart-pie"></use></svg> Resumo da Jornada</h3>
+              <h3 class="text-xs font-extrabold text-ink-muted mb-3"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-chart-pie"></use></svg> Resumo da Jornada</h3>
               <div class="space-y-4">
                 <div>
                   <div class="flex justify-between text-xs font-bold text-ink mb-1">
@@ -1754,17 +1761,17 @@
                 
                 <div class="grid grid-cols-2 gap-2 pt-2 text-center text-xs ponto-resumo-stats">
                   <div class="bg-surface-1 p-2.5 rounded-xl border border-subtle">
-                    <span class="block text-[10px] text-ink-muted font-bold uppercase">Meta Diária</span>
+                    <span class="block text-xs text-ink-muted font-bold ">Meta Diária</span>
                     <strong class="text-sm text-ink-strong mt-1 block">08:00</strong>
                   </div>
                   <div class="bg-surface-1 p-2.5 rounded-xl border border-subtle">
-                    <span class="block text-[10px] text-ink-muted font-bold uppercase">Saldo Acumulado</span>
+                    <span class="block text-xs text-ink-muted font-bold ">Saldo Acumulado</span>
                     <strong id="ponto-balance-accumulated" class="text-sm text-ink mt-1 block">00:00</strong>
                   </div>
                 </div>
                 
                 <!-- CLT alert -->
-                <div id="ponto-clt-alert" class="hidden p-3 rounded-xl bg-danger-soft border border-danger text-[11px] text-danger font-semibold animate-pulse">
+                <div id="ponto-clt-alert" class="hidden p-3 rounded-xl bg-danger-soft border border-danger text-xs text-danger font-semibold animate-pulse">
                   <svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg> Atenção: Você está próximo de exceder o limite de 2h extras diárias (Art. 59 CLT).
                 </div>
               </div>
@@ -1772,15 +1779,15 @@
 
             <!-- Upload Atestado / Ajustes Card -->
             <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 shadow-lg">
-              <h3 class="text-xs font-extrabold uppercase text-ink-muted tracking-wider mb-3"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-file-medical"></use></svg> Atestado ou Ajuste</h3>
+              <h3 class="text-xs font-extrabold text-ink-muted mb-3"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-file-medical"></use></svg> Atestado ou Ajuste</h3>
               <form id="form-ponto-ajuste" class="space-y-3">
                 <div class="grid grid-cols-2 gap-2">
                   <div class="field">
-                    <label class="text-[10px] font-bold uppercase tracking-wider text-ink-muted">Data</label>
+                    <label class="text-xs font-bold text-ink-muted">Data</label>
                     <input type="date" id="ponto-ajuste-data" required class="w-full bg-surface-1 border border-subtle text-ink rounded-lg p-1.5 text-xs">
                   </div>
                   <div class="field">
-                    <label class="text-[10px] font-bold uppercase tracking-wider text-ink-muted">Tipo</label>
+                    <label class="text-xs font-bold text-ink-muted">Tipo</label>
                     <select id="ponto-ajuste-tipo" class="w-full bg-surface-1 border border-subtle text-ink rounded-lg p-1.5 text-xs">
                       <option value="ATESTADO">Atestado Médico</option>
                       <option value="AJUSTE">Esquecimento / Ajuste</option>
@@ -1789,17 +1796,17 @@
                 </div>
                 
                 <div class="field">
-                  <label class="text-[10px] font-bold uppercase tracking-wider text-ink-muted">Justificativa / Motivo</label>
+                  <label class="text-xs font-bold text-ink-muted">Justificativa / Motivo</label>
                   <input type="text" id="ponto-ajuste-motivo" placeholder="Ex: Atestado de consulta odontológica" required class="w-full bg-surface-1 border border-subtle text-ink rounded-lg p-1.5 text-xs">
                 </div>
 
                 <div class="field">
-                  <label class="text-[10px] font-bold uppercase tracking-wider text-ink-muted">Comprovante / Atestado</label>
+                  <label class="text-xs font-bold text-ink-muted">Comprovante / Atestado</label>
                   <label class="w-full py-2 bg-surface-1 hover:bg-surface-hover text-ink border border-dashed border-subtle rounded-xl text-xs text-center cursor-pointer block transition">
                     <svg class="ico-svg" aria-hidden="true"><use href="#ico-paperclip"></use></svg> Anexar Foto / Arquivo
                     <input type="file" id="ponto-ajuste-file" accept="image/*" capture="environment" class="hidden">
                   </label>
-                  <span id="ponto-ajuste-filename" class="text-[10px] text-ink-muted block mt-1 overflow-hidden text-ellipsis whitespace-nowrap">Nenhum arquivo selecionado</span>
+                  <span id="ponto-ajuste-filename" class="text-xs text-ink-muted block mt-1 overflow-hidden text-ellipsis whitespace-nowrap">Nenhum arquivo selecionado</span>
                 </div>
                 
                 <button type="submit" class="w-full py-2 bg-accent-soft hover:bg-surface-hover text-ink font-extrabold rounded-xl text-xs transition">
@@ -1812,7 +1819,7 @@
           <!-- History Table -->
           <div class="glass-card rounded-2xl overflow-hidden shadow-xl border border-subtle bg-surface-2">
             <div class="p-4 bg-surface-2 border-b border-subtle flex justify-between items-center">
-              <h3 class="text-xs font-extrabold uppercase text-ink-muted tracking-wider"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-list"></use></svg> Histórico Mensal</h3>
+              <h3 class="text-xs font-extrabold text-ink-muted "><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-list"></use></svg> Histórico Mensal</h3>
               <div class="flex items-center gap-2">
                 <button type="button" id="btn-ponto-pdf" class="px-3 py-1.5 bg-success-soft hover:bg-success-hover text-ink font-bold text-xs rounded-xl flex items-center gap-1.5 transition">
                   <svg class="ico-svg" aria-hidden="true"><use href="#ico-file-pdf"></use></svg> Gerar Espelho de Ponto
@@ -1826,7 +1833,7 @@
             <div class="overflow-x-auto ponto-tabela-desktop">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="bg-surface-2 border-b border-subtle text-ink-muted uppercase tracking-wider font-bold">
+                  <tr class="bg-surface-2 border-b border-subtle text-ink-muted font-bold">
                     <th class="py-3 px-4">Data</th>
                     <th class="py-3 px-4 text-center">Entrada</th>
                     <th class="py-3 px-4 text-center">Almoço</th>
@@ -1846,7 +1853,7 @@
                por loja/operação (só Líder de Operações e Owner enxergam este painel). -->
           <div class="glass-card rounded-2xl overflow-hidden shadow-xl border border-subtle bg-surface-2">
             <div class="p-4 bg-surface-2 border-b border-subtle">
-              <h3 class="text-xs font-extrabold uppercase text-ink-muted tracking-wider mb-3"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-users-rectangle"></use></svg> Relatório de Ponto por Operação</h3>
+              <h3 class="text-xs font-extrabold text-ink-muted mb-3"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-users-rectangle"></use></svg> Relatório de Ponto por Operação</h3>
               <div class="flex flex-wrap gap-2" id="ponto-relatorio-tabs" role="tablist" aria-label="Filtrar relatório de ponto por operação">
                 <button type="button" class="ponto-relatorio-tab px-3 py-1.5 rounded-xl text-xs font-bold transition border" data-operacao="todas">Todas</button>
                 <button type="button" class="ponto-relatorio-tab px-3 py-1.5 rounded-xl text-xs font-bold transition border" data-operacao="Marambaia">Marambaia</button>
@@ -1857,7 +1864,7 @@
             <div class="overflow-x-auto ponto-tabela-desktop">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="bg-surface-2 border-b border-subtle text-ink-muted uppercase tracking-wider font-bold">
+                  <tr class="bg-surface-2 border-b border-subtle text-ink-muted font-bold">
                     <th class="py-3 px-4">Colaboradora</th>
                     <th class="py-3 px-4">Operação</th>
                     <th class="py-3 px-4">Data</th>
@@ -1890,7 +1897,7 @@
           <p class="text-xs text-ink-strong mt-1">Lance suas vendas ao longo do turno e acompanhe o progresso da meta diária, hora a hora. Não usa dados do Controle de Caixa/envelopes — é um lançamento independente.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-surface-2 border border-subtle text-ink uppercase tracking-widest">Engajamento de Vendas</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink ">Engajamento de Vendas</span>
         </div>
       </div>
 
@@ -1899,7 +1906,7 @@
         <!-- Operação -->
         <div class="glass-card p-5 rounded-2xl border border-subtle bg-surface-2 shadow-lg">
           <div class="inline-flex items-center gap-2">
-            <span class="text-xs font-extrabold text-ink-muted uppercase tracking-wider flex items-center gap-1.5">
+            <span class="text-xs font-extrabold text-ink-muted flex items-center gap-1.5">
               <svg class="ico-svg" aria-hidden="true"><use href="#ico-store"></use></svg> Operação:
             </span>
             <select id="meta-operacao-selector" class="bg-surface-1 text-ink-strong border border-subtle rounded-lg px-3 py-1.5 text-xs font-bold focus:outline-none focus:border-accent cursor-pointer">
@@ -1925,7 +1932,7 @@
                 <svg class="ico-svg" aria-hidden="true"><use href="#ico-floppy-disk"></use></svg> Salvar Meta de Hoje
               </button>
             </div>
-            <p class="text-[11px] text-ink-muted mt-2">Vale só para hoje nesta loja. Quando a planilha oficial for importada, ela substitui este valor.</p>
+            <p class="text-xs text-ink-muted mt-2">Vale só para hoje nesta loja. Quando a planilha oficial for importada, ela substitui este valor.</p>
           </div>
         </div>
 
@@ -1977,13 +1984,13 @@
           <!-- Grade Hora a Hora: check-in por intervalo, liberado só até 30min após o horário -->
           <div class="glass-card rounded-2xl overflow-hidden shadow-xl border border-subtle bg-surface-2">
             <div class="p-4 bg-surface-2 border-b border-subtle">
-              <h3 class="text-xs font-extrabold uppercase text-ink-muted tracking-wider"><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-clock"></use></svg> Hora a Hora</h3>
-              <p class="text-[11px] text-ink-muted mt-1">O primeiro intervalo do dia começa 1h após a abertura. Cada intervalo só pode ser confirmado até 30 minutos depois do horário. Em cada intervalo, informe o <strong>total acumulado de vendas do dia até aquele horário</strong> — não o valor vendido só naquela hora.</p>
+              <h3 class="text-xs font-extrabold text-ink-muted "><svg class="ico-svg mr-1" aria-hidden="true"><use href="#ico-clock"></use></svg> Hora a Hora</h3>
+              <p class="text-xs text-ink-muted mt-1">O primeiro intervalo do dia começa 1h após a abertura. Cada intervalo só pode ser confirmado até 30 minutos depois do horário. Em cada intervalo, informe o <strong>total acumulado de vendas do dia até aquele horário</strong> — não o valor vendido só naquela hora.</p>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="bg-surface-2 border-b border-subtle text-ink-muted uppercase tracking-wider font-bold">
+                  <tr class="bg-surface-2 border-b border-subtle text-ink-muted font-bold">
                     <th class="py-3 px-4">Intervalo</th>
                     <th class="py-3 px-4 text-right">Meta Acumulada</th>
                     <th class="py-3 px-4 text-center">Status</th>
@@ -1999,6 +2006,8 @@
         </div>
 
       </div>
+    </section>
+
     <!-- ===================== ABA: CONFERÊNCIA NFE (EXCLUSIVO OWNER) ===================== -->
     <section id="tab-nfe-owner" class="tab-panel hidden space-y-6" role="tabpanel" aria-labelledby="tab-btn-nfe-owner">
       <div class="section-header flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -2016,19 +2025,19 @@
       <!-- Cards de Métricas NFE -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="card p-4 rounded-xl border border-border bg-paper shadow-sm">
-          <div class="text-xs font-bold text-muted uppercase">Total Faturado NFE</div>
+          <div class="text-xs font-bold text-muted ">Total Faturado NFE</div>
           <div class="text-xl font-extrabold text-ink mt-1" id="nfe-stat-total">R$ 0,00</div>
         </div>
         <div class="card p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 shadow-sm">
-          <div class="text-xs font-bold text-amber-500 uppercase">Pendentes de Validação</div>
+          <div class="text-xs font-bold text-amber-500 ">Pendentes de Validação</div>
           <div class="text-xl font-extrabold text-amber-400 mt-1" id="nfe-stat-pendente">0</div>
         </div>
         <div class="card p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 shadow-sm">
-          <div class="text-xs font-bold text-emerald-500 uppercase">Conferidas</div>
+          <div class="text-xs font-bold text-emerald-500 ">Conferidas</div>
           <div class="text-xl font-extrabold text-emerald-400 mt-1" id="nfe-stat-conferido">0</div>
         </div>
         <div class="card p-4 rounded-xl border border-rose-500/30 bg-rose-500/5 shadow-sm">
-          <div class="text-xs font-bold text-rose-500 uppercase">Divergentes</div>
+          <div class="text-xs font-bold text-rose-500 ">Divergentes</div>
           <div class="text-xl font-extrabold text-rose-400 mt-1" id="nfe-stat-divergente">0</div>
         </div>
       </div>
@@ -2037,7 +2046,7 @@
       <div class="card p-4 rounded-xl border border-border bg-paper space-y-4">
         <div class="flex flex-wrap items-center gap-3">
           <div class="w-full sm:w-48">
-            <label class="text-[11px] font-bold text-muted block mb-1">Filtrar Loja</label>
+            <label class="text-xs font-bold text-muted block mb-1">Filtrar Loja</label>
             <select id="nfe-filtro-loja" class="w-full bg-paper border border-border rounded-lg p-2 text-ink text-xs focus:outline-none focus:border-gold">
               <option value="">Todas as lojas</option>
               <option value="Marambaia">Marambaia</option>
@@ -2045,7 +2054,7 @@
             </select>
           </div>
           <div class="w-full sm:w-48">
-            <label class="text-[11px] font-bold text-muted block mb-1">Status de Conferência</label>
+            <label class="text-xs font-bold text-muted block mb-1">Status de Conferência</label>
             <select id="nfe-filtro-status" class="w-full bg-paper border border-border rounded-lg p-2 text-ink text-xs focus:outline-none focus:border-gold">
               <option value="">Todos os status</option>
               <option value="pendente">Pendente</option>
@@ -2064,7 +2073,7 @@
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
-              <tr class="border-b border-border uppercase tracking-wider font-bold text-muted">
+              <tr class="border-b border-border font-bold text-muted">
                 <th class="py-3 px-3">Loja</th>
                 <th class="py-3 px-3">Nº NFE</th>
                 <th class="py-3 px-3">Data Emissão</th>
@@ -2095,7 +2104,7 @@
             <p class="text-xs text-ink-strong mt-1">Tudo que define como a operação roda: lojas, ponto, canais de aviso, pessoas e integridade dos dados.</p>
           </div>
           <div class="flex flex-col items-stretch md:items-end gap-2 w-full md:w-auto">
-            <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-surface-2 border border-subtle text-ink uppercase tracking-widest self-start md:self-end">Ajustes do HuB</span>
+            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-2 border border-subtle text-ink self-start md:self-end">Ajustes do HuB</span>
             <div class="relative w-full md:w-72">
               <svg class="ico-svg absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-xs" aria-hidden="true"><use href="#ico-magnifying-glass"></use></svg>
               <input type="search" id="config-busca" placeholder="Buscar ajuste (ex: ponto, e-mail, backup)"
@@ -2126,7 +2135,7 @@
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="border-b border-border uppercase tracking-wider font-bold">
+                  <tr class="border-b border-border font-bold">
                     <th class="py-2 px-2">Operação</th>
                     <th class="py-2 px-2">Latitude</th>
                     <th class="py-2 px-2">Longitude</th>
@@ -2146,7 +2155,7 @@
                 <svg class="ico-svg text-brand-500 text-xs" aria-hidden="true"><use href="#ico-location-crosshairs"></use></svg>
                 <label for="config-geofence-raio" class="text-xs font-bold whitespace-nowrap">Raio da cerca do ponto</label>
                 <input type="number" id="config-geofence-raio" min="10" max="500" step="5" value="50" class="w-24 bg-paper border border-border rounded-lg p-2 text-ink text-xs focus:outline-none focus:border-gold transition">
-                <span class="text-[11px] text-muted">metros — muito baixo bloqueia quem está dentro da loja; muito alto anula a cerca.</span>
+                <span class="text-xs text-muted">metros — muito baixo bloqueia quem está dentro da loja; muito alto anula a cerca.</span>
               </div>
               <button type="button" id="config-btn-save-operacoes" class="btn-primary py-2 px-6 rounded-xl text-xs font-bold transition shadow-md flex items-center justify-center gap-2 whitespace-nowrap">
                 <svg class="ico-svg" aria-hidden="true"><use href="#ico-floppy-disk"></use></svg> Salvar Operações
@@ -2195,7 +2204,7 @@
                 </h3>
                 <p class="text-xs text-muted mt-1">Gerencie quais perfis recebem cada tipo de alerta por email ou push notification.</p>
               </div>
-              <div id="notif-owner-badge" class="px-3 py-1 rounded-full text-[10px] font-bold bg-surface-3 border border-subtle text-ink-strong hidden">
+              <div id="notif-owner-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-surface-3 border border-subtle text-ink-strong hidden">
                 <svg class="ico-svg" aria-hidden="true"><use href="#ico-lock-open"></use></svg> Edição habilitada
               </div>
             </div>
@@ -2210,16 +2219,16 @@
                 <input type="checkbox" id="config-toggle-notificacoes-ativas" />
                 <span>
                   <span class="block text-xs font-bold">Ativar notificações de eventos (email e push)</span>
-                  <span class="block text-[10px] text-muted mt-0.5">Enquanto estiver desligada, nenhum alerta de evento é enviado — as regras abaixo ficam suspensas.</span>
+                  <span class="block text-xs text-muted mt-0.5">Enquanto estiver desligada, nenhum alerta de evento é enviado — as regras abaixo ficam suspensas.</span>
                 </span>
               </label>
-              <span id="notif-master-status" class="px-3 py-1 rounded-full text-[10px] font-bold border border-border whitespace-nowrap">Desativado</span>
+              <span id="notif-master-status" class="px-3 py-1 rounded-full text-xs font-bold border border-border whitespace-nowrap">Desativado</span>
             </div>
 
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="border-b border-border uppercase tracking-wider font-bold">
+                  <tr class="border-b border-border font-bold">
                     <th class="py-3 px-4">Tipo de Notificação</th>
                     <th class="py-3 px-4 text-center">Colaborador</th>
                     <th class="py-3 px-4 text-center">Líder de Operações</th>
@@ -2253,15 +2262,15 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="field">
-                <label class="block text-xs font-bold uppercase mb-1" for="config-contador-nome">Nome / Escritório</label>
+                <label class="block text-xs font-bold mb-1" for="config-contador-nome">Nome / Escritório</label>
                 <input type="text" id="config-contador-nome" placeholder="Ex: Contabilidade Silva" class="w-full bg-paper border border-border rounded-xl p-3 text-ink text-xs focus:outline-none focus:border-gold transition">
               </div>
               <div class="field">
-                <label class="block text-xs font-bold uppercase mb-1" for="config-contador-email">E-mail do Contador *</label>
+                <label class="block text-xs font-bold mb-1" for="config-contador-email">E-mail do Contador *</label>
                 <input type="email" id="config-contador-email" placeholder="contador@escritorio.com.br" class="w-full bg-paper border border-border rounded-xl p-3 text-ink text-xs focus:outline-none focus:border-gold transition">
               </div>
             </div>
-            <p class="text-[11px] text-muted mt-2">Para enviar a mais de um destinatário, separe os e-mails por vírgula.</p>
+            <p class="text-xs text-muted mt-2">Para enviar a mais de um destinatário, separe os e-mails por vírgula.</p>
 
             <div class="flex justify-end mt-4">
               <button type="button" id="config-btn-save-contador" class="btn-primary py-2.5 px-6 rounded-xl text-xs font-bold transition shadow-md flex items-center justify-center gap-2">
@@ -2279,7 +2288,7 @@
                 <span class="tab-icon w-9 h-9 rounded-xl bg-surface-3 flex items-center justify-center text-accent"><svg class="ico-svg" aria-hidden="true"><use href="#ico-user-shield"></use></svg></span>
                 <div class="text-left">
                   <span class="tab-text block text-sm font-bold">Auditoria de Ações</span>
-                  <span class="block text-[11px] text-muted mt-0.5">Log de modificações de PIN, status e fechamentos — acesso exclusivo Owner</span>
+                  <span class="block text-xs text-muted mt-0.5">Log de modificações de PIN, status e fechamentos — acesso exclusivo Owner</span>
                 </div>
               </div>
               <svg class="ico-svg text-muted text-xs" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>
@@ -2312,7 +2321,7 @@
                 <svg class="ico-svg" aria-hidden="true"><use href="#ico-right-from-bracket"></use></svg> Sair
               </button>
             </div>
-            <p id="config-biometria-status" class="text-[11px] text-muted mt-2 hidden"></p>
+            <p id="config-biometria-status" class="text-xs text-muted mt-2 hidden"></p>
           </div>
 
           <!-- Card: Manutenção & Dados -->
@@ -2327,7 +2336,7 @@
               <div class="p-4 rounded-xl bg-cream border border-border flex flex-col justify-between">
                 <div>
                   <h4 class="text-xs font-bold mb-1">Exportar Backup</h4>
-                  <p class="text-[10px] text-muted mb-3">Faz o download dos dados de transações locais no formato JSON.</p>
+                  <p class="text-xs text-muted mb-3">Faz o download dos dados de transações locais no formato JSON.</p>
                 </div>
                 <button type="button" id="config-btn-export" class="w-full py-2.5 bg-paper hover:bg-cream border border-border text-ink font-bold rounded-xl text-xs transition flex items-center justify-center gap-2">
                   <svg class="ico-svg" aria-hidden="true"><use href="#ico-download"></use></svg> Exportar Dados (.json)
@@ -2338,7 +2347,7 @@
               <div class="p-4 rounded-xl bg-cream border border-border flex flex-col justify-between">
                 <div>
                   <h4 class="text-xs font-bold mb-1">Importar Backup</h4>
-                  <p class="text-[10px] text-muted mb-3">Restaura transações a partir de um backup local exportado anteriormente.</p>
+                  <p class="text-xs text-muted mb-3">Restaura transações a partir de um backup local exportado anteriormente.</p>
                 </div>
                 <div class="relative">
                   <input type="file" id="config-import-file" class="hidden" accept=".json">
@@ -2352,7 +2361,7 @@
               <div class="p-4 rounded-xl bg-cream border border-border flex flex-col justify-between">
                 <div>
                   <h4 class="text-xs font-bold mb-1">Limpar Dados Locais</h4>
-                  <p class="text-[10px] text-muted mb-3">Apaga o cache local deste navegador. Não afeta a base do servidor central.</p>
+                  <p class="text-xs text-muted mb-3">Apaga o cache local deste navegador. Não afeta a base do servidor central.</p>
                 </div>
                 <button type="button" id="config-btn-clear" class="w-full py-2.5 bg-danger-soft hover:bg-danger-hover border border-danger text-danger font-bold rounded-xl text-xs transition flex items-center justify-center gap-2">
                   <svg class="ico-svg" aria-hidden="true"><use href="#ico-trash-can"></use></svg> Limpar Tudo (Reset)
@@ -2369,15 +2378,15 @@
               </div>
               <div>
                 <span class="block text-xs font-bold">HuB Operações — v4.0.0</span>
-                <span class="block text-[10px] text-muted">Ambiente de Operações e Recebimentos Integrados</span>
+                <span class="block text-xs text-muted">Ambiente de Operações e Recebimentos Integrados</span>
               </div>
             </div>
             <div class="flex items-center gap-4 flex-wrap justify-end">
               <div class="text-right">
-                <span class="block text-[10px] text-muted">Usuário Ativo</span>
+                <span class="block text-xs text-muted">Usuário Ativo</span>
                 <span class="block text-xs font-bold" id="config-user-info">-</span>
               </div>
-              <div class="px-3 py-1 rounded-full text-[10px] font-bold bg-success-soft border border-success text-success" id="config-connection-badge">
+              <div class="px-3 py-1 rounded-full text-xs font-bold bg-success-soft border border-success text-success" id="config-connection-badge">
                 Conectado
               </div>
               <!-- Antigo card "Atualização do App (Cache)": virou este botão discreto no rodapé.
@@ -2570,11 +2579,11 @@
     
     <div class="space-y-4 text-xs">
       <div>
-        <label class="block text-[11px] text-ink-muted font-semibold uppercase mb-1">E-mail do Destinatário (Gestão/Fiscal)</label>
+        <label class="block text-xs text-ink-muted font-semibold mb-1">E-mail do Destinatário (Gestão/Fiscal)</label>
         <input type="email" id="email-recipient-input" value="gestao.cacaushow@lojas.com.br" placeholder="email@cacaushow.com.br" class="w-full bg-surface-2 border border-subtle rounded-xl p-3 text-ink focus:outline-none focus:border-accent transition">
       </div>
 
-      <div class="bg-surface-2 p-3 rounded-xl border border-subtle text-[11px] text-ink-muted">
+      <div class="bg-surface-2 p-3 rounded-xl border border-subtle text-xs text-ink-muted">
         O relatório resumido de todas as notas fiscais conferidas será transmitido silenciosamente para a gestão.
       </div>
 
@@ -2631,7 +2640,7 @@
     
     <div class="space-y-4">
       <div class="bg-surface-2 p-4 rounded-xl border border-subtle">
-        <div class="text-xs text-ink-muted font-bold uppercase tracking-wider">Descrição</div>
+        <div class="text-xs text-ink-muted font-bold ">Descrição</div>
         <div class="text-lg font-bold text-ink mb-2" id="modal-product-desc">-</div>
         
         <div class="grid grid-cols-2 gap-4 mt-2">
@@ -2647,12 +2656,12 @@
       </div>
 
       <div>
-        <label class="block text-xs text-ink-muted font-bold uppercase mb-1">Data de Validade</label>
+        <label class="block text-xs text-ink-muted font-bold mb-1">Data de Validade</label>
         <input type="date" id="modal-product-expiry" class="w-full bg-surface-2 border border-subtle focus:border-accent rounded-xl p-3 text-ink text-base font-extrabold focus:outline-none transition">
       </div>
 
       <div>
-        <label class="block text-xs text-ink-muted font-bold uppercase mb-1">Quantidade Contada</label>
+        <label class="block text-xs text-ink-muted font-bold mb-1">Quantidade Contada</label>
         <input type="number" id="modal-product-qty" placeholder="0" class="w-full bg-surface-2 border border-subtle focus:border-accent rounded-xl p-4 text-center text-ink text-3xl font-black focus:outline-none transition">
       </div>
 
@@ -2721,20 +2730,17 @@
      a partir de QUICK_MENU_POR_ROLE, curado por perfil. -->
 <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Navegação mobile"></nav>
 
-<!-- FAB — Floating Action Button (mobile) -->
-<button id="fab-novo-registro" class="fab hidden" aria-label="Novo registro"><svg class="ico-svg" aria-hidden="true"><use href="#ico-plus"></use></svg></button>
-
 <script src="camera-universal.js?v=2"></script>
 <script src="upload-utils.js?v=1"></script>
 <!-- realtime.js precisa vir antes do app.js: expõe window.RT, que o app usa
      para receber as alterações feitas pelos outros usuários logados. -->
-<script src="realtime.js?v=1"></script>
+<script src="realtime.js?v=2"></script>
 <!-- Módulos extraídos de app.js (mesmo escopo global de scripts clássicos —
      sem bundler/ES modules; precisam carregar antes de app.js). -->
 <script src="modules/auditoria.js?v=1"></script>
 <script src="modules/meta-hora-hora.js?v=1"></script>
 <script src="modules/colaboradores.js?v=3"></script>
 <script src="back-handler.js?v=1"></script>
-<script src="app.js?v=65"></script>
+<script src="app.js?v=66"></script>
 </body>
 </html>

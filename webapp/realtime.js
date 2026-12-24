@@ -67,20 +67,13 @@
     indicador = document.createElement('div');
     indicador.id = 'rt-indicator';
     indicador.title = 'Sincronização em tempo real';
-    indicador.style.cssText = [
-      'position:fixed', 'bottom:10px', 'left:10px', 'z-index:9998',
-      'display:flex', 'align-items:center', 'gap:6px',
-      'padding:4px 9px', 'border-radius:999px',
-      'font-size:10px', 'font-weight:700', 'letter-spacing:.04em',
-      'font-family:inherit', 'pointer-events:none',
-      // Pílula clara com tinta escura: o indicador flutua sobre o conteúdo
-      // do app, que agora é claro em toda parte.
-      'background:var(--surface-1)', 'border:1px solid var(--edge-default)',
-      'box-shadow:var(--shadow-sm)', 'backdrop-filter:blur(4px)',
-      'transition:opacity .3s', 'opacity:1'
-    ].join(';');
-    indicador.innerHTML = '<span class="rt-dot" style="width:7px;height:7px;border-radius:50%;background:var(--tone-success-line);display:inline-block"></span><span class="rt-txt" style="color:var(--tone-success-ink)">AO VIVO</span>';
-    document.body.appendChild(indicador);
+    indicador.setAttribute('role', 'status');
+    indicador.innerHTML = '<span class="rt-dot" style="width:7px;height:7px;border-radius:50%;background:var(--tone-success-line);display:inline-block"></span><span class="rt-txt" style="color:var(--tone-success-ink)">Ao vivo</span>';
+    // Vive dentro da barra superior (no fluxo), nunca flutuando: a pílula fixa
+    // no canto cobria "Trocar PIN" no desktop e conteúdo no celular.
+    var sino = document.querySelector('.topbar .notifications-wrapper');
+    if (sino) sino.parentNode.insertBefore(indicador, sino);
+    else document.body.appendChild(indicador);
     return indicador;
   }
 
@@ -92,19 +85,20 @@
       dot.style.background = 'var(--tone-success-line)';
       dot.classList.add('rt-pulse');
       txt.style.color = 'var(--tone-success-ink)';
-      txt.textContent = 'AO VIVO';
+      txt.textContent = 'Ao vivo';
     } else if (estado === 'fallback') {
       dot.classList.remove('rt-pulse');
       dot.style.background = 'var(--tone-warning-line)';
       txt.style.color = 'var(--tone-warning-ink)';
-      txt.textContent = 'ATUALIZANDO A CADA 20s';
+      txt.textContent = 'Atualizando a cada 20s';
     } else {
       dot.classList.remove('rt-pulse');
       dot.style.background = 'var(--tone-danger-line)';
       txt.style.color = 'var(--tone-danger-ink)';
-      txt.textContent = 'RECONECTANDO...';
+      txt.textContent = 'Reconectando...';
     }
-    el.style.opacity = '1';
+    el.dataset.estado = estado;
+    el.setAttribute('aria-label', 'Sincronização: ' + txt.textContent);
     if (typeof opcoes.onStatus === 'function') opcoes.onStatus(estado);
   }
 

@@ -4798,8 +4798,8 @@ async function saveNotificationPrefs(prefs, masterEnabled) {
   renderNotificationTable();
   showToast(
     masterEnabled
-      ? "Preferências salvas. Notificações de eventos ATIVADAS."
-      : "Preferências salvas. Notificações de eventos DESATIVADAS (nenhum alerta será enviado).",
+      ? "Preferências salvas. Notificações de eventos ativadas."
+      : "Preferências salvas. Notificações de eventos desativadas (nenhum alerta será enviado).",
     "sucesso"
   );
 }
@@ -4909,16 +4909,16 @@ function renderNotifRoleCell(notifType, role, isOwner) {
     <div class="flex flex-col gap-1.5"${tituloCelula}>
       <label class="flex items-center gap-2">
         <input type="checkbox" id="notif-${notifType}-${role}" class="notif-check" data-type="${notifType}" data-role="${role}" ${dis} style="${fade}" />
-        <span style="font-size: 0.7rem; opacity: 0.75;">${soOperadora ? "Só a operadora" : "Ativo"}</span>
+        <span style="font-size: 0.75rem; opacity: 0.75;">${soOperadora ? "Só a operadora" : "Ativo"}</span>
       </label>
       <div class="flex items-center gap-3 pl-1">
         <label class="flex items-center gap-1">
           <input type="radio" name="notif-${notifType}-${role}-channel" value="email" class="notif-channel" data-type="${notifType}" data-role="${role}" ${dis} style="${fade}" />
-          <span style="font-size: 0.68rem;">Email</span>
+          <span style="font-size: 0.75rem;">Email</span>
         </label>
         <label class="flex items-center gap-1" title="${isPushDisabledForType ? 'Push desativado temporariamente para divergências' : ''}">
           <input type="radio" name="notif-${notifType}-${role}-channel" value="push" class="notif-channel" data-type="${notifType}" data-role="${role}" ${disPush} style="${fadePush}" />
-          <span style="font-size: 0.68rem; ${isPushDisabledForType ? 'text-decoration: line-through; opacity: 0.5;' : ''}">Push</span>
+          <span style="font-size: 0.75rem; ${isPushDisabledForType ? 'text-decoration: line-through; opacity: 0.5;' : ''}">Push</span>
         </label>
       </div>
     </div>
@@ -4958,7 +4958,7 @@ function renderNotificationTable() {
     tr.innerHTML = `
       <td class="py-4 px-4">
         <div class="font-bold">${label.title}</div>
-        <div class="text-[10px] text-muted">${label.desc}</div>
+        <div class="text-xs text-muted">${label.desc}</div>
       </td>
       <td class="py-4 px-4">${renderNotifRoleCell(notifType, "colab", isOwner)}</td>
       <td class="py-4 px-4">${renderNotifRoleCell(notifType, "lider", isOwner)}</td>
@@ -5985,13 +5985,13 @@ function checkMonthlyInventoryAlert() {
   const badgeEl = document.getElementById('monthly-deadline-badge');
   if (badgeEl) {
     if (currentDay > 25) {
-      badgeEl.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-danger-soft text-ink animate-pulse shadow-md border border-danger";
-      badgeEl.textContent = "⚠️ ATENÇÃO: PRAZO DIA 25 EXCEDIDO!";
+      badgeEl.className = "px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-danger-soft text-ink animate-pulse shadow-md border border-danger";
+      badgeEl.textContent = "⚠️ Atenção: prazo do dia 25 excedido!";
     } else if (currentDay >= 20) {
-      badgeEl.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-warning-soft text-ink animate-pulse shadow-md border border-warning";
-      badgeEl.textContent = `⚠️ RETA FINAL (FALTA ${25 - currentDay} DIA(S))`;
+      badgeEl.className = "px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-warning-soft text-ink animate-pulse shadow-md border border-warning";
+      badgeEl.textContent = `⚠️ Reta final (falta ${25 - currentDay} dia(s))`;
     } else {
-      badgeEl.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-surface-3 text-ink border border-subtle";
+      badgeEl.className = "px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-surface-3 text-ink border border-subtle";
       badgeEl.textContent = "Prazo: Dia 25";
     }
   }
@@ -6567,11 +6567,11 @@ function renderNfCardsGallery() {
     let statusBadgeClass = 'bg-surface-1 text-ink-muted border-subtle';
 
     if (conferidosCount === totalItens && totalItens > 0 && faltasCount === 0) {
-      statusText = 'ENTRADA OK NO SISTEMA CACAU SHOW';
+      statusText = 'Entrada OK no sistema Cacau Show';
       cardBgClass = 'border-success bg-success-soft';
       statusBadgeClass = 'bg-success-soft text-ink font-extrabold shadow-md';
     } else if (faltasCount > 0 && conferidosCount > 0) {
-      statusText = `PENDÊNCIA (${faltasCount} Faltas)`;
+      statusText = `Pendência (${faltasCount} faltas)`;
       cardBgClass = 'border-warning bg-warning-soft';
       statusBadgeClass = 'bg-warning-soft text-ink font-extrabold shadow-md animate-pulse';
     }
@@ -6582,7 +6582,7 @@ function renderNfCardsGallery() {
 
     const lojaAlertaHtml = lojaAutoDetectada ? '' : `
       <div class="mb-4">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-warning-soft text-warning border border-warning animate-pulse" title="Loja não identificada na NF-e — confira antes de conferir">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-warning-soft text-warning border border-warning animate-pulse" title="Loja não identificada na NF-e — confira antes de conferir">
           <svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg> ${lojaNome} (${lojaCodigo}) — não confirmada
         </span>
       </div>
@@ -6602,13 +6602,13 @@ function renderNfCardsGallery() {
     card.innerHTML = `
       ${selectCheckHtml}
       <div class="flex justify-between items-start mb-3">
-        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${statusBadgeClass}">${statusText}</span>
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusBadgeClass}">${statusText}</span>
         <span class="text-xs text-ink-muted font-mono font-bold mr-6"><svg class="ico-svg" aria-hidden="true"><use href="#ico-box-archive"></use></svg> ${nfData.info ? nfData.info.volumes : 1} CX</span>
       </div>
       <div class="${lojaAutoDetectada ? 'mb-3' : 'mb-2'}">
-        <div class="text-[10px] text-ink-muted font-bold uppercase tracking-wider">Nota Fiscal <span class="text-ink-strong text-sm font-mono font-black normal-case">Nº ${nfData.info ? nfData.info.numero : numNF}</span></div>
+        <div class="text-xs text-ink-muted font-bold ">Nota Fiscal <span class="text-ink-strong text-sm font-mono font-black normal-case">Nº ${nfData.info ? nfData.info.numero : numNF}</span></div>
         <div class="mt-1">
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-1 text-ink-muted border border-subtle">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-surface-1 text-ink-muted border border-subtle">
             <svg class="ico-svg text-accent" aria-hidden="true"><use href="#ico-store"></use></svg> ${lojaNome} (${lojaCodigo})
           </span>
         </div>
@@ -6830,7 +6830,7 @@ function notificarGestaoConferencia(tipo, numNF) {
     assunto = `🚀 Início de Conferência de NF-e - Loja ${lojaNome}`;
     mensagem = `A colaboradora ${operador} iniciou a conferência física da NF Nº ${nfData.info.numero} (${nfData.info.fornecedor}) na Loja ${lojaNome}. Total de itens: ${totalItens}.`;
   } else if (tipo === 'conclusao') {
-    const status = (conferidosCount === totalItens && totalItens > 0 && faltasCount === 0) ? '100% OK' : `PENDÊNCIA (${faltasCount} Faltas)`;
+    const status = (conferidosCount === totalItens && totalItens > 0 && faltasCount === 0) ? '100% OK' : `Pendência (${faltasCount} faltas)`;
     assunto = `📋 Conferência de NF-e Finalizada (${status}) - Loja ${lojaNome}`;
     mensagem = `A conferência da NF Nº ${nfData.info.numero} na Loja ${lojaNome} foi concluída por ${operador}.\nStatus: ${status}.\nItens Conferidos: ${conferidosCount}/${totalItens}.`;
   }
@@ -7301,7 +7301,7 @@ function montarMensagemConclusaoNfe(currentNf) {
     listaResumo += `; e mais ${itensComFalta.length - LIMITE_ITENS} item(ns)`;
   }
 
-  return `⚠️ Conferência da NF-e Nº ${numero} concluída COM DIVERGÊNCIAS:\n${listaResumo}`;
+  return `⚠️ Conferência da NF-e Nº ${numero} concluída com divergências:\n${listaResumo}`;
 }
 
 function abrirPopupConclusaoNfe(currentNf, numNF) {
@@ -7739,7 +7739,7 @@ function renderNfTable() {
       tr.innerHTML = `
         <td class="py-3 px-4">
           <div class="font-semibold text-ink-strong text-xs">${p.description || 'Produto'}</div>
-          <div class="text-[10px] text-ink-muted font-mono mt-0.5 flex flex-wrap items-center gap-1.5">
+          <div class="text-xs text-ink-muted font-mono mt-0.5 flex flex-wrap items-center gap-1.5">
             <span>Cód: ${p.code}</span>
             ${p.barras ? `<span>| EAN: ${p.barras}</span>` : ''}
             <span class="text-ink font-bold bg-surface-1 px-1.5 py-0.5 rounded border border-subtle">NF: ${shortNf}</span>
@@ -7785,15 +7785,15 @@ function renderNfTable() {
           <div class="flex items-start justify-between gap-2">
             <div class="space-y-0.5">
               <div class="font-bold text-ink-strong text-xs leading-snug">${p.description || 'Produto'}</div>
-              <div class="text-[10px] text-ink-muted font-mono flex flex-wrap items-center gap-1">
+              <div class="text-xs text-ink-muted font-mono flex flex-wrap items-center gap-1">
                 <span>Cód: ${p.code}</span>
                 ${p.barras ? `<span>| EAN: ${p.barras}</span>` : ''}
               </div>
             </div>
-            <span class="${statusColorClass} text-[10px] whitespace-nowrap shrink-0">${statusText}</span>
+            <span class="${statusColorClass} text-xs whitespace-nowrap shrink-0">${statusText}</span>
           </div>
           <div class="flex items-center justify-between pt-2 border-t border-subtle/50 text-xs">
-            <div class="text-[11px] text-ink-muted font-mono">
+            <div class="text-xs text-ink-muted font-mono">
               Qtd NF: <strong class="text-ink-strong font-extrabold text-xs">${p.nfQty}</strong>
               ${p.validade ? `<span class="ml-2">Val: ${formatDate(p.validade)}</span>` : ''}
             </div>
@@ -7964,15 +7964,15 @@ function renderTable() {
     if (p.daysRemaining !== null) {
       if (p.daysRemaining <= 20) {
         rowBorder = 'border-l-4 border-l-red-500 bg-danger-soft';
-        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-[9px] font-black bg-danger-soft text-ink animate-pulse">Crítico</span>`;
+        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-danger-soft text-ink animate-pulse">Crítico</span>`;
       } else if (p.daysRemaining <= 40) {
         rowBorder = 'border-l-4 border-l-orange-500 bg-warning-soft';
-        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-[9px] font-black bg-warning-soft text-ink">Alerta</span>`;
+        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-warning-soft text-ink">Alerta</span>`;
       } else {
-        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-[9px] font-black bg-success-soft text-ink">No Prazo</span>`;
+        urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-success-soft text-ink">No Prazo</span>`;
       }
     } else {
-      urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-[9px] font-black bg-success-soft text-ink-muted">Sem Validade</span>`;
+      urgentSignal = `<span class="ml-2 px-2 py-0.5 rounded-full text-xs font-black bg-success-soft text-ink-muted">Sem Validade</span>`;
     }
 
     // Buscar o COD_PROD de 7 dígitos vindo dos XMLs das NF-e
@@ -7996,7 +7996,7 @@ function renderTable() {
     tr.className = `hover:bg-surface-hover transition-all border-b border-subtle ${rowBorder}`;
     tr.innerHTML = `
       <td class="py-3 px-4">
-        <div class="font-mono text-xs text-ink-muted font-extrabold tracking-wider">${cod7}</div>
+        <div class="font-mono text-xs text-ink-muted font-extrabold ">${cod7}</div>
       </td>
       <td class="py-3 px-4 text-ink-strong font-medium text-xs">${p.description}</td>
       <td class="py-3 px-4 text-center font-mono text-xs text-ink-muted">${p.dataEntrada || '-'}</td>
@@ -8232,7 +8232,7 @@ function inicializarPainelConfiguracoes() {
   const connBadge = document.getElementById("config-connection-badge");
   if (connBadge) {
     connBadge.textContent = API_ONLINE ? "Conectado" : "Modo Offline";
-    connBadge.className = `px-3 py-1 rounded-full text-[10px] font-bold ${
+    connBadge.className = `px-3 py-1 rounded-full text-xs font-bold ${
       API_ONLINE ? 'bg-success-soft border border-success text-success' : 'bg-danger-soft border border-danger text-danger'
     }`;
   }
@@ -8250,9 +8250,9 @@ function inicializarPainelConfiguracoes() {
     
     function getBadgeHtml(value) {
       const val = (value || "").trim();
-      if (!val) return `<span class="badge-wa px-2 py-0.5 rounded text-[9px] font-bold bg-warning-soft text-warning"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-minus"></use></svg> Pendente</span>`;
-      if (val.startsWith("https://chat.whatsapp.com/")) return `<span class="badge-wa px-2 py-0.5 rounded text-[9px] font-bold bg-success-soft text-success"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-check"></use></svg> Configurado</span>`;
-      return `<span class="badge-wa px-2 py-0.5 rounded text-[9px] font-bold bg-danger-soft text-danger"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-exclamation"></use></svg> Link Inválido</span>`;
+      if (!val) return `<span class="badge-wa px-2 py-0.5 rounded text-xs font-bold bg-warning-soft text-warning"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-minus"></use></svg> Pendente</span>`;
+      if (val.startsWith("https://chat.whatsapp.com/")) return `<span class="badge-wa px-2 py-0.5 rounded text-xs font-bold bg-success-soft text-success"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-check"></use></svg> Configurado</span>`;
+      return `<span class="badge-wa px-2 py-0.5 rounded text-xs font-bold bg-danger-soft text-danger"><svg class="ico-svg" aria-hidden="true"><use href="#ico-circle-exclamation"></use></svg> Link Inválido</span>`;
     }
 
     // Renderizar inputs Cacau Show
@@ -8264,7 +8264,7 @@ function inicializarPainelConfiguracoes() {
         const field = document.createElement("div");
         field.className = "field";
         field.innerHTML = `
-          <label class="block text-[10px] text-muted font-semibold mb-1 flex justify-between items-center">
+          <label class="block text-xs text-muted font-semibold mb-1 flex justify-between items-center">
             <span>${opLabel(loja)}</span>
             <span class="status-badge">${getBadgeHtml(value)}</span>
           </label>
@@ -8305,7 +8305,7 @@ function inicializarPainelConfiguracoes() {
           <td class="py-2 px-2">
             <div class="flex items-center gap-1.5">
               <input type="number" step="0.0001" class="w-24 bg-paper border border-border rounded-lg p-1.5 text-ink text-xs config-op-lng" data-operacao="${operacao}" value="${geo.lng}">
-              <button type="button" class="btn-secondary config-op-escolher-mapa" data-operacao="${operacao}" title="Escolher localização no mapa" style="padding: 6px 8px; font-size: 11px; white-space: nowrap;">
+              <button type="button" class="btn-secondary config-op-escolher-mapa" data-operacao="${operacao}" title="Escolher localização no mapa" style="padding: 6px 8px; font-size: 12px; white-space: nowrap;">
                 <svg class="ico-svg" aria-hidden="true"><use href="#ico-map-location-dot"></use></svg>
               </button>
             </div>
@@ -8883,14 +8883,14 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnClear) {
     btnClear.addEventListener("click", async () => {
       const confirm1 = await showConfirm(
-        "Tem certeza que deseja limpar TODOS os dados locais deste dispositivo? Isso removerá PINs locais e preferências.",
+        "Tem certeza que deseja limpar todos os dados locais deste dispositivo? Isso removerá PINs locais e preferências.",
         { title: "Limpeza de Cache Local", icon: "⚠️", confirmBtnText: "Sim, limpar", confirmBtnClass: "btn-danger" }
       );
       if (!confirm1) return;
 
       const confirm2 = await showConfirm(
         "Esta ação é irreversível no navegador atual. Deseja mesmo continuar?",
-        { title: "ATENÇÃO - Ação Crítica", icon: "🔥", confirmBtnText: "Apagar tudo", confirmBtnClass: "btn-danger" }
+        { title: "Atenção: ação crítica", icon: "🔥", confirmBtnText: "Apagar tudo", confirmBtnClass: "btn-danger" }
       );
       if (!confirm2) return;
 
@@ -9212,7 +9212,7 @@ function mostrarBannerFacial(estado, texto) {
     erro: { cls: "bg-danger-soft border-danger text-danger", icon: "fa-triangle-exclamation" },
   };
   const estilo = estilos[estado] || estilos.buscando;
-  banner.className = `w-full mb-4 p-2.5 rounded-xl border text-[11px] font-bold text-center transition ${estilo.cls}`;
+  banner.className = `w-full mb-4 p-2.5 rounded-xl border text-xs font-bold text-center transition ${estilo.cls}`;
   const _u = icone.querySelector("use"); if (_u) _u.setAttribute("href", `#ico-${estilo.icon.replace(/^fa-/, "")}`);
   textoEl.textContent = texto;
   banner.classList.remove("hidden");
@@ -10235,18 +10235,18 @@ async function carregarMetaHoraHora() {
 
       let statusHtml, acaoHtml;
       if (venda) {
-        statusHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-success-soft text-success border border-success">✅ Total do dia: ${formatBRL(venda.valor)}</span>`;
+        statusHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-success-soft text-success border border-success">✅ Total do dia: ${formatBRL(venda.valor)}</span>`;
         acaoHtml = "—";
       } else {
         const dentroDaJanela = agoraMin >= slotMin - META_JANELA_ABERTURA_ANTES_MIN
           && agoraMin <= slotMin + META_JANELA_FECHAMENTO_DEPOIS_MIN;
 
         if (agoraMin < slotMin - META_JANELA_ABERTURA_ANTES_MIN) {
-          statusHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-1 text-ink-muted border border-subtle">🔒 Aguardando o horário</span>`;
+          statusHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-surface-1 text-ink-muted border border-subtle">🔒 Aguardando o horário</span>`;
         } else if (dentroDaJanela) {
-          statusHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning-soft text-warning border border-warning">🟡 Aberto até ${horaStrPorMinutos(slotMin + META_JANELA_FECHAMENTO_DEPOIS_MIN)}</span>`;
+          statusHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-warning-soft text-warning border border-warning">🟡 Aberto até ${horaStrPorMinutos(slotMin + META_JANELA_FECHAMENTO_DEPOIS_MIN)}</span>`;
         } else {
-          statusHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-danger-soft text-danger border border-danger">⛔ Intervalo perdido</span>`;
+          statusHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-danger-soft text-danger border border-danger">⛔ Intervalo perdido</span>`;
         }
 
         // Campo sempre visível (passado, presente e futuro) para o operador
@@ -10256,18 +10256,18 @@ async function carregarMetaHoraHora() {
         const inputId = `meta-slot-input-${slotMin}`;
         const desabilitado = dentroDaJanela ? "" : "disabled";
         const classeBotao = dentroDaJanela
-          ? "px-2 py-1 bg-success-soft hover:bg-success-hover text-ink font-bold text-[10px] rounded-lg transition"
-          : "px-2 py-1 bg-success-soft text-success font-bold text-[10px] rounded-lg cursor-not-allowed opacity-60";
+          ? "px-2 py-1 bg-success-soft hover:bg-success-hover text-ink font-bold text-xs rounded-lg transition"
+          : "px-2 py-1 bg-success-soft text-success font-bold text-xs rounded-lg cursor-not-allowed opacity-60";
         const tituloBotao = dentroDaJanela
           ? "Confirmar o total acumulado deste intervalo"
           : `Só é possível confirmar de ${META_JANELA_ABERTURA_ANTES_MIN}min antes a ${META_JANELA_FECHAMENTO_DEPOIS_MIN}min depois do horário`;
         const { minPermitido } = limitesParaSlot(slotMin);
         const tituloInput = minPermitido > 0
-          ? `Venda ACUMULADA do dia até agora, não o valor desta hora. Não pode ser menor que ${formatBRL(minPermitido)}, já confirmado em um intervalo anterior.`
-          : "Venda ACUMULADA do dia até agora, não o valor desta hora";
+          ? `Venda acumulada do dia até agora, não o valor desta hora. Não pode ser menor que ${formatBRL(minPermitido)}, já confirmado em um intervalo anterior.`
+          : "Venda acumulada do dia até agora, não o valor desta hora";
         acaoHtml = `
           <div class="flex items-center justify-end gap-1.5">
-            <input type="number" id="${inputId}" step="0.01" min="0" placeholder="Total do dia" title="Venda ACUMULADA do dia até agora, não o valor desta hora" class="w-24 bg-surface-1 border border-subtle text-ink rounded-lg px-2 py-1 text-xs">
+            <input type="number" id="${inputId}" step="0.01" min="0" placeholder="Total do dia" title="Venda acumulada do dia até agora, não o valor desta hora" class="w-24 bg-surface-1 border border-subtle text-ink rounded-lg px-2 py-1 text-xs">
             <button type="button" ${desabilitado} title="${tituloBotao}" class="${classeBotao}" data-confirmar-slot="${slotStr}">Confirmar</button>
           </div>
         `;
@@ -10425,11 +10425,11 @@ function atualizarCheckinHoje(ctx) {
           <span class="font-display" style="font-size: 18px;">Check-in das ${slotStr}</span>
           <span class="text-xs text-ink-muted">Intervalo ${inicioStr}–${slotStr} · meta acumulada ${formatBRL(meta || 0)}</span>
         </div>
-        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-accent-soft border border-accent text-accent uppercase tracking-widest">Aberto</span>
+        <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-accent-soft border border-accent text-accent ">Aberto</span>
       </div>
       <div class="flex items-center gap-2">
         <span class="text-xs text-ink-muted" style="flex: none;">Vendi</span>
-        <input type="number" id="hoje-checkin-valor" step="0.01" min="0" placeholder="Total acumulado do dia" title="Venda ACUMULADA do dia até agora, não o valor desta hora" class="bg-surface-2 border border-subtle text-ink rounded-xl px-3 py-2.5 text-base font-bold flex-1 focus:outline-none focus:border-accent">
+        <input type="number" id="hoje-checkin-valor" step="0.01" min="0" placeholder="Total acumulado do dia" title="Venda acumulada do dia até agora, não o valor desta hora" class="bg-surface-2 border border-subtle text-ink rounded-xl px-3 py-2.5 text-base font-bold flex-1 focus:outline-none focus:border-accent">
       </div>
       <button type="button" id="hoje-checkin-confirmar" class="btn-primary" style="min-height: 48px; font-weight: 700;">Confirmar venda da hora</button>
     </div>`;
@@ -10567,8 +10567,8 @@ function renderAvisos() {
       </span>
       <span class="flex flex-col gap-1" style="min-width: 0; flex: 1;">
         <span class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest" style="background: ${origemBg}; color: ${origemFg};">${p.origem}</span>
-          <span class="text-[11px] text-ink-faint">${dataFormatada}</span>
+          <span class="px-2 py-0.5 rounded-full text-xs font-extrabold " style="background: ${origemBg}; color: ${origemFg};">${p.origem}</span>
+          <span class="text-xs text-ink-faint">${dataFormatada}</span>
         </span>
         <span class="font-bold text-sm text-ink-strong">${p.loja}</span>
         <span class="text-xs text-ink-muted">${formatBRL(p.valor)} · registrado por ${p.consultor}</span>
@@ -10848,7 +10848,7 @@ async function renderImportarMeta() {
       <div class="flex justify-between items-center py-2.5 border-b border-border last:border-0">
         <div>
           <strong class="text-sm text-ink">${m.loja} — ${m.ano}</strong>
-          <div class="text-[11px] text-muted">Meta anual: ${m.metaAnual != null ? formatBRL(m.metaAnual) : "—"} · Importado em ${formatDataHora(m.importadoEm)}</div>
+          <div class="text-xs text-muted">Meta anual: ${m.metaAnual != null ? formatBRL(m.metaAnual) : "—"} · Importado em ${formatDataHora(m.importadoEm)}</div>
         </div>
         <button type="button" class="btn-mini-outline" onclick="excluirMetaImportada(${m.id})" aria-label="Excluir meta"><svg class="ico-svg" aria-hidden="true"><use href="#ico-trash-can"></use></svg></button>
       </div>
@@ -11393,11 +11393,11 @@ function renderizarNfesOwner() {
     const valFmt = formatBRL(item.valor);
     const dataFmt = item.dataEmissao ? item.dataEmissao.split('-').reverse().join('/') : '-';
     
-    let statusBadge = `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase">Pendente</span>`;
+    let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/30 ">Pendente</span>`;
     if (item.status === "conferido") {
-      statusBadge = `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase">Conferido</span>`;
+      statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 ">Conferido</span>`;
     } else if (item.status === "divergente") {
-      statusBadge = `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-400 border border-rose-500/30 uppercase">Divergente</span>`;
+      statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-400 border border-rose-500/30 ">Divergente</span>`;
     }
 
     return `
@@ -11409,9 +11409,9 @@ function renderizarNfesOwner() {
         <td class="py-3 px-3">${statusBadge}</td>
         <td class="py-3 px-3 text-muted">${escapeHtml(item.conferidoPor || '-')}</td>
         <td class="py-3 px-3 text-right space-x-1">
-          ${item.status !== 'conferido' ? `<button onclick="atualizarStatusNfe('${item.id}', 'conferido')" title="Marcar como Conferido" class="px-2 py-1 bg-emerald-600/80 hover:bg-emerald-600 text-white rounded text-[11px] font-bold"><svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg></button>` : ''}
-          ${item.status !== 'divergente' ? `<button onclick="atualizarStatusNfe('${item.id}', 'divergente')" title="Marcar como Divergente" class="px-2 py-1 bg-rose-600/80 hover:bg-rose-600 text-white rounded text-[11px] font-bold"><svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg></button>` : ''}
-          <button onclick="excluirNfe('${item.id}')" title="Excluir NFE" class="px-2 py-1 bg-surface-2 hover:bg-rose-950 text-muted hover:text-rose-400 rounded text-[11px]"><svg class="ico-svg" aria-hidden="true"><use href="#ico-trash"></use></svg></button>
+          ${item.status !== 'conferido' ? `<button onclick="atualizarStatusNfe('${item.id}', 'conferido')" title="Marcar como Conferido" class="px-2 py-1 bg-emerald-600/80 hover:bg-emerald-600 text-white rounded text-xs font-bold"><svg class="ico-svg" aria-hidden="true"><use href="#ico-check"></use></svg></button>` : ''}
+          ${item.status !== 'divergente' ? `<button onclick="atualizarStatusNfe('${item.id}', 'divergente')" title="Marcar como Divergente" class="px-2 py-1 bg-rose-600/80 hover:bg-rose-600 text-white rounded text-xs font-bold"><svg class="ico-svg" aria-hidden="true"><use href="#ico-triangle-exclamation"></use></svg></button>` : ''}
+          <button onclick="excluirNfe('${item.id}')" title="Excluir NFE" class="px-2 py-1 bg-surface-2 hover:bg-rose-950 text-muted hover:text-rose-400 rounded text-xs"><svg class="ico-svg" aria-hidden="true"><use href="#ico-trash"></use></svg></button>
         </td>
       </tr>
     `;
