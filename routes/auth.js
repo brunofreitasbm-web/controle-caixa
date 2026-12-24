@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { db, normalizeRow } = require('../config/database');
 const { enviarNotificacaoPush, notificacoesEventosAtivas } = require('../config/notifications');
 const requireOwner = require('./middleware/requireOwner');
-const { criarSessao, lerSessao, exigirSessao, exigirSessaoTransicao } = require('./middleware/sessao');
+const { PAPEL_EXTINTO, criarSessao, lerSessao, exigirSessao, exigirSessaoTransicao } = require('./middleware/sessao');
 const { publish } = require('../config/realtime');
 
 const BCRYPT_ROUNDS = 10;
@@ -125,8 +125,11 @@ function responderVerify(res, usuario, match) {
   if (!match) return res.json({ valid: false, hasPin: true });
   // Desligado pelo Hub: o PIN continua guardado, só o acesso fica bloqueado. A resposta só
   // diz "inativo" a quem acertou o PIN, para não revelar quem está desligado a quem chuta.
-  db.get('SELECT ativo FROM colaboradores WHERE nome = ?', [String(usuario).trim()], (errAtivo, colab) => {
+  db.get('SELECT ativo, role FROM colaboradores WHERE nome = ?', [String(usuario).trim()], (errAtivo, colab) => {
     if (!errAtivo && colab && colab.ativo !== null && colab.ativo !== undefined && Number(colab.ativo) === 0) {
+      return res.json({ valid: false, hasPin: true, inativo: true });
+    }
+    if (!errAtivo && colab && colab.role === PAPEL_EXTINTO) {
       return res.json({ valid: false, hasPin: true, inativo: true });
     }
     criarSessao(String(usuario).trim(), (err, token) => {
@@ -212,6 +215,9 @@ router.post('/auth/sso', (req, res) => {
   db.get('SELECT nome, role, ativo FROM colaboradores WHERE LOWER(nome) = LOWER(?)', [payload.u.trim()], (err, row) => {
     if (err) return res.status(500).json({ error: err.message });
     if (!row) return res.status(403).json({ error: 'Acesso negado: usuário não cadastrado no Cacau Show.' });
+    if (row.role === PAPEL_EXTINTO) {
+      return res.status(403).json({ error: 'Acesso negado: o módulo FaçaAmigos foi desativado.' });
+    }
     if (row.ativo !== null && row.ativo !== undefined && Number(row.ativo) === 0) {
       return res.status(403).json({ error: 'Acesso negado: este usuário está desativado no Cacau Show.' });
     }
@@ -408,7 +414,7 @@ router.get('/colaboradores', (req, res) => {
     const completo = !!sessao && sessao.role === 'owner';
     db.all('SELECT * FROM colaboradores ORDER BY nome ASC', [], (err, rows) => {
       if (err) return res.status(500).json({ error: err.message });
-      res.json((rows || []).map(normalizeRow).map(c => {
+      res.json((rows || []).map(normalizeRow).filter(c => c.role !== PAPEL_EXTINTO).map(c => {
         if (completo) return c;
         const publico = { ...c };
         CAMPOS_PESSOAIS.forEach(k => delete publico[k]);
@@ -426,6 +432,9 @@ router.post('/colaboradores', exigirSessao(['owner', 'consultora_dashboard']), (
   const { nome, role, unidade, cpf, dataNascimento, telefone, dataAdmissao } = req.body;
   if (!nome || !role) {
     return res.status(400).json({ error: 'Nome e Perfil (role) são obrigatórios.' });
+  }
+  if (role === PAPEL_EXTINTO) {
+    return res.status(400).json({ error: 'Este perfil foi desativado junto com o módulo FaçaAmigos.' });
   }
   const nomeTrim = nome.trim();
   const criadoEm = new Date().toISOString();

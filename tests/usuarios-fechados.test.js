@@ -174,3 +174,16 @@ test('colaborador desativado não registra ponto, ajuste nem biometria; os demai
   await api('POST', '/colaboradores/UFCons/ativo', { ativo: true }, tokOwner);
   assert.equal((await api('POST', '/ponto/sync', { records: [reg('uf_r4', 'UFCons')] })).status, 200);
 });
+
+test('perfil do extinto FaçaAmigos não entra, não é listado e não se recria', async () => {
+  await run("INSERT OR REPLACE INTO colaboradores (nome, role, criadoEm) VALUES ('UFExtinto', 'consultora_fa', 'x')");
+  await api('POST', '/pins', { usuario: 'UFExtinto', pin: '1234' });
+  const v = (await api('POST', '/auth/verify', { usuario: 'UFExtinto', pin: '1234' })).body;
+  assert.equal(v.valid, false);
+  assert.equal(v.token, undefined);
+  assert.equal((await api('GET', '/colaboradores')).body.some((c) => c.nome === 'UFExtinto'), false);
+  const owner = await entrar('UFOwner', '1111');
+  const novo = await api('POST', '/colaboradores', { nome: 'UFNovoFa', role: 'consultora_fa' }, owner);
+  assert.equal(novo.status, 400);
+});
+

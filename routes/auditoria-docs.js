@@ -1,7 +1,7 @@
 // ==========================================================================
 // Pasta de Auditoria — repositório de documentos legais/societários
 // (CNPJ, contrato social, alvará, habite-se, seguro, contratos trabalhistas
-// etc.), separado por negócio: Cacau Show e Faça Amigos.
+// etc.) do negócio Cacau Show.
 //
 // `conteudo` guarda o arquivo como data URL base64 (mesmo padrão de
 // registros.fotoEnvelope) e nunca vai na listagem — só no endpoint dedicado

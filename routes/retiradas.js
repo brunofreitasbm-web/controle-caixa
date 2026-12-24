@@ -9,14 +9,6 @@ const requireOwner = require('./middleware/requireOwner');
 
 const BCRYPT_ROUNDS = 10;
 
-function tabelaDoTipo(tipo) {
-  return tipo === 'fa' ? 'registros_fa' : 'registros';
-}
-
-function eventoRegistroAlterado(tipo) {
-  return tipo === 'fa' ? 'registroFa.alterado' : 'registro.alterado';
-}
-
 function normalizarSolicitacao(row) {
   const s = normalizeRow(row);
   if (!s) return s;
@@ -94,6 +86,11 @@ router.post('/solicitacoes-retirada', (req, res) => {
     return res.status(400).json({ error: 'responsavel e dataRetirada são obrigatórios.' });
   }
 
+  // Só existem envelopes do Cacau Show: outro tipo atualizaria a tabela errada.
+  if (tipo === 'fa') {
+    return res.status(400).json({ error: 'O módulo FaçaAmigos foi desativado.' });
+  }
+
   const criadoEm = new Date().toISOString();
 
   db.run(
@@ -127,7 +124,7 @@ router.get('/solicitacoes-retirada', (req, res) => {
 
   db.all(sql, params, (err, rows) => {
     if (err) return res.status(500).json({ error: err.message });
-    res.json((rows || []).map(normalizarSolicitacao));
+    res.json((rows || []).map(normalizarSolicitacao).filter(s => s.tipo !== 'fa'));
   });
 });
 
@@ -161,7 +158,10 @@ router.post('/solicitacoes-retirada/:id/autorizar', requireOwner, async (req, re
       return res.status(409).json({ error: `Solicitação já foi ${solicitacao.status === 'aprovada' ? 'autorizada' : 'recusada'} por ${solicitacao.autorizadoPor || 'outro usuário'}.`, status: solicitacao.status, autorizadoPor: solicitacao.autorizadoPor });
     }
 
-    const tabela = tabelaDoTipo(solicitacao.tipo);
+    if (solicitacao.tipo === 'fa') {
+      return res.status(410).json({ error: 'O módulo FaçaAmigos foi desativado.' });
+    }
+
     const respondidoEm = new Date().toISOString();
     const camposRetirada = {
       status: 'retirado',
@@ -182,7 +182,7 @@ router.post('/solicitacoes-retirada/:id/autorizar', requireOwner, async (req, re
 
     const placeholdersIds = solicitacao.registroIds.map(() => '?').join(',');
     db.run(
-      `UPDATE ${tabela} SET status = ?, dataRetirada = ?, retiradoPor = ?, confirmadoPorApp = ?, autorizadoPor = ? WHERE id IN (${placeholdersIds})`,
+      `UPDATE registros SET status = ?, dataRetirada = ?, retiradoPor = ?, confirmadoPorApp = ?, autorizadoPor = ? WHERE id IN (${placeholdersIds})`,
       [camposRetirada.status, camposRetirada.dataRetirada, camposRetirada.retiradoPor, camposRetirada.confirmadoPorApp, camposRetirada.autorizadoPor, ...solicitacao.registroIds],
       (errUpdate) => {
         if (errUpdate) {
@@ -191,7 +191,7 @@ router.post('/solicitacoes-retirada/:id/autorizar', requireOwner, async (req, re
         }
 
         solicitacao.registroIds.forEach(registroId => {
-          publish(eventoRegistroAlterado(solicitacao.tipo), { id: registroId, campos: camposRetirada }, { usuario: actorUsuario });
+          publish('registro.alterado', { id: registroId, campos: camposRetirada }, { usuario: actorUsuario });
         });
 
         db.run(

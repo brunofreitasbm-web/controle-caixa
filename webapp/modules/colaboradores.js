@@ -8,7 +8,7 @@ async function carregarColaboradores() {
       const res = await fetch(`${API_BASE}/colaboradores`);
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
-        USERS = data.map(c => ({
+        USERS = data.filter(c => c.role !== "consultora_fa").map(c => ({
           nome: c.nome,
           role: c.role,
           hasBiometricEnrolled: !!c.hasBiometricEnrolled,
@@ -45,7 +45,7 @@ async function carregarColaboradores() {
     }
   } else {
     const cachedUsers = carregarJSON("cacaushow_users_cache", null);
-    if (cachedUsers) USERS = cachedUsers;
+    if (cachedUsers) USERS = cachedUsers.filter(u => u.role !== "consultora_fa");
   }
   preencherDropdownUsuarios();
 }

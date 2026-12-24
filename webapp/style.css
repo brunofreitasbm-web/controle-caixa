@@ -23,9 +23,6 @@
    assenta em areia (#EBDDC5) e o campo de entrada volta ao quase-branco
    (#F9F4ED). A elevação é lida pelo contraste com o vizinho, não por uma
    rampa monotônica.
-
-   O módulo Faça Amigos tem paleta própria (ver bloco FAÇAAMIGOS) e continua
-   deliberadamente fora deste sistema — é outra marca.
    ========================================================================== */
 :root {
   /* --- Tipografia --------------------------------------------------------
@@ -97,7 +94,7 @@
   --transition: all 0.25s ease;
 
   /* --- Aliases de compatibilidade -----------------------------------------
-     ~200 regras de componente e o módulo Faça Amigos ainda consomem estes
+     ~200 regras de componente ainda consomem estes
      nomes. Apontá-los para os tokens novos mantém uma paleta única em vez de
      duas concorrentes, sem exigir a reescrita de cada regra.               */
   --cream:      var(--surface-canvas);
@@ -237,8 +234,7 @@
 /* Cabeçalho de seção — substitui a sopa de utilitários com gradiente escuro
    que existia repetida em 16 telas, e o seletor cego
    `.tab-panel > div:first-child`, que além de posicional atingia por engano
-   os wrappers transparentes de Boletos, Auditoria e Configurações — e o
-   banner do Faça Amigos. A faixa de acento à esquerda carrega o sinal de
+   os wrappers transparentes de Boletos, Auditoria e Configurações. A faixa de acento à esquerda carrega o sinal de
    "isto é um cabeçalho" que o gradiente escuro carregava antes. */
 .section-header {
   display: flex;
@@ -2438,504 +2434,6 @@ button:focus-visible,
 }
 
 /* ============================================================
-   FAÇAAMIGOS — TEMA VISUAL PRÓPRIO
-   ============================================================ */
-
-/* Variáveis FA */
-:root {
-  --indigo: #002D2F;
-  --indigo-light: #004547;
-  --aqua: #EAFBF4;
-  --sky: #A8F0D6;
-  --coral: #F50469;
-  --coral-dark: #c00352;
-  --sun: #FFE234;
-  --sun-dark: #e6c810;
-  --mint: #3CE9B1;
-  --wa: #25D366;
-  --wa-dark: #1DA851;
-  --white: #FFFFFF;
-  --ink-soft: #416264;
-  --gray-100: #F3F4F6;
-  --fa-shadow-sm: 0 4px 6px -1px rgba(0, 45, 47, 0.1), 0 2px 4px -1px rgba(0, 45, 47, 0.06);
-  --fa-shadow-md: 0 10px 15px -3px rgba(0, 45, 47, 0.1), 0 4px 6px -2px rgba(0, 45, 47, 0.05);
-  --fa-shadow-lg: 0 20px 25px -5px rgba(0, 45, 47, 0.1), 0 10px 10px -5px rgba(0, 45, 47, 0.04);
-  --fa-shadow-float: 0 20px 40px rgba(0, 45, 47, 0.18);
-}
-
-/* Tab button FA — cor de destaque */
-.fa-tab-btn.active,
-.tab-btn.fa-tab-btn.active {
-  background: var(--coral) !important;
-  color: #fff !important;
-  border-color: var(--coral) !important;
-  box-shadow: 0 0 0 3px rgba(245,4,105,0.2) !important;
-  border-left: 4px solid var(--coral) !important;
-}
-
-.tab-btn.fa-tab-btn:not(.hidden):not(.active):hover {
-  border-color: var(--coral) !important;
-  color: var(--coral) !important;
-  background-color: rgba(245,4,105,0.08) !important;
-}
-
-/* Seção principal FA */
-.fa-section {
-  animation: fadeInUp 0.35s ease;
-}
-
-/* Header banner FaçaAmigos */
-.fa-header-banner {
-  background: linear-gradient(135deg, var(--indigo) 0%, var(--indigo-light) 100%);
-  border-radius: 16px;
-  padding: 24px 28px;
-  margin-bottom: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  box-shadow: var(--fa-shadow-lg);
-  position: relative;
-  overflow: hidden;
-}
-
-.fa-header-banner::before {
-  content: '';
-  position: absolute;
-  right: -40px;
-  top: -40px;
-  width: 160px;
-  height: 160px;
-  background: var(--coral);
-  border-radius: 50%;
-  opacity: 0.15;
-}
-
-.fa-header-banner::after {
-  content: '';
-  position: absolute;
-  right: 40px;
-  bottom: -30px;
-  width: 100px;
-  height: 100px;
-  background: var(--sun);
-  border-radius: 50%;
-  opacity: 0.12;
-}
-
-.fa-brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  z-index: 1;
-}
-
-.fa-logo-icon {
-  font-size: 2.5rem;
-  line-height: 1;
-}
-
-.fa-title {
-  font-size: 1.9rem;
-  font-weight: 800;
-  color: #fff;
-  margin: 0;
-  letter-spacing: -0.5px;
-}
-
-.fa-title-accent {
-  color: var(--coral);
-}
-
-.fa-subtitle {
-  /* Alto contraste sobre o banner escuro: branco sólido + sombra sutil,
-     em vez do branco a 65% que ficava apagado em telas com brilho baixo. */
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.9rem;
-  letter-spacing: 0.02em;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
-  margin: 2px 0 0;
-}
-
-.fa-lojas-badge {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  z-index: 1;
-}
-
-.fa-lojas-badge span {
-  background: rgba(255,255,255,0.12);
-  color: #fff;
-  border: 1px solid rgba(255,255,255,0.2);
-  border-radius: 20px;
-  padding: 4px 12px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  backdrop-filter: blur(4px);
-}
-
-.btn-modulo-switch {
-  background: var(--indigo-light);
-  color: var(--sun);
-  border: 1.5px solid rgba(255, 226, 52, 0.4);
-  border-radius: 20px;
-  padding: 5px 14px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  box-shadow: 0 3px 10px rgba(0,0,0,0.25);
-  transition: all 0.2s ease;
-}
-.btn-modulo-switch:hover {
-  background: var(--mint);
-  color: var(--indigo);
-  border-color: rgba(255, 226, 52, 0.8);
-  transform: translateY(-1.5px);
-  box-shadow: 0 5px 15px rgba(0,0,0,0.35);
-}
-
-/* Sub-navegação FA */
-.fa-subnav {
-  display: flex;
-  gap: 4px;
-  background: var(--gray-100);
-  border-radius: 12px;
-  padding: 6px;
-  margin-bottom: 20px;
-  border: 1px solid var(--gray-100);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-}
-
-.fa-sub-btn {
-  flex: 1;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.fa-sub-btn:hover {
-  background: rgba(245,4,105,0.08);
-  color: var(--coral);
-}
-
-.fa-sub-btn.active {
-  background: var(--coral);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(245,4,105,0.3);
-}
-
-.fa-subnav-single {
-  padding: 0;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-}
-
-/* Painel FA */
-.fa-tab-panel {
-  animation: fadeInUp 0.25s ease;
-}
-
-/* Form FA — card com borda coral sutil */
-.fa-form-card {
-  border-top: 4px solid var(--coral);
-}
-
-.fa-form-title {
-  margin-bottom: 20px;
-}
-
-/* Segmented FA */
-.fa-segmented .seg-btn.active {
-  background: var(--coral);
-  color: #fff;
-  border-color: var(--coral);
-}
-
-/* Botão submit FA */
-.fa-btn-primary {
-  background: linear-gradient(135deg, var(--coral) 0%, var(--coral-dark) 100%);
-  border-color: transparent;
-}
-
-.fa-btn-primary:hover {
-  background: linear-gradient(135deg, var(--coral-dark) 0%, var(--coral) 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(245,4,105,0.35);
-}
-
-/* Loja cards FA — accent coral */
-.fa-loja-card {
-  border-left: 4px solid var(--coral);
-}
-
-.fa-loja-card .valor {
-  color: var(--coral);
-}
-
-/* Barra FA */
-.fa-bar-fill {
-  background: linear-gradient(90deg, var(--coral) 0%, var(--coral-dark) 100%);
-}
-
-/* Banner aviso FA */
-.fa-aviso {
-  border-left: 4px solid var(--coral);
-}
-
-/* WhatsApp FA */
-.fa-btn-whatsapp {
-  background: linear-gradient(135deg, var(--wa) 0%, var(--wa-dark) 100%);
-}
-
-.fa-btn-whatsapp:hover {
-  background: linear-gradient(135deg, var(--wa-dark) 0%, var(--wa) 100%);
-  transform: translateY(-1px);
-}
-
-/* Tema escuro — quando body.tema-fa */
-body.tema-fa .topbar {
-  border-bottom-color: var(--coral);
-  box-shadow: 0 2px 12px rgba(245,4,105,0.12);
-}
-
-/* Responsivo FA */
-@media (max-width: 640px) {
-  .fa-header-banner {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 18px 16px;
-  }
-
-  .fa-title {
-    font-size: 1.45rem;
-  }
-
-  .fa-sub-btn {
-    font-size: 0.8rem;
-    padding: 8px 10px;
-  }
-
-  .fa-lojas-badge {
-    gap: 5px;
-  }
-
-  .fa-lojas-badge span {
-    font-size: 0.72rem;
-    padding: 3px 9px;
-  }
-}
-
-/* ============================================================
-   FAÇAAMIGOS — CAMADA DE PRESERVAÇÃO
-   ------------------------------------------------------------
-   O módulo Faça Amigos está congelado: deve renderizar exatamente
-   como antes da migração para o tema claro. Ele não é atingido
-   pela renomeação de classes (não usa nenhum utilitário de cor
-   do app), mas herdava três coisas do sistema global que este
-   refactor mudou. Este bloco reproduz o valor computado de cada
-   uma, escopado no subtree do módulo.
-
-   Sem isto, "não modificar o Faça Amigos" seria violado por
-   herança, mesmo com o código-fonte do módulo intacto.
-   ============================================================ */
-
-/* 1. Tokens compartilhados que o FA consome via .card, .field,
-      input, .empty-state, .btn-secondary, .modal-*, .toast.
-      Redeclarados no subtree com os valores anteriores ao
-      refactor, já que as custom properties herdam. */
-.fa-section,
-.fa-tab-panel {
-  color: #1C2435;
-  /* A seção não tinha fundo próprio: mostrava o canvas da página, que era
-     #F2F6F9. O novo canvas é #F4F6FA — dois níveis mais claro. Fixar o valor
-     antigo aqui deixa o módulo idêntico ao pixel, em vez de "quase". */
-  background: #F2F6F9;
-  --cream: #F2F6F9;
-  --paper: #FFFFFF;
-  --ink: #1C2435;
-  --muted: #4A4A4A;
-  --border: #E2E8F0;
-  --wine: #2D538E;
-  --wine-light: #4A7FD3;
-  --wine-dark: #1C2435;
-  --gold: #009688;
-  --gold-light: #E0F2F1;
-  --gold-dark: #00796B;
-  --green: #009688;
-  --green-light: #E0F2F1;
-  --amber: #F57C00;
-  --amber-light: #FFE0B2;
-  --red: var(--tone-danger-line);
-  --red-light: var(--tone-danger-soft);
-  --blue: #1E62C9;
-  --blue-light: #EBF5FF;
-  --radius: 12px;
-  --shadow-sm: 0 2px 8px rgba(28, 36, 53, 0.03);
-  --shadow-md: 0 4px 12px rgba(28, 36, 53, 0.05);
-  --shadow-lg: 0 8px 24px rgba(28, 36, 53, 0.08);
-}
-
-/* 3. Identidade do módulo, dentro do sistema claro.
-      ------------------------------------------------------------
-      Até aqui o banner e os botões do Faça Amigos estavam congelados em
-      azul-marinho e teal — não por desenho, mas por dois vazamentos: o
-      seletor posicional `.tab-panel > div:first-child` sobrescrevia o
-      banner, e dois blocos `.btn-primary` concorrentes deixavam os botões
-      com o gradiente cinza-escuro de um deles.
-
-      O módulo recupera agora sua identidade coral. O banner, porém, NÃO
-      volta ao índigo escuro original: um fundo escuro com título branco
-      contradiz a diretriz do sistema. A identidade vem do coral no
-      título, na faixa de acento e nos botões, sobre a superfície clara
-      `--aqua`, que também é do próprio módulo.
-      ------------------------------------------------------------ */
-/* Tint e tinta do coral, para o módulo cumprir AAA sem abrir mão da cor.
-   --coral-ink (#8A0038) sobre --coral-tint (#FFE9F1) dá 9,1:1. Declarados
-   aqui, e não no bloco de tema do módulo: aquele bloco serve de tripwire
-   contra alteração acidental do Faça Amigos e é melhor não tocá-lo. */
-.fa-section,
-.fa-tab-panel {
-  --coral-tint: #FFE9F1;
-  --coral-tint-hover: #FFD6E6;
-  --coral-ink: #8A0038;
-}
-
-.fa-section > .fa-header-banner {
-  background: var(--aqua);
-  border: 1px solid var(--sky);
-  border-radius: 16px;
-  box-shadow: inset 4px 0 0 var(--coral), var(--fa-shadow-sm);
-}
-
-/* Os dois blobs decorativos foram desenhados para brilhar sobre fundo
-   escuro; sobre a superfície clara viram manchas. */
-.fa-section > .fa-header-banner::before,
-.fa-section > .fa-header-banner::after {
-  display: none;
-}
-
-.fa-section .fa-title {
-  color: var(--indigo);
-}
-
-.fa-section .fa-subtitle {
-  /* --ink-soft (#416264) sobre --aqua dá 6,2:1, e a 13,6px isto é texto
-     normal: o piso é 7:1. Este tom escurecido mantém o verde-petróleo do
-     módulo e chega a 9:1. */
-  color: #2B4A4C;
-}
-
-.fa-section .fa-title-accent {
-  color: var(--coral-dark);
-}
-
-/* Chips das unidades: eram translúcidos sobre escuro. */
-.fa-section .fa-lojas-badge span {
-  background: var(--surface-1);
-  border: 1px solid var(--sky);
-  color: var(--indigo);
-}
-
-/* 4. Botões primários do módulo.
-      O coral puro (#F50469) sobre branco dá 4,1:1 e reprova em AAA, então
-      o preenchimento é o tint claro e o rótulo é a tinta coral escura —
-      mesma regra de tint + tinta que vale para o resto do app, com a cor
-      do Faça Amigos em vez da do sistema.
-
-      Especificidade 0,2,0: vence `.btn-primary` (0,1,0) sem !important e
-      sem depender da ordem do arquivo. Sem isto, o `.btn-primary` global,
-      que vem depois no arquivo, sobreporia a cor e o rótulo ficaria verde
-      sobre coral. */
-.fa-section .fa-btn-primary,
-.fa-tab-panel .fa-btn-primary {
-  background: var(--coral-tint);
-  background-image: none;
-  color: var(--coral-ink);
-  border: 1.5px solid var(--coral);
-  box-shadow: inset 3px 0 0 var(--coral);
-}
-
-.fa-section .fa-btn-primary:hover,
-.fa-tab-panel .fa-btn-primary:hover {
-  background: var(--coral-tint-hover);
-  background-image: none;
-  box-shadow: inset 3px 0 0 var(--coral), var(--fa-shadow-sm);
-}
-
-/* A sub-navegação e a aba do módulo no menu usavam coral puro com rótulo
-   branco: mesmo problema de contraste, mesma solução. */
-.tab-btn.fa-tab-btn {
-  --coral-tint: #FFE9F1;
-  --coral-ink: #8A0038;
-}
-
-.fa-sub-btn.active,
-.fa-tab-btn.active,
-.tab-btn.fa-tab-btn.active {
-  background: var(--coral-tint) !important;
-  color: var(--coral-ink) !important;
-  border-color: var(--coral) !important;
-  box-shadow: inset 4px 0 0 var(--coral) !important;
-}
-
-.fa-sub-btn:hover {
-  background: var(--coral-tint);
-  color: var(--coral-ink);
-}
-
-/* 5. Componentes compartilhados que o FA reusa e que o novo sistema
-      converteu para tint + tinta escura. */
-.fa-section .foto-preview-wrap .btn-mini {
-  background: var(--tone-danger-soft) !important;
-  color: var(--tone-danger-ink) !important;
-  border: 1px solid var(--tone-danger-line) !important;
-}
-
-/* 6. Botão de WhatsApp: o FA tem preenchimento próprio (.fa-btn-whatsapp),
-      sobre o qual o rótulo era branco. */
-/* O verde do WhatsApp com rótulo branco dá 1,8:1. A marca continua legível
-   pelo ícone e pela borda; o rótulo vai para tinta escura. */
-.fa-section .btn-whatsapp {
-  background-color: #E7F8EE !important;
-  background-image: none !important;
-  color: #0B5138 !important;
-  border: 1.5px solid #128C4A !important;
-}
-
-.fa-section .btn-whatsapp:hover {
-  background-color: #D3F1E0 !important;
-  background-image: none !important;
-}
-
-/* 7. O blanket de tinta saiu.
-      Ele existia porque o banner do módulo era escuro: forçava `#1C2435` em
-      todo p/span/label/td/li para o texto continuar legível ali. Com o
-      banner claro não há mais superfície escura no módulo, e o token --ink
-      redeclarado no item 1 já entrega tinta escura por herança. Mantê-lo
-      seria pior que inútil: com !important, ele sobreporia a cor própria de
-      .fa-subtitle, dos chips das unidades e das mensagens de formulário. */
-
-/* A tipografia global (`body, button, input… { font-family: Inter }`) e a
-   cor herdada continuam valendo para o FA exatamente como antes: os tokens
-   redeclarados no item 1 fazem --ink resolver para o valor antigo dentro do
-   módulo, então não é preciso — nem correto — reafirmá-las aqui com
-   especificidade maior, sob pena de sobrepor .fa-sub-btn e afins. */
-
-/* ============================================================
    SELEÇÃO DE MÓDULOS (OWNERS)
    ============================================================ */
 
@@ -2999,13 +2497,6 @@ body.tema-fa .topbar {
 }
 .card-cacau h3 {
   color: var(--wine);
-}
-
-.card-faca:hover {
-  border-color: var(--coral);
-}
-.card-faca h3 {
-  color: var(--coral);
 }
 
 /* Abaixo de 600px os 5 cards não cabem em 3 colunas sem esmagar o touch
@@ -3543,11 +3034,6 @@ body.tema-fa .topbar {
   color: var(--wine);
 }
 
-.notification-origin.faca {
-  background-color: rgba(212, 181, 126, 0.25);
-  color: var(--gold-dark);
-}
-
 .notification-date {
   font-size: 0.7rem;
   color: var(--muted);
@@ -3731,9 +3217,13 @@ body.tema-fa .topbar {
   color: #16a34a;
 }
 
+:root {
+  --ink-soft: #416264;
+  --gray-100: #F3F4F6;
+}
+
 /* ============================================================
-   FLUXO DE CAIXA — sub-navegação interna (mesmo padrão de .fa-subnav,
-   com tom verde próprio em vez do coral do FaçaAmigos).
+   FLUXO DE CAIXA — sub-navegação interna (tom verde próprio).
    ============================================================ */
 .fc-subnav {
   display: flex;
@@ -3850,18 +3340,19 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 400;
 }
 
-/* Herança de tinta: qualquer conteúdo fora do Faça Amigos herda a tinta
+/* Herança de tinta: o conteúdo herda a tinta
    escura do sistema. Substitui as antigas cadeias `:not(.text-white)
    :not(.text-brand-200)…`, que existiam só para abrir exceções ao texto
    claro — não há mais texto claro a excluir, e cada exceção legítima
    (badges, chips, status) agora tem a própria classe semântica, que vence
    por especificidade sem precisar de !important. */
-.tab-panel:not(.fa-section),
-.card:not(.fa-section *):not(.fa-tab-panel *),
-.form-card:not(.fa-section *):not(.fa-tab-panel *),
-.table-wrap:not(.fa-section *):not(.fa-tab-panel *),
-aside:not(.fa-section *),
-header:not(.fa-section *) {
+/* Classes repetidas de propósito: mantêm a especificidade que a regra tinha. */
+.tab-panel.tab-panel,
+.card.card.card,
+.form-card.form-card.form-card,
+.table-wrap.table-wrap.table-wrap,
+aside[id],
+header[class] {
   color: var(--ink);
 }
 
@@ -3887,17 +3378,18 @@ header:not(.fa-section *) {
   border-color: var(--border) !important;
 }
 
+/* `:not(._)` não exclui nada: só preserva a especificidade que a regra tinha. */
 /* Descrições, subtítulos e metadados secundários. */
-.text-secondary:not(.fa-section *),
-.subtitle:not(.fa-section *),
-.modal-sub:not(.fa-section *),
-.widget-description:not(.fa-section *),
-.user-role:not(.fa-section *) {
+.text-secondary:not(._),
+.subtitle:not(._),
+.modal-sub:not(._),
+.widget-description:not(._),
+.user-role:not(._) {
   color: var(--ink-muted);
 }
 
 /* Rótulos de formulário. */
-label:not(.fa-section *):not(.fa-tab-panel *) {
+label:not(._):not(._) {
   color: var(--ink);
   font-weight: 600;
 }
@@ -3927,10 +3419,10 @@ textarea::placeholder {
   opacity: 1 !important;
 }
 
-input:disabled:not(.fa-section *),
-select:disabled:not(.fa-section *),
-textarea:disabled:not(.fa-section *),
-button:disabled:not(.fa-section *) {
+input:disabled:not(._),
+select:disabled:not(._),
+textarea:disabled:not(._),
+button:disabled:not(._) {
   color: var(--ink-faint);
   background-color: var(--surface-3);
   cursor: not-allowed;
@@ -4059,21 +3551,13 @@ button:disabled:not(.fa-section *) {
 }
 
 /* Card layout formatting: border radius, smooth shadows */
-.card:not(.fa-section *):not(.fa-tab-panel *),
-.form-card:not(.fa-section *):not(.fa-tab-panel *),
-.table-wrap:not(.fa-section *):not(.fa-tab-panel *) {
+.card:not(._):not(._),
+.form-card:not(._):not(._),
+.table-wrap:not(._):not(._) {
   border-radius: 8px !important;
   box-shadow: var(--shadow-md) !important;
   border: 1px solid var(--edge-default) !important;
   background-color: var(--surface-1) !important;
-}
-
-.fa-section .card, .fa-section .form-card, .fa-section .table-wrap,
-.fa-tab-panel .card, .fa-tab-panel .form-card, .fa-tab-panel .table-wrap {
-  border-radius: 8px !important;
-  box-shadow: var(--fa-shadow-sm) !important;
-  border: 1px solid var(--gray-100) !important;
-  background-color: var(--white) !important;
 }
 
 /* Contadores de sincronização e notificação. O disco vermelho sólido com
@@ -4562,24 +4046,6 @@ button:disabled:not(.fa-section *) {
   bottom: calc(var(--nav-inferior-altura) + 12px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
-/* A sub-navegação do Faça Amigos tem 6 botões com flex:1 e nowrap: em 390px
-   cada um fica com ~55px e o texto estoura. É o único ponto DENTRO de um
-   painel que precisa de regra por densidade. */
-.density-compact .fa-subnav {
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.density-compact .fa-subnav::-webkit-scrollbar {
-  display: none;
-}
-
-.density-compact .fa-sub-btn {
-  flex: 0 0 auto;
-  padding: 8px 14px;
-}
-
 /* ==========================================================================
    Balão de descrição (tooltip) — qualquer elemento com data-tip="texto"
    ganha uma legenda curta ao passar o mouse, sem precisar de JS.
@@ -4711,37 +4177,6 @@ button:disabled:not(.fa-section *) {
   padding: 6px 10px;
 }
 
-/* Toggle Cacau Show / FaçaAmigos dentro de Insights IA */
-.ia-negocio-toggle {
-  display: flex;
-  gap: 8px;
-  margin: 4px 0 18px;
-}
-
-.ia-negocio-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--cream);
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.ia-negocio-btn:hover { border-color: var(--wine); color: var(--ink); }
-
-.ia-negocio-btn.active {
-  background: var(--wine);
-  border-color: var(--wine);
-  color: #fff;
-}
-
-.ia-negocio-bloco.hidden { display: none; }
 
 /* --- estados --- */
 .ia-loading, .ia-erro {

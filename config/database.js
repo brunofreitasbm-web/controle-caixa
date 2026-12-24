@@ -1040,8 +1040,6 @@ function runInitDdl(onSuccess) {
               { nome: "Janine", role: "consultora" },
               { nome: "Estheffany", role: "consultora" },
               { nome: "Sabrina", role: "consultora" },
-              { nome: "Alice", role: "consultora_fa" },
-              { nome: "Alessandra", role: "consultora_fa" },
               { nome: "Isabella", role: "owner" },
               { nome: "Bruno", role: "owner" }
             ];
